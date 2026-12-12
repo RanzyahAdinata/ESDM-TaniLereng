@@ -194,3 +194,14 @@ export function deleteAdminUser(token, id) {
     headers: authHeaders(token),
   });
 }
+
+export function fetchAdminNotes(token, { userId = '', q = '', tag = '' } = {}) {
+  const params = new URLSearchParams();
+  if (userId && userId !== 'all') params.set('userId', userId);
+  if (q) params.set('q', q);
+  if (tag && tag !== 'all') params.set('tag', tag);
+  const qs = params.toString();
+  return apiGet(`/admin/notes${qs ? `?${qs}` : ''}`, {
+    headers: authHeaders(token),
+  });
+}

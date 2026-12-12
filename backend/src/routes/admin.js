@@ -110,19 +110,29 @@ router.use(requireAuth, requireAdmin);
 router.get('/users', async (req, res, next) => {
   try {
     const supabase = getSupabaseClient();
-    const { data, error } = await supabase
-      .from('users')
-      .select(USER_SELECT_COLUMNS)
-      .order('created_at', { ascending: false });
+    const [{ data, error }, { data: notesRows, error: notesError }] = await Promise.all([
+      supabase.from('users').select(USER_SELECT_COLUMNS).order('created_at', { ascending: false }),
+      supabase.from('field_notes').select('id, user_id'),
+    ]);
 
     if (error) throw error;
+    if (notesError) throw notesError;
 
-    const allUsers = (data || []).map(serializeUser);
+    const noteCountByUser = {};
+    (notesRows || []).forEach((n) => {
+      noteCountByUser[n.user_id] = (noteCountByUser[n.user_id] || 0) + 1;
+    });
+
+    const allUsers = (data || []).map((u) => ({
+      ...serializeUser(u),
+      notesCount: noteCountByUser[u.id] || 0,
+    }));
     const stats = {
       total: allUsers.length,
       admin: allUsers.filter((u) => u.role === 'admin').length,
       petani: allUsers.filter((u) => u.role === 'petani').length,
       relawan: allUsers.filter((u) => u.role === 'relawan').length,
+      totalNotes: (notesRows || []).length,
     };
 
     const q = String(req.query.q || '').trim().toLowerCase();
@@ -315,6 +325,100 @@ router.delete('/users/:id', async (req, res, next) => {
       message: 'Akun pengguna berhasil dihapus.',
       deletedId: deleted.id,
     });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/admin/notes
+ * Lists all user field observation notes across all accounts with user, block, and region context.
+ */
+router.get('/notes', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseClient();
+
+    const [
+      { data: notesRows, error: notesError },
+      { data: usersRows, error: usersError },
+      { data: blocksRows, error: blocksError },
+      { data: cardsRows, error: cardsError },
+    ] = await Promise.all([
+      supabase
+        .from('field_notes')
+        .select(
+          'id, user_id, block_id, observed_at, reporter, tags, note_text, crack_width_mm, lat, lng, accuracy_m, photo_data_url, created_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(250),
+      supabase.from('users').select('id, full_name, email, farm_location, avatar_url, role'),
+      supabase.from('farm_blocks').select('id, name, land_type, lat, lng, area_ha'),
+      supabase.from('farm_cards').select('user_id, district_name, city_name, province_name'),
+    ]);
+
+    if (notesError) throw notesError;
+    if (usersError) throw usersError;
+    if (blocksError) throw blocksError;
+    if (cardsError) throw cardsError;
+
+    const userMap = new Map((usersRows || []).map((u) => [u.id, u]));
+    const blockMap = new Map((blocksRows || []).map((b) => [b.id, b]));
+    const cardMap = new Map((cardsRows || []).map((c) => [c.user_id, c]));
+
+    const allNotes = (notesRows || []).map((n) => {
+      const u = userMap.get(n.user_id);
+      const b = blockMap.get(n.block_id);
+      const c = cardMap.get(n.user_id);
+      const regionLabel = [c?.district_name, c?.city_name, c?.province_name]
+        .filter(Boolean)
+        .join(', ');
+
+      return {
+        id: n.id,
+        userId: n.user_id,
+        userName: u?.full_name || n.reporter || 'Pengguna',
+        userEmail: u?.email || '',
+        userAvatar: u?.avatar_url || '',
+        regionLabel: regionLabel || u?.farm_location || '',
+        blockId: n.block_id,
+        blockName: b?.name || 'Blok Lahan',
+        landType: b?.land_type || '',
+        observedAt: n.observed_at,
+        reporter: n.reporter || u?.full_name || 'Koordinator',
+        tags: Array.isArray(n.tags) ? n.tags : [],
+        noteText: n.note_text || '',
+        crackWidthMm: n.crack_width_mm != null ? Number(n.crack_width_mm) : null,
+        lat: n.lat ?? b?.lat ?? null,
+        lng: n.lng ?? b?.lng ?? null,
+        photoDataUrl: n.photo_data_url || '',
+        createdAt: n.created_at,
+      };
+    });
+
+    const stats = {
+      totalNotes: allNotes.length,
+      withPhotos: allNotes.filter((n) => Boolean(n.photoDataUrl)).length,
+      reportingUsers: new Set(allNotes.map((n) => n.userId)).size,
+    };
+
+    const userIdFilter = String(req.query.userId || '').trim();
+    const tagFilter = String(req.query.tag || '').trim().toLowerCase();
+    const q = String(req.query.q || '').trim().toLowerCase();
+
+    const filtered = allNotes.filter((n) => {
+      if (userIdFilter && userIdFilter !== 'all' && n.userId !== userIdFilter) return false;
+      if (tagFilter && tagFilter !== 'all') {
+        const hasTag = n.tags.some((t) => String(t).toLowerCase() === tagFilter);
+        if (!hasTag) return false;
+      }
+      if (q) {
+        const hay = `${n.userName} ${n.userEmail} ${n.blockName} ${n.regionLabel} ${n.noteText} ${n.tags.join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return res.json({ notes: filtered, stats });
   } catch (err) {
     return next(err);
   }

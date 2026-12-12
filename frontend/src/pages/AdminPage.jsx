@@ -20,11 +20,16 @@ import {
   LogOut,
   Mail,
   Lock,
+  NotebookPen,
+  Camera,
+  Ruler,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   createAdminUser,
   deleteAdminUser,
+  fetchAdminNotes,
   fetchAdminUsers,
   updateAdminUser,
 } from '../services/api.js';
@@ -84,14 +89,24 @@ export default function AdminPage() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Dashboard CRUD State
+  // Dashboard Tabs & CRUD State
+  const [activeTab, setActiveTab] = useState('users'); // 'users' | 'notes'
   const [users, setUsers] = useState([]);
-  const [stats, setStats] = useState({ total: 0, admin: 0, petani: 0, relawan: 0 });
+  const [stats, setStats] = useState({ total: 0, admin: 0, petani: 0, relawan: 0, totalNotes: 0 });
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState('');
   const [toast, setToast] = useState('');
 
-  // Search & Filter
+  // Field Notes State (Catatan Temuan Lahan)
+  const [notes, setNotes] = useState([]);
+  const [noteStats, setNoteStats] = useState({ totalNotes: 0, withPhotos: 0, reportingUsers: 0 });
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [noteSearch, setNoteSearch] = useState('');
+  const [noteUserFilter, setNoteUserFilter] = useState('all');
+  const [noteTagFilter, setNoteTagFilter] = useState('all');
+  const [previewPhoto, setPreviewPhoto] = useState(null);
+
+  // Search & Filter (Users)
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
 
@@ -123,6 +138,25 @@ export default function AdminPage() {
     }
   }, [token, isAdmin, searchQuery, roleFilter]);
 
+  const loadNotes = useCallback(async () => {
+    if (!token || !isAdmin) return;
+    setNotesLoading(true);
+    setPageError('');
+    try {
+      const res = await fetchAdminNotes(token, {
+        userId: noteUserFilter,
+        q: noteSearch.trim(),
+        tag: noteTagFilter,
+      });
+      setNotes(Array.isArray(res.notes) ? res.notes : []);
+      if (res.stats) setNoteStats(res.stats);
+    } catch (err) {
+      setPageError(err.message || 'Gagal memuat catatan temuan lahan.');
+    } finally {
+      setNotesLoading(false);
+    }
+  }, [token, isAdmin, noteUserFilter, noteSearch, noteTagFilter]);
+
   useEffect(() => {
     if (!isAdmin) return;
     const timer = setTimeout(() => {
@@ -130,6 +164,21 @@ export default function AdminPage() {
     }, 180);
     return () => clearTimeout(timer);
   }, [isAdmin, loadUsers]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const timer = setTimeout(() => {
+      loadNotes();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isAdmin, loadNotes]);
+
+  function openNotesForUser(targetUserId) {
+    setNoteUserFilter(targetUserId);
+    setNoteTagFilter('all');
+    setNoteSearch('');
+    setActiveTab('notes');
+  }
 
   function showSuccessToast(message) {
     setToast(message);
@@ -395,47 +444,116 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {/* Main CRUD Container */}
+      {/* Main CRUD & Field Notes Container */}
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        {/* Top Section Switcher: Kelola Pengguna vs Catatan Temuan Lahan */}
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('users')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
+              activeTab === 'users'
+                ? 'bg-[#263024] text-white shadow-xs'
+                : 'border border-[#DCE2D8] bg-white text-neutral-700 hover:bg-[#F3F5F1]'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Kelola Pengguna</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                activeTab === 'users' ? 'bg-[#F3DF7C] text-[#1F261E]' : 'bg-[#F3F5F1] text-neutral-600'
+              }`}
+            >
+              {stats.total}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('notes')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
+              activeTab === 'notes'
+                ? 'bg-[#263024] text-white shadow-xs'
+                : 'border border-[#DCE2D8] bg-white text-neutral-700 hover:bg-[#F3F5F1]'
+            }`}
+          >
+            <NotebookPen className="h-4 w-4" />
+            <span>Catatan Temuan Lahan</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                activeTab === 'notes' ? 'bg-[#F3DF7C] text-[#1F261E]' : 'bg-[#F3F5F1] text-neutral-600'
+              }`}
+            >
+              {noteStats.totalNotes ?? stats.totalNotes ?? 0}
+            </span>
+          </button>
+        </div>
+
         {/* Title + Primary Actions */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-[#1F261E] sm:text-2xl">
-              Daftar Akun Pengguna
+              {activeTab === 'users' ? 'Daftar Akun Pengguna' : 'Catatan Temuan Lahan Pengguna'}
             </h1>
             <p className="mt-0.5 text-xs text-neutral-600 sm:text-sm">
-              Tambah, edit, ubah peran, atur ulang sandi, atau hapus akun terdaftar.
+              {activeTab === 'users'
+                ? 'Tambah, edit, ubah peran, atur ulang sandi, atau hapus akun terdaftar.'
+                : 'Pantau seluruh catatan observasi, foto lapangan, dan temuan lereng dari setiap pengguna.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={loadUsers}
-              disabled={loading}
+              onClick={activeTab === 'users' ? loadUsers : loadNotes}
+              disabled={activeTab === 'users' ? loading : notesLoading}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8DFD4] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1] disabled:opacity-60 sm:text-sm"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`h-4 w-4 ${(activeTab === 'users' ? loading : notesLoading) ? 'animate-spin' : ''}`}
+              />
               <span>Muat Ulang</span>
             </button>
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3DF7C] px-4 py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] sm:text-sm"
-            >
-              <UserPlus className="h-4 w-4" />
-              <span>Tambah Pengguna</span>
-            </button>
+            {activeTab === 'users' && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3DF7C] px-4 py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] sm:text-sm"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>Tambah Pengguna</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* 4 Summary Cards */}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="Total Pengguna" value={stats.total} accent="bg-[#F3F5F1] text-[#1F261E]" />
-          <StatCard label="Admin" value={stats.admin} accent="bg-[#263024] text-[#F3DF7C]" />
-          <StatCard label="Petani" value={stats.petani} accent="bg-[#F2F8F0] text-[#2E6B2B]" />
-          <StatCard label="Relawan" value={stats.relawan} accent="bg-sky-50 text-sky-800" />
-        </div>
+        {/* Summary Cards */}
+        {activeTab === 'users' ? (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard label="Total Pengguna" value={stats.total} accent="bg-[#F3F5F1] text-[#1F261E]" />
+            <StatCard label="Admin" value={stats.admin} accent="bg-[#263024] text-[#F3DF7C]" />
+            <StatCard label="Petani" value={stats.petani} accent="bg-[#F2F8F0] text-[#2E6B2B]" />
+            <StatCard label="Total Catatan" value={stats.totalNotes || noteStats.totalNotes || 0} accent="bg-amber-50 text-amber-900" />
+          </div>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard
+              label="Total Catatan Temuan"
+              value={noteStats.totalNotes}
+              accent="bg-[#F3F5F1] text-[#1F261E]"
+            />
+            <StatCard
+              label="Dengan Foto Lapangan"
+              value={noteStats.withPhotos}
+              accent="bg-[#F2F8F0] text-[#2E6B2B]"
+            />
+            <StatCard
+              label="Pengguna Melapor"
+              value={noteStats.reportingUsers}
+              accent="bg-[#263024] text-[#F3DF7C]"
+            />
+          </div>
+        )}
 
         {/* Feedback Toast / Error */}
         <AnimatePresence>
@@ -459,6 +577,8 @@ export default function AdminPage() {
           </div>
         )}
 
+        {activeTab === 'users' ? (
+          <>
         {/* Search & Filter */}
         <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#E2E6DF] bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
@@ -520,6 +640,7 @@ export default function AdminPage() {
                       <th className="px-5 py-3.5">Pengguna</th>
                       <th className="px-4 py-3.5">Peran</th>
                       <th className="px-4 py-3.5">Kontak & Lokasi</th>
+                      <th className="px-4 py-3.5">Catatan Lahan</th>
                       <th className="px-4 py-3.5">Terdaftar</th>
                       <th className="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
@@ -574,6 +695,20 @@ export default function AdminPage() {
                                 <span className="max-w-[200px] truncate">{u.farmLocation || '—'}</span>
                               </p>
                             </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => openNotesForUser(u.id)}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
+                                (u.notesCount || 0) > 0
+                                  ? 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                  : 'border-[#E2E6DF] bg-[#FAFBF9] text-neutral-500 hover:bg-[#F3F5F1]'
+                              }`}
+                            >
+                              <NotebookPen className="h-3.5 w-3.5" />
+                              <span>{u.notesCount || 0} Catatan</span>
+                            </button>
                           </td>
                           <td className="px-4 py-3.5 text-xs text-neutral-500">
                             {formatDate(u.createdAt)}
@@ -667,6 +802,14 @@ export default function AdminPage() {
                           <Calendar className="h-3.5 w-3.5" />
                           {formatDate(u.createdAt)}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => openNotesForUser(u.id)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"
+                        >
+                          <NotebookPen className="h-3 w-3" />
+                          <span>{u.notesCount || 0} Catatan</span>
+                        </button>
                       </div>
 
                       <div className="flex items-center gap-2 pt-1">
@@ -695,7 +838,241 @@ export default function AdminPage() {
             </>
           )}
         </div>
+          </>
+        ) : (
+          /* TAB 2: CATATAN TEMUAN LAHAN PENGGUNA */
+          <>
+            {/* Search, User Filter & Tag Filter Bar */}
+            <div className="mt-5 space-y-3 rounded-2xl border border-[#E2E6DF] bg-white p-3.5 shadow-2xs">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    type="text"
+                    value={noteSearch}
+                    onChange={(e) => setNoteSearch(e.target.value)}
+                    placeholder="Cari isi catatan, nama pengguna, blok, atau wilayah..."
+                    className="w-full rounded-xl border border-[#DCE2D8] bg-[#FAFBF9] py-2.5 pr-4 pl-10 text-sm text-[#1F261E] focus:border-[#6B855D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <select
+                  value={noteUserFilter}
+                  onChange={(e) => setNoteUserFilter(e.target.value)}
+                  className="rounded-xl border border-[#DCE2D8] bg-[#FAFBF9] px-3.5 py-2.5 text-sm font-semibold text-[#1F261E] focus:border-[#6B855D] focus:bg-white focus:outline-none sm:w-60"
+                >
+                  <option value="all">Semua Pengguna</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName} ({u.notesCount || 0})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'Semua Tag' },
+                  { id: 'retakan tanah', label: 'Retakan tanah' },
+                  { id: 'sumbatan parit', label: 'Sumbatan parit' },
+                  { id: 'rembesan air', label: 'Rembesan air' },
+                  { id: 'pohon miring', label: 'Pohon miring' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setNoteTagFilter(item.id)}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                      noteTagFilter === item.id
+                        ? 'bg-[#263024] text-white'
+                        : 'bg-[#F3F5F1] text-neutral-600 hover:bg-[#E7ECE4]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Notes List */}
+            <div className="mt-4 space-y-3">
+              {notesLoading && notes.length === 0 ? (
+                <div className="flex items-center justify-center gap-2.5 rounded-3xl border border-[#E2E6DF] bg-white py-16 text-sm text-neutral-500">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#6B855D]" />
+                  <span>Memuat catatan temuan lahan...</span>
+                </div>
+              ) : notes.length === 0 ? (
+                <div className="rounded-3xl border border-[#E2E6DF] bg-white px-6 py-16 text-center">
+                  <NotebookPen className="mx-auto h-10 w-10 text-neutral-300" />
+                  <p className="mt-3 text-sm font-bold text-[#1F261E]">
+                    Belum ada catatan temuan lahan
+                  </p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Catatan yang dikirim pengguna melalui menu Catatan akan otomatis tampil di sini.
+                  </p>
+                </div>
+              ) : (
+                notes.map((n) => (
+                  <div
+                    key={n.id}
+                    className="rounded-3xl border border-[#E2E6DF] bg-white p-4 shadow-2xs sm:p-5"
+                  >
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        {/* User + Date Header */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            {n.userAvatar ? (
+                              <img
+                                src={n.userAvatar}
+                                alt={n.userName}
+                                className="h-9 w-9 shrink-0 rounded-full border border-[#DCE2D8] object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6B855D] text-xs font-extrabold text-white">
+                                {getInitials(n.userName)}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-[#1F261E]">
+                                {n.userName}
+                              </p>
+                              <p className="truncate text-xs text-neutral-500">{n.userEmail}</p>
+                            </div>
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F5F1] px-2.5 py-1 text-[11px] font-semibold text-neutral-600">
+                            <Calendar className="h-3.5 w-3.5" />
+                            <span>{formatDate(n.observedAt || n.createdAt)}</span>
+                          </span>
+                        </div>
+
+                        {/* Block & Region Metadata */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#263024]">
+                            <Layers className="h-3.5 w-3.5 text-[#6B855D]" />
+                            <span>
+                              {n.blockName}
+                              {n.landType ? ` (${n.landType})` : ''}
+                            </span>
+                          </span>
+                          {n.regionLabel && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5 text-neutral-400" />
+                              <span>{n.regionLabel}</span>
+                            </span>
+                          )}
+                          {n.crackWidthMm != null && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-900">
+                              <Ruler className="h-3 w-3" />
+                              <span>Retakan {n.crackWidthMm} mm</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Tags */}
+                        {n.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {n.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded-full border border-[#DCE2D8] bg-[#FAFBF8] px-2.5 py-0.5 text-[11px] font-bold text-[#263024]"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Note Description */}
+                        <p className="rounded-2xl bg-[#FAFBF9] px-3.5 py-2.5 text-sm leading-relaxed text-[#1F261E]">
+                          {n.noteText}
+                        </p>
+
+                        <p className="text-[11px] text-neutral-400">
+                          Catatan observasi pengguna (belum diverifikasi petugas)
+                          {n.lat != null && n.lng != null
+                            ? ` • Koordinat: ${Number(n.lat).toFixed(4)}, ${Number(n.lng).toFixed(4)}`
+                            : ''}
+                        </p>
+                      </div>
+
+                      {/* Optional Photo Thumbnail */}
+                      {n.photoDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewPhoto(n)}
+                          className="group relative h-32 w-full shrink-0 cursor-pointer overflow-hidden rounded-2xl border border-[#DCE2D8] bg-[#F3F5F1] sm:h-28 sm:w-36"
+                        >
+                          <img
+                            src={n.photoDataUrl}
+                            alt={`Foto temuan ${n.blockName}`}
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                          />
+                          <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                            <Camera className="h-3 w-3 text-[#F3DF7C]" />
+                            <span>Perbesar</span>
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </main>
+
+      {/* Photo Lightbox Modal for Field Notes */}
+      <AnimatePresence>
+        {previewPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPreviewPhoto(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[#ECEEE9] px-5 py-3.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-extrabold text-[#1F261E]">
+                    {previewPhoto.blockName} — {previewPhoto.userName}
+                  </p>
+                  <p className="truncate text-xs text-neutral-500">
+                    {formatDate(previewPhoto.observedAt || previewPhoto.createdAt)}
+                    {previewPhoto.regionLabel ? ` • ${previewPhoto.regionLabel}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPhoto(null)}
+                  className="cursor-pointer rounded-xl p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="bg-neutral-950">
+                <img
+                  src={previewPhoto.photoDataUrl}
+                  alt={previewPhoto.blockName}
+                  className="max-h-[65vh] w-full object-contain"
+                />
+              </div>
+              <div className="px-5 py-3.5 text-xs leading-relaxed text-neutral-700">
+                {previewPhoto.noteText}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Create / Edit User Modal */}
       <AnimatePresence>
