@@ -286,8 +286,8 @@ export default function LandingPage() {
         </motion.div>
       </main>
 
-      {/* Mobile Mascot (Above Bottom Ground, Never Overlaps CTA) */}
-      <div className="relative z-[18] mt-4 flex justify-center md:hidden">
+      {/* Mobile Mascot (Firmly Anchored Flush Below Bottom Edge) */}
+      <div className="relative z-[18] mt-4 -mb-3 flex justify-center md:hidden">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
@@ -298,9 +298,8 @@ export default function LandingPage() {
             src="/assets/maskot-petani.png"
             alt="Maskot Petani TaniLereng menyapa"
             animate={{
-              scaleY: [1, 1.013, 1],
-              rotate: [-0.6, 1.0, -0.6],
-              y: [0, -3, 0],
+              scaleY: [1, 1.014, 1],
+              rotate: [-0.6, 0.9, -0.6],
             }}
             transition={{
               duration: 5.4,
@@ -313,20 +312,19 @@ export default function LandingPage() {
         </motion.div>
       </div>
 
-      {/* Desktop Mascot: Anchored Flush to Bottom Edge in Front of Hills & Ground */}
+      {/* Desktop Mascot: Firmly Planted Past Bottom Edge (Zero Floating Gap During Sway) */}
       <motion.div
         initial={{ opacity: 0, y: 55 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.82, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute right-[3%] bottom-0 z-[18] hidden md:block lg:right-[6%] xl:right-[8%]"
+        className="pointer-events-none absolute right-[3%] -bottom-3 z-[18] hidden md:block lg:right-[6%] xl:right-[8%]"
       >
         <motion.img
           src="/assets/maskot-petani.png"
           alt="Maskot Petani TaniLereng menyapa"
           animate={{
-            scaleY: [1, 1.013, 1],
-            rotate: [-0.6, 1.0, -0.6],
-            y: [0, -4, 0],
+            scaleY: [1, 1.014, 1],
+            rotate: [-0.6, 0.9, -0.6],
           }}
           transition={{
             duration: 5.4,
@@ -334,7 +332,7 @@ export default function LandingPage() {
             ease: 'easeInOut',
           }}
           style={{ transformOrigin: 'bottom center' }}
-          className="block h-[74vh] max-h-[820px] w-auto select-none object-contain object-bottom drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] will-change-transform lg:h-[82vh] xl:h-[85vh]"
+          className="block h-[76vh] max-h-[840px] w-auto select-none object-contain object-bottom drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] will-change-transform lg:h-[84vh] xl:h-[87vh]"
         />
       </motion.div>
 
