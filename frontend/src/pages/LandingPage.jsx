@@ -27,10 +27,30 @@ const fadeUpItem = {
   },
 };
 
+const SUNLIT_MOTES = [
+  { id: 1, top: '26%', left: '22%', size: 6, delay: 0, duration: 9 },
+  { id: 2, top: '42%', left: '34%', size: 5, delay: 1.8, duration: 11 },
+  { id: 3, top: '34%', left: '48%', size: 7, delay: 0.9, duration: 10 },
+  { id: 4, top: '54%', left: '42%', size: 5, delay: 2.6, duration: 12 },
+  { id: 5, top: '48%', left: '28%', size: 4, delay: 3.4, duration: 9.5 },
+];
+
 export default function LandingPage() {
   return (
-    <PageTransition className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-gradient-to-b from-[#6DB4FF] via-[#A9D5FF] to-[#E6F4FF] md:h-[100dvh]">
-      {/* Layer 1: Soft Drifting Clouds */}
+    <PageTransition className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-gradient-to-b from-[#69B1FF] via-[#A6D4FF] to-[#E6F4FF] md:h-[100dvh]">
+      {/* Layer 1A: Distant Parallax Cloud Drift (subtle depth echo) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] w-full overflow-hidden opacity-35">
+        <motion.img
+          src="/assets/landing-cloud.png"
+          alt=""
+          aria-hidden="true"
+          animate={{ x: ['2.5%', '-2.5%', '2.5%'], y: [0, -5, 0] }}
+          transition={{ duration: 42, repeat: Infinity, ease: 'easeInOut' }}
+          className="block w-full min-w-[820px] scale-[1.08] select-none object-cover object-top will-change-transform md:min-w-full"
+        />
+      </div>
+
+      {/* Layer 1B: Main Soft Realistic Drifting Clouds */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -41,13 +61,34 @@ export default function LandingPage() {
           src="/assets/landing-cloud.png"
           alt=""
           aria-hidden="true"
-          animate={{ x: [-10, 14, -10] }}
-          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="block w-full min-w-[780px] scale-[1.03] select-none object-cover object-top md:min-w-full"
+          animate={{ x: ['-2.5%', '2.8%', '-2.5%'], y: [0, 4, 0] }}
+          transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
+          className="block w-full min-w-[800px] scale-[1.06] select-none object-cover object-top will-change-transform md:min-w-full"
         />
       </motion.div>
 
-      {/* Layer 2: Warm Sun & Diagonal Sunrays (Top-Left) */}
+      {/* Layer 2A: Warm Pulsing Solar Halo + Volumetric Shimmering Sunbeams */}
+      <div className="pointer-events-none absolute inset-0 z-[3] overflow-hidden">
+        <motion.div
+          animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.72, 0.45] }}
+          transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#FFF4B8] blur-3xl will-change-transform sm:h-[420px] sm:w-[420px]"
+        />
+        <motion.div
+          animate={{ rotate: [-2, 3, -2], opacity: [0.16, 0.36, 0.16] }}
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '0% 0%' }}
+          className="absolute -top-10 -left-10 h-[120vh] w-[52vw] -rotate-[32deg] bg-gradient-to-b from-[#FFF9D6]/70 via-[#FFF9D6]/20 to-transparent blur-2xl will-change-transform"
+        />
+        <motion.div
+          animate={{ rotate: [2.5, -2, 2.5], opacity: [0.12, 0.3, 0.12] }}
+          transition={{ duration: 11.5, delay: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '0% 0%' }}
+          className="absolute -top-6 left-[6%] h-[115vh] w-[36vw] -rotate-[44deg] bg-gradient-to-b from-[#FFF9D6]/60 via-[#FFF9D6]/15 to-transparent blur-2xl will-change-transform"
+        />
+      </div>
+
+      {/* Layer 2B: Illustrated Sun & Diagonal Sunrays (Top-Left) */}
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -58,14 +99,18 @@ export default function LandingPage() {
           src="/assets/landing-sun.png"
           alt=""
           aria-hidden="true"
-          animate={{ opacity: [0.9, 1, 0.9], scale: [1, 1.022, 1] }}
-          transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{
+            opacity: [0.85, 1, 0.85],
+            scale: [1, 1.04, 1],
+            rotate: [-0.6, 1.0, -0.6],
+          }}
+          transition={{ duration: 7.2, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: 'top left' }}
-          className="block w-full min-w-[720px] select-none object-cover object-top md:min-w-full"
+          className="block w-full min-w-[720px] select-none object-cover object-top will-change-transform md:min-w-full"
         />
       </motion.div>
 
-      {/* Layer 3: Gliding Birds in Upper Sky */}
+      {/* Layer 3A: Gliding Illustrated Birds Flock */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -76,11 +121,76 @@ export default function LandingPage() {
           src="/assets/landing-birds.png"
           alt=""
           aria-hidden="true"
-          animate={{ y: [0, -7, 2, 0], x: [0, 8, -4, 0] }}
-          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-          className="mx-auto block w-full max-w-[1480px] select-none object-contain"
+          animate={{
+            x: [-16, 20, -10, 14, -16],
+            y: [0, -11, 3, -7, 0],
+            rotate: [-1.2, 1.5, -0.6, 1.0, -1.2],
+          }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="mx-auto block w-full max-w-[1480px] select-none object-contain will-change-transform"
         />
       </motion.div>
+
+      {/* Layer 3B: Live Soaring Ambient Birds Gliding Across Sky */}
+      <div className="pointer-events-none absolute inset-x-0 top-[10%] z-[7] hidden overflow-hidden md:block">
+        <motion.div
+          animate={{ x: ['-8vw', '108vw'], y: [0, -18, 6, -12, 0] }}
+          transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+          className="flex items-center gap-6 will-change-transform"
+        >
+          <svg
+            width="28"
+            height="14"
+            viewBox="0 0 28 14"
+            fill="none"
+            className="animate-bird-wing text-[#263024]/70"
+          >
+            <path
+              d="M1 10 C6 2, 11 2, 14 9 C17 2, 22 2, 27 10"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+          <svg
+            width="20"
+            height="10"
+            viewBox="0 0 28 14"
+            fill="none"
+            style={{ animationDelay: '0.35s' }}
+            className="animate-bird-wing mt-4 text-[#263024]/55"
+          >
+            <path
+              d="M1 10 C6 2, 11 2, 14 9 C17 2, 22 2, 27 10"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </motion.div>
+      </div>
+
+      {/* Sunlit Morning Breeze Motes */}
+      <div className="pointer-events-none absolute inset-0 z-[9] hidden overflow-hidden md:block">
+        {SUNLIT_MOTES.map((m) => (
+          <motion.span
+            key={m.id}
+            style={{ top: m.top, left: m.left, width: m.size, height: m.size }}
+            animate={{
+              x: [0, 26, -10, 0],
+              y: [0, -22, -8, 0],
+              opacity: [0.15, 0.7, 0.2, 0.15],
+            }}
+            transition={{
+              duration: m.duration,
+              delay: m.delay,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="absolute rounded-full bg-[#FFFCE0] shadow-[0_0_8px_rgba(255,248,185,0.9)] will-change-transform"
+          />
+        ))}
+      </div>
 
       {/* Layer 4: Layered Green Hills (Mountain) */}
       <motion.div
@@ -97,7 +207,7 @@ export default function LandingPage() {
         />
       </motion.div>
 
-      {/* Layer 5: Terraced Farmland & Golden Rice Stalks (Ground) */}
+      {/* Layer 5: Terraced Farmland & Golden Rice Stalks Swaying in Wind Breeze */}
       <motion.div
         initial={{ opacity: 0, y: 42 }}
         animate={{ opacity: 1, y: 0 }}
@@ -106,11 +216,15 @@ export default function LandingPage() {
       >
         <motion.img
           src="/assets/landing-ground.png"
-          alt="Ilustrasi lahan pertanian lereng dengan tanaman padi"
-          animate={{ scaleY: [1, 1.018, 1] }}
-          transition={{ duration: 6.8, repeat: Infinity, ease: 'easeInOut' }}
+          alt="Ilustrasi lahan pertanian lereng dengan tanaman padi bergoyang"
+          animate={{
+            skewX: [-1.7, 2.0, -1.1, 1.5, -1.7],
+            scaleY: [1, 1.022, 0.996, 1.015, 1],
+            x: [-5, 6, -3, 4, -5],
+          }}
+          transition={{ duration: 7.4, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: 'bottom center' }}
-          className="block w-full min-w-[700px] select-none object-cover object-bottom md:min-w-full"
+          className="block w-full min-w-[720px] scale-x-[1.04] select-none object-cover object-bottom will-change-transform md:min-w-full"
         />
       </motion.div>
 
@@ -184,16 +298,17 @@ export default function LandingPage() {
             src="/assets/maskot-petani.png"
             alt="Maskot Petani TaniLereng menyapa"
             animate={{
-              scaleY: [1, 1.014, 1],
-              rotate: [-0.5, 0.8, -0.5],
+              scaleY: [1, 1.013, 1],
+              rotate: [-0.6, 1.0, -0.6],
+              y: [0, -3, 0],
             }}
             transition={{
-              duration: 5.2,
+              duration: 5.4,
               repeat: Infinity,
               ease: 'easeInOut',
             }}
             style={{ transformOrigin: 'bottom center' }}
-            className="block w-full select-none object-contain object-bottom drop-shadow-[0_12px_22px_rgba(31,38,30,0.18)]"
+            className="block w-full select-none object-contain object-bottom drop-shadow-[0_12px_22px_rgba(31,38,30,0.18)] will-change-transform"
           />
         </motion.div>
       </div>
@@ -209,16 +324,17 @@ export default function LandingPage() {
           src="/assets/maskot-petani.png"
           alt="Maskot Petani TaniLereng menyapa"
           animate={{
-            scaleY: [1, 1.014, 1],
-            rotate: [-0.5, 0.8, -0.5],
+            scaleY: [1, 1.013, 1],
+            rotate: [-0.6, 1.0, -0.6],
+            y: [0, -4, 0],
           }}
           transition={{
-            duration: 5.2,
+            duration: 5.4,
             repeat: Infinity,
             ease: 'easeInOut',
           }}
           style={{ transformOrigin: 'bottom center' }}
-          className="block h-[74vh] max-h-[820px] w-auto select-none object-contain object-bottom drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] lg:h-[82vh] xl:h-[85vh]"
+          className="block h-[74vh] max-h-[820px] w-auto select-none object-contain object-bottom drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] will-change-transform lg:h-[82vh] xl:h-[85vh]"
         />
       </motion.div>
 
