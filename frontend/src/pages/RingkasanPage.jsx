@@ -55,7 +55,14 @@ export default function RingkasanPage() {
       const bChecks = checks.filter((c) => c.block_id === b.id);
       const lastCheck = bChecks[0] || null;
       const checkItems = lastCheck?.items || [];
+      const totalCheckPoints = checkItems.length || 5;
       const checkedPoints = checkItems.filter((i) => i.status !== 'belum_dicek').length;
+      const checkTypeLabel =
+        lastCheck?.check_type === 'hujan_lebat'
+          ? 'Cek Pasca Hujan'
+          : lastCheck?.check_type === 'tanda_baru'
+            ? 'Cek Tanda Baru'
+            : 'Cek Rutin';
       const checkFindings = checkItems
         .filter((i) => i.status === 'ada_temuan')
         .map((i) => CHECK_ITEM_LABELS[i.kode] || i.kode);
@@ -75,6 +82,8 @@ export default function RingkasanPage() {
             })
           : 'Belum dicek',
         checkedPoints,
+        totalCheckPoints,
+        checkTypeLabel,
         checkFindings,
         notesCount: bNotes.length,
         latestNote,
@@ -314,7 +323,9 @@ export default function RingkasanPage() {
                         <td className="px-4 py-3.5 text-neutral-700">
                           <p className="font-medium">{r.lastCheckDate}</p>
                           <p className="text-xs text-neutral-500">
-                            {r.checkedPoints > 0 ? `${r.checkedPoints}/5 poin dicek` : '0/5 poin'}
+                            {r.checkedPoints > 0
+                              ? `${r.checkTypeLabel} (${r.checkedPoints}/${r.totalCheckPoints} poin)`
+                              : 'Belum diperiksa'}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-neutral-700">

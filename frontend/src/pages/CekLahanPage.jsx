@@ -29,6 +29,30 @@ const ITEM_HINTS = {
   lereng_atas: 'Amati bagian atas petak: apakah ada tanah amblas, amblesan jalan, atau guguran kerikil.',
 };
 
+const MODE_ITEM_CODES = {
+  rutin: ['saluran_air', 'retakan_tanah', 'rembesan_air', 'pohon_miring', 'lereng_atas'],
+  hujan_lebat: ['saluran_air', 'retakan_tanah', 'rembesan_air'],
+  tanda_baru: ['retakan_tanah', 'pohon_miring', 'lereng_atas'],
+};
+
+const MODE_META = {
+  rutin: {
+    badge: 'Cek Rutin Mingguan (5 Poin)',
+    desc: 'Pemeriksaan lengkap mingguan (5 menit) untuk menjaga kondisi drainase dan lereng.',
+    bannerClass: 'border-[#DCE2D8] bg-[#F7F9F5] text-[#1F261E]',
+  },
+  hujan_lebat: {
+    badge: 'Cek Cepat Pasca Hujan Lebat (3 Poin Prioritas)',
+    desc: 'Fokus cepat (~2 menit) pada saluran air, retakan baru, dan rembesan air keruh setelah hujan deras.',
+    bannerClass: 'border-sky-200 bg-sky-50/70 text-sky-950',
+  },
+  tanda_baru: {
+    badge: 'Cek Cepat Tanda Pergerakan Baru (3 Poin Prioritas)',
+    desc: 'Fokus cepat (~2 menit) pada retakan, pohon/tiang miring, dan perubahan lereng atas saat terlihat tanda mencurigakan.',
+    bannerClass: 'border-amber-200 bg-[#FFFDF2] text-[#1F261E]',
+  },
+};
+
 export default function CekLahanPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -66,19 +90,25 @@ export default function CekLahanPage() {
     );
   }, [checks, selectedBlock?.id, checkMode, selectedWeek, monthKey]);
 
+  const activeItems = useMemo(() => {
+    const allowed = MODE_ITEM_CODES[checkMode] || MODE_ITEM_CODES.rutin;
+    return DEFAULT_CHECKLIST_ITEMS.filter((it) => allowed.includes(it.kode));
+  }, [checkMode]);
+
   const itemStates = useMemo(() => {
     const map = {};
-    DEFAULT_CHECKLIST_ITEMS.forEach((it) => {
+    activeItems.forEach((it) => {
       const existing = activeCheckRecord?.items?.find((x) => x.kode === it.kode);
       map[it.kode] = existing?.status || 'belum_dicek';
     });
     return map;
-  }, [activeCheckRecord]);
+  }, [activeCheckRecord, activeItems]);
 
   const checkedCount = Object.values(itemStates).filter((s) => s !== 'belum_dicek').length;
   const findingsCount = Object.values(itemStates).filter((s) => s === 'ada_temuan').length;
-  const progressPct = Math.round((checkedCount / DEFAULT_CHECKLIST_ITEMS.length) * 100);
-  const allChecked = checkedCount === DEFAULT_CHECKLIST_ITEMS.length;
+  const progressPct = Math.round((checkedCount / activeItems.length) * 100);
+  const allChecked = checkedCount === activeItems.length;
+  const currentModeMeta = MODE_META[checkMode] || MODE_META.rutin;
 
   const completedWeeks = useMemo(() => {
     const set = new Set();
@@ -110,7 +140,7 @@ export default function CekLahanPage() {
 
   async function handleStatusChange(kode, newStatus) {
     const today = new Date().toISOString().slice(0, 10);
-    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+    const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
       status: it.kode === kode ? newStatus : itemStates[it.kode],
       tanggal:
@@ -125,7 +155,7 @@ export default function CekLahanPage() {
 
   async function handleMarkAllClear() {
     const today = new Date().toISOString().slice(0, 10);
-    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+    const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
       status: itemStates[it.kode] === 'ada_temuan' ? 'ada_temuan' : 'tidak_ditemukan',
       tanggal: today,
@@ -134,7 +164,7 @@ export default function CekLahanPage() {
   }
 
   async function handleResetAll() {
-    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+    const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
       status: 'belum_dicek',
       tanggal: null,
@@ -360,11 +390,30 @@ export default function CekLahanPage() {
                 </div>
               </div>
 
+              {/* Mode Context Banner (makes Rutin vs Tambahan purpose crystal clear) */}
+              <div
+                className={`mt-4 flex flex-col justify-between gap-2 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center ${currentModeMeta.bannerClass}`}
+              >
+                <div>
+                  <p className="font-bold">{currentModeMeta.badge}</p>
+                  <p className="mt-0.5 opacity-90">{currentModeMeta.desc}</p>
+                </div>
+                {checkMode !== 'rutin' && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckMode('rutin')}
+                    className="shrink-0 cursor-pointer rounded-full border border-[#263024]/25 bg-white px-3 py-1.5 text-xs font-bold text-[#1F261E] hover:bg-[#F3F5F1]"
+                  >
+                    Kembali ke Cek Rutin (5 Poin)
+                  </button>
+                )}
+              </div>
+
               {/* Animated Progress Bar */}
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-[#1F261E]">
-                    Progres Pemeriksaan: {checkedCount}/{DEFAULT_CHECKLIST_ITEMS.length} Poin
+                    Progres Pemeriksaan: {checkedCount}/{activeItems.length} Poin
                   </span>
                   <span className="text-neutral-600">
                     {findingsCount > 0
@@ -384,9 +433,9 @@ export default function CekLahanPage() {
                 </div>
               </div>
 
-              {/* 5 Checklist Items */}
+              {/* Dynamic Checklist Items (5 for Rutin, 3 priority for Tambahan) */}
               <div className="mt-5 space-y-3">
-                {DEFAULT_CHECKLIST_ITEMS.map((item, idx) => {
+                {activeItems.map((item, idx) => {
                   const status = itemStates[item.kode];
                   const hasFinding = status === 'ada_temuan';
                   const isClear = status === 'tidak_ditemukan';
@@ -493,7 +542,7 @@ export default function CekLahanPage() {
                     <p className="text-sm font-bold text-[#1F261E]">
                       {allChecked
                         ? 'Pemeriksaan blok selesai tersimpan!'
-                        : `Tersimpan otomatis (${checkedCount}/5 poin diperiksa).`}
+                        : `Tersimpan otomatis (${checkedCount}/${activeItems.length} poin diperiksa).`}
                     </p>
                     <p className="text-xs text-neutral-600">
                       {findingsCount > 0
@@ -525,7 +574,7 @@ export default function CekLahanPage() {
               )}
 
               <p className="mt-4 text-xs text-neutral-500">
-                Catatan pemeriksaan pengguna — belum diverifikasi, bukan status resmi PVMBG.
+                Catatan pemeriksaan pengguna, belum diverifikasi, bukan status resmi.
               </p>
             </div>
           </div>

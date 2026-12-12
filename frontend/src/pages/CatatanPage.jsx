@@ -393,7 +393,12 @@ export default function CatatanPage() {
                 </button>
               </div>
 
-              <div className="mt-5 space-y-3.5">
+              <p className="mt-3 rounded-xl bg-[#F8F9F7] px-3.5 py-2 text-xs text-neutral-600">
+                Seluruh riwayat di bawah adalah <strong>catatan pengguna</strong>, belum
+                diverifikasi, dan bukan status resmi PVMBG.
+              </p>
+
+              <div className="mt-4 space-y-3.5">
                 {filteredNotes.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#D9DDD7] bg-[#F8F9F7] p-8 text-center text-xs text-neutral-500">
                     Belum ada catatan observasi untuk filter ini. Gunakan form di samping untuk
@@ -454,10 +459,6 @@ export default function CatatanPage() {
 
                           <p className="mt-2 text-sm leading-relaxed text-neutral-700">
                             {note.note_text}
-                          </p>
-
-                          <p className="mt-2.5 text-xs font-medium text-neutral-500">
-                            Catatan pengguna, belum diverifikasi, bukan status resmi
                           </p>
                         </div>
                       </article>

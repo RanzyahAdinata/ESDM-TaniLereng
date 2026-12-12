@@ -834,17 +834,6 @@ function SidebarContent({
         </div>
       </div>
 
-      {/* Laporan PVMBG Summary Row */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E3] bg-[#F7F9F5] px-4 py-3">
-        <span className="inline-flex items-center gap-2 text-sm font-bold text-[#1F261E]">
-          <FileText className="h-4 w-4 text-[#263024]" />
-          Laporan PVMBG
-        </span>
-        <span className="rounded-full bg-[#F3DF7C] px-3 py-0.5 text-xs font-bold text-[#1F261E]">
-          {magmaLoading ? 'Memuat...' : `${reports.length} Kejadian`}
-        </span>
-      </div>
-
       {/* Kontak Setempat (Kartu Kebun) — Clean Stacked Layout, Zero Awkward Wraps */}
       <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
         <div className="flex items-center justify-between">
