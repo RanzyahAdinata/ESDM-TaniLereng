@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus, Crosshair, Layers, Pencil, ClipboardCheck, Undo2, Trash2, Check } from 'lucide-react';
+import { Plus, Minus, Crosshair, Layers, ClipboardCheck } from 'lucide-react';
 import { extractZoneLabel, getZoneTheme } from './MagmaStatusCards.jsx';
 import SlopeTerrain3D from './SlopeTerrain3D.jsx';
 
@@ -20,9 +20,6 @@ export default function SlopeMap({
   onMapClickAddPoint,
   onMovePoint,
   onRemovePoint,
-  onUndoPoint,
-  onClearPoints,
-  onFinishDrawing,
   searchTarget = null,
   className = 'h-full w-full',
   controlsPositionClass = 'left-4 bottom-4',
@@ -480,62 +477,6 @@ export default function SlopeMap({
           </div>
         )}
       </AnimatePresence>
-
-      {/* Interactive Floating Drawing Toolbar (Bottom-Right/Center so it NEVER overlaps Top-Left Focus/Search or Top-Right Info) */}
-      {drawingMode && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="pointer-events-auto absolute right-3 bottom-16 z-[420] flex max-w-[92%] flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#263024]/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md sm:right-4 sm:bottom-4 sm:flex-nowrap sm:rounded-full sm:px-4"
-        >
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3DF7C]">
-            <Pencil className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden md:inline">
-              Ketuk peta tambah titik &bull; Geser titik &bull; Klik 2&times; hapus (
-              {draftPolygon.length})
-            </span>
-            <span className="md:hidden">
-              Ketuk tambah &bull; Geser &bull; 2&times; hapus ({draftPolygon.length})
-            </span>
-          </span>
-
-          <div className="flex items-center gap-1.5 border-l border-white/15 pl-2">
-            {onUndoPoint && (
-              <button
-                type="button"
-                disabled={draftPolygon.length === 0}
-                onClick={onUndoPoint}
-                title="Batalkan titik terakhir"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-white/22 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Undo2 className="h-3.5 w-3.5" />
-                <span>Undo</span>
-              </button>
-            )}
-            {onClearPoints && (
-              <button
-                type="button"
-                disabled={draftPolygon.length === 0}
-                onClick={onClearPoints}
-                title="Hapus semua titik"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-red-500/80 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset</span>
-              </button>
-            )}
-            {onFinishDrawing && (
-              <button
-                type="button"
-                onClick={onFinishDrawing}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1 text-[11px] font-extrabold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
-              >
-                <Check className="h-3.5 w-3.5" />
-                <span>Selesai</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Floating Dark-Olive Map Controls Bar */}
       <div

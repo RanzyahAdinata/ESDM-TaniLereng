@@ -17,6 +17,8 @@ import {
   GripVertical,
   Search,
   Loader2,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -577,9 +579,6 @@ export default function PetaPage() {
               onMapClickAddPoint={handleAddPoint}
               onMovePoint={handleMovePoint}
               onRemovePoint={handleRemovePoint}
-              onUndoPoint={handleUndoPoint}
-              onClearPoints={handleClearPoints}
-              onFinishDrawing={() => setDrawingMode(false)}
               searchTarget={landmarkTarget}
               popoverDirection="up"
               popoverAlign="left"
@@ -639,18 +638,18 @@ export default function PetaPage() {
               </motion.button>
             </motion.div>
 
-            {/* Floating Top-Left: Focus Map + Landmark Search Bar ("Cari Patokan") — Always Clean, Zero Overlap */}
+            {/* Unified Floating Top Map Bar: Focus + Polished Landmark Search + Inline Drawing Toolbar (Zero Overlap) */}
             <div
-              className={`pointer-events-auto absolute top-4 left-3 right-3 z-[430] flex items-start gap-2 transition-[left] duration-300 sm:right-auto ${
+              className={`pointer-events-none absolute top-4 left-3 right-3 z-[430] flex flex-wrap items-center gap-2 transition-[left,right] duration-300 ${
                 sidebarOpen ? 'lg:left-[364px]' : 'lg:left-4'
-              }`}
+              } ${geoWidgetOpen ? 'lg:right-[344px]' : 'lg:right-4'}`}
             >
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={handleToggleFocus}
-                className="hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/92 px-3.5 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-md transition-colors hover:bg-[#1B231A] lg:inline-flex"
+                className="pointer-events-auto hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/94 px-3.5 text-xs font-semibold text-white shadow-[0_6px_18px_-6px_rgba(24,33,23,0.35)] backdrop-blur-md transition-colors hover:bg-[#1B231A] lg:inline-flex"
               >
                 {anyPanelOpen ? (
                   <>
@@ -665,10 +664,16 @@ export default function PetaPage() {
                 )}
               </motion.button>
 
-              {/* Live Map Landmark Search Box */}
-              <div ref={mapSearchRef} className="relative w-full max-w-[260px] sm:w-[250px]">
-                <div className="relative flex items-center">
-                  <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-neutral-500" />
+              {/* Polished Floating Landmark Search Pill */}
+              <div ref={mapSearchRef} className="pointer-events-auto relative w-full max-w-[245px] sm:w-[235px]">
+                <div className="flex h-9 items-center gap-1.5 rounded-full border border-[#D8DFD4] bg-white/96 pr-2 pl-1.5 shadow-[0_6px_20px_-6px_rgba(31,38,30,0.2)] backdrop-blur-md transition-all focus-within:border-[#6B855D] focus-within:bg-white focus-within:ring-3 focus-within:ring-[#6B855D]/20">
+                  <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#EEF3EB] text-[#4E6642]">
+                    {mapSearching ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" />
+                    )}
+                  </span>
                   <input
                     type="text"
                     value={mapQuery}
@@ -677,12 +682,10 @@ export default function PetaPage() {
                       setMapQuery(e.target.value);
                       setMapSearchOpen(true);
                     }}
-                    placeholder="Cari patokan (cth: Gunung Merapi)..."
-                    className="w-full rounded-full border border-[#DCE2D8] bg-white/95 py-2 pr-8 pl-8.5 text-xs font-medium text-[#1F261E] shadow-md backdrop-blur-md placeholder:text-neutral-400 focus:border-[#263024] focus:bg-white focus:outline-none"
+                    placeholder="Cari lokasi patokan..."
+                    className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#1F261E] placeholder:text-neutral-400 focus:outline-none"
                   />
-                  {mapSearching ? (
-                    <Loader2 className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 animate-spin text-[#6B855D]" />
-                  ) : (mapQuery || landmarkTarget) ? (
+                  {(mapQuery || landmarkTarget) && !mapSearching && (
                     <button
                       type="button"
                       onClick={() => {
@@ -691,11 +694,11 @@ export default function PetaPage() {
                         setLandmarkTarget(null);
                       }}
                       title="Hapus patokan"
-                      className="absolute right-2 cursor-pointer rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                      className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
-                  ) : null}
+                  )}
                 </div>
 
                 {/* Live Autocomplete Dropdown */}
@@ -739,6 +742,45 @@ export default function PetaPage() {
                   )}
                 </AnimatePresence>
               </div>
+
+              {/* Inline Drawing Controls Pill right beside Search when Drawing Mode is active */}
+              {drawingMode && (
+                <div className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#263024]/95 pr-1.5 pl-3 text-xs text-white shadow-[0_6px_20px_-6px_rgba(24,33,23,0.4)] backdrop-blur-md">
+                  <Pencil className="h-3.5 w-3.5 shrink-0 text-[#F3DF7C]" />
+                  <span className="font-semibold text-[#F3DF7C] whitespace-nowrap">
+                    Ketuk peta ({draftPolygon.length})
+                  </span>
+                  <div className="ml-0.5 flex items-center gap-1 border-l border-white/15 pl-1.5">
+                    <button
+                      type="button"
+                      disabled={draftPolygon.length === 0}
+                      onClick={handleUndoPoint}
+                      title="Batalkan titik terakhir"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2 py-1 text-[11px] font-bold text-white transition-colors hover:bg-white/22 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Undo2 className="h-3 w-3" />
+                      <span>Undo</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={draftPolygon.length === 0}
+                      onClick={handleClearPoints}
+                      title="Hapus semua titik"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-full bg-white/12 p-1.5 text-white transition-colors hover:bg-red-500/85 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDrawingMode(false)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-2.5 py-1 text-[11px] font-extrabold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
+                    >
+                      <Check className="h-3 w-3" />
+                      <span>Selesai</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Floating Top-Right Foldable Info Geologis Card */}
