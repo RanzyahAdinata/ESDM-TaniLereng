@@ -154,7 +154,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
       // Validate Indonesia bounds
       if (lat < -11.5 || lat > 6.5 || lng < 94.5 || lng > 141.5) {
         setGpsError(
-          `Titik GPS (${lat}, ${lng}) terdeteksi di luar wilayah Indonesia. Silakan cari nama daerah secara manual.`
+          `Titik GPS (${lat}, ${lng}) berada di luar wilayah Indonesia. Silakan cari nama daerah secara manual.`
         );
         return;
       }

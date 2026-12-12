@@ -2,6 +2,7 @@
   "name": "esdm-tanilereng",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "TaniLereng — Geological Disaster Resilience web application powered by MAGMA Indonesia API (PVMBG) for MAGMA API Hackathon 2026.",
   "workspaces": [
     "frontend",
