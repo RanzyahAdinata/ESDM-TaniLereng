@@ -116,7 +116,7 @@ export default function LandingPage() {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute inset-x-0 top-[6%] z-[6] px-4 sm:top-[7%] sm:px-10"
+        className="pointer-events-none absolute inset-x-0 top-[4%] z-[6] px-4 sm:top-[5%] sm:px-10"
       >
         <motion.img
           src="/assets/landing-birds.png"
@@ -246,12 +246,12 @@ export default function LandingPage() {
       </motion.header>
 
       {/* Hero Copy (Left Side on Desktop, Top on Mobile) */}
-      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-start px-6 pt-10 sm:px-12 sm:pt-14 md:pt-16 lg:px-20 lg:pt-20 xl:pt-24">
+      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-start px-6 pt-12 sm:px-12 sm:pt-16 md:pt-24 lg:px-20 lg:pt-28 xl:pt-32">
         <motion.div
           variants={containerStagger}
           initial="hidden"
           animate="visible"
-          className="flex max-w-xl flex-col items-start text-left md:w-[50%] lg:w-[48%]"
+          className="flex max-w-xl flex-col items-start text-left md:w-[48%] lg:w-[46%]"
         >
           <motion.h1
             variants={fadeUpItem}
@@ -299,14 +299,14 @@ export default function LandingPage() {
         </motion.div>
       </div>
 
-      {/* Desktop Mascot: Firmly Planted Past Bottom Edge (Zero Floating Gap During Sway) */}
+      {/* Desktop Mascot: Positioned Strictly on Right Side Matching Reference UI */}
       <motion.div
         initial={{ opacity: 0, y: 55 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.82, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute right-[3%] -bottom-3 z-[18] hidden md:block lg:right-[6%] xl:right-[8%]"
+        className="pointer-events-none absolute right-[2%] -bottom-3 z-[18] hidden md:block lg:right-[4%] xl:right-[6%]"
       >
-        <AnimatedMascot className="h-[76vh] max-h-[840px] drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] lg:h-[84vh] xl:h-[87vh]" />
+        <AnimatedMascot className="w-[41vw] max-w-[560px] drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] lg:w-[42vw] lg:max-w-[640px] xl:w-[40vw] xl:max-w-[700px]" />
       </motion.div>
 
       {/* Refined Mandatory Attribution Pill Tucked Neatly at Bottom-Left */}
