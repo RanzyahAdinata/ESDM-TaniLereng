@@ -70,7 +70,11 @@ export default function AppShell({ children, fullBleed = false }) {
   }
 
   return (
-    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-[#F8F9F7] text-[#1F261E]">
+    <div
+      className={`flex w-full max-w-full flex-col overflow-x-clip bg-[#F8F9F7] text-[#1F261E] ${
+        fullBleed ? 'min-h-dvh lg:h-dvh lg:overflow-hidden' : 'min-h-dvh'
+      }`}
+    >
       {/* Top Bar (matches all 5 UI reference screens) */}
       <header className="sticky top-0 z-[800] w-full border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
         {/* Non-intrusive 2.5px live refresh progress bar */}
@@ -224,7 +228,13 @@ export default function AppShell({ children, fullBleed = false }) {
       </header>
 
       {/* Main Content */}
-      <main className={`app-content-scale min-w-0 w-full flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</main>
+      <main
+        className={`app-content-scale min-w-0 w-full flex-1 ${
+          fullBleed ? 'flex min-h-0 flex-col lg:overflow-hidden' : 'pb-20 md:pb-6 print:pb-0'
+        }`}
+      >
+        {children}
+      </main>
 
       {/* Standard Footer for non-full-bleed pages */}
       {!fullBleed && (

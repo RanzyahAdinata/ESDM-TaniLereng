@@ -174,7 +174,7 @@ export default function BerandaPage() {
 
   return (
     <AppShell fullBleed>
-      <PageTransition className="flex w-full max-w-full min-w-0 flex-col overflow-x-clip lg:h-[calc(100vh-64px)]">
+      <PageTransition className="flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip lg:h-full lg:min-h-0 lg:overflow-hidden">
         {/* Mobile Compact Active Region Strip (Map-First Mobile UX) */}
         <div className="flex w-full items-center justify-between gap-2 border-b border-[#E5E7E3] bg-white px-3.5 py-2.5 lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
@@ -201,7 +201,7 @@ export default function BerandaPage() {
         </div>
 
         {/* Full-Bleed Interactive Map Canvas + Left-Docked Floating Drawer + Floating Widgets */}
-        <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5]">
+        <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5] lg:min-h-0 lg:overflow-hidden">
           <div className="relative isolate h-[320px] w-full sm:h-[400px] lg:h-full">
             <SlopeMap
               blocks={blocks}

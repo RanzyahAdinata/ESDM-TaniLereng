@@ -560,9 +560,9 @@ export default function PetaPage() {
 
   return (
     <AppShell fullBleed>
-      <PageTransition className="flex w-full max-w-full min-w-0 flex-col overflow-x-clip lg:h-[calc(100vh-64px)]">
+      <PageTransition className="flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip lg:h-full lg:min-h-0 lg:overflow-hidden">
         {/* Full-Bleed Map FIRST on Mobile + Left-Docked Floating Drawer on Desktop */}
-        <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5]">
+        <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5] lg:min-h-0 lg:overflow-hidden">
           <div className="relative isolate h-[340px] w-full sm:h-[420px] lg:h-full">
             <SlopeMap
               blocks={blocks}
@@ -783,12 +783,13 @@ export default function PetaPage() {
               )}
             </div>
 
-            {/* Floating Top-Right Foldable Info Geologis Card */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[320px] lg:block">
+            {/* Floating Top-Right Foldable Info Geologis Card (internally scrollable, never clips) */}
+            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[328px] flex-col lg:flex">
               <CollapsibleWidget
                 icon={Mountain}
                 title="Info Geologis"
                 entranceDelay={0.08}
+                className="pointer-events-auto flex max-h-full min-h-0 flex-col"
                 badge={
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}

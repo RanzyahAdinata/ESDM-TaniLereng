@@ -30,7 +30,7 @@ export default function CollapsibleWidget({
       className={`relative overflow-hidden rounded-2xl border border-[#E5E7E3] bg-white/95 shadow-md backdrop-blur-md ${className}`}
     >
       {/* Always-visible Compact Header Bar */}
-      <div className="flex items-center justify-between gap-2 px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">
         <button
           type="button"
           onClick={onToggle}
