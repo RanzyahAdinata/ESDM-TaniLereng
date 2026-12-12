@@ -28,8 +28,67 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
       setQuery('');
       setResults(QUICK_AREAS);
       setGpsError('');
+      setSearching(false);
     }
   }, [open]);
+
+  // Live autocomplete per keystroke: instant preset filter + 350ms debounced Indonesia search
+  useEffect(() => {
+    if (!open) return;
+
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setResults(QUICK_AREAS);
+      setSearching(false);
+      return;
+    }
+
+    const lower = trimmed.toLowerCase();
+    const localMatches = QUICK_AREAS.filter(
+      (a) =>
+        a.name.toLowerCase().includes(lower) ||
+        a.district.toLowerCase().includes(lower) ||
+        a.city.toLowerCase().includes(lower) ||
+        a.province.toLowerCase().includes(lower)
+    );
+
+    // Immediately show matching presets as user types each letter
+    setResults(localMatches);
+
+    if (trimmed.length < 2) {
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearching(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchIndonesiaLocations(trimmed);
+        if (cancelled) return;
+        const remote = Array.isArray(res?.results) ? res.results : [];
+        // Deduplicate by approximate lat/lng while keeping preset matches on top
+        const seen = new Set(localMatches.map((m) => `${m.lat.toFixed(2)},${m.lng.toFixed(2)}`));
+        const uniqueRemote = remote.filter((r) => {
+          const k = `${Number(r.lat).toFixed(2)},${Number(r.lng).toFixed(2)}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        setResults([...localMatches, ...uniqueRemote].slice(0, 8));
+      } catch {
+        if (!cancelled) setResults(localMatches);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, open]);
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -43,12 +102,9 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
       const res = await searchIndonesiaLocations(trimmed);
       if (Array.isArray(res?.results) && res.results.length > 0) {
         setResults(res.results);
-      } else {
-        setResults([]);
       }
     } catch {
-      const lower = trimmed.toLowerCase();
-      setResults(QUICK_AREAS.filter((a) => a.name.toLowerCase().includes(lower)));
+      // Keep current filtered results
     } finally {
       setSearching(false);
     }
@@ -127,7 +183,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
 
             {/* Body */}
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-              {/* Search Form */}
+              {/* Search Form with Live Autocomplete */}
               <form onSubmit={handleSearch} className="flex gap-2">
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-neutral-400" />
@@ -136,8 +192,18 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Ketik kecamatan / kota (cth: Wonosobo, Lembang)..."
-                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-10 text-sm text-[#1F261E] placeholder:text-neutral-400 focus:border-[#263024] focus:outline-none"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-9 pl-10 text-sm text-[#1F261E] placeholder:text-neutral-400 focus:border-[#263024] focus:outline-none"
                   />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Hapus pencarian"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
                 <button
                   type="submit"
