@@ -763,7 +763,7 @@ function SidebarContent({
             onClick={onGoToPeta}
             className="cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-[#6B855D] transition-colors hover:bg-[#F0F4EE]"
           >
-            Atur Blok
+            Atur Lahan
           </button>
         </div>
 
