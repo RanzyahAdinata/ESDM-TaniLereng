@@ -84,6 +84,39 @@ export function getZoneTheme(label) {
   };
 }
 
+/**
+ * Cleans raw PVMBG shapefile DBF truncation artifacts (e.g. "Gerakan tanah b*"
+ * or "Gerakan tanah l*" caused by the 254-char shapefile column limit) by
+ * trimming to the last complete sentence while preserving the official text.
+ */
+function cleanPvmbgText(raw) {
+  if (!raw) return '';
+  const text = String(raw).replace(/\s+/g, ' ').trim();
+  if (!text.endsWith('*')) return text;
+
+  const withoutStar = text.replace(/\*+$/, '').trim();
+  const lastPeriod = withoutStar.lastIndexOf('.');
+  if (lastPeriod > 40) {
+    return withoutStar.slice(0, lastPeriod + 1);
+  }
+  return withoutStar;
+}
+
+const ZONE_PLAIN_SUMMARY = {
+  rendah: [
+    'Potensi gerakan tanah tergolong rendah bila lereng dan saluran air terjaga.',
+    'Longsoran kecil tetap mungkin terjadi di tebing sungai atau lereng curam.',
+  ],
+  menengah: [
+    'Gerakan tanah dapat terjadi saat curah hujan di atas normal atau lereng terganggu.',
+    'Perhatikan tebing jalan, lembah sungai, serta bekas longsoran lama di sekitar blok.',
+  ],
+  tinggi: [
+    'Kawasan berkerentanan tinggi terhadap gerakan tanah baru maupun lama yang aktif kembali.',
+    'Sangat dipengaruhi hujan lebat dan erosi; prioritaskan cek rutin dan jalur evakuasi.',
+  ],
+};
+
 export default function MagmaStatusCards({
   zoneEntry,
   weatherEntry = null,
@@ -209,29 +242,51 @@ export default function MagmaStatusCards({
         </div>
       )}
 
-      {/* Official Zone Description with Baca Selengkapnya toggle */}
+      {/* Official Zone Description — Plain-language summary + expandable official PVMBG text */}
       <div className="mt-2.5 border-t border-[#ECEEE9] pt-2.5 text-[13px] leading-relaxed text-neutral-700">
         {gm ? (
           <>
             <p className="font-bold text-[#1F261E]">
               Zona Kerentanan Gerakan Tanah (Peta PVMBG)
             </p>
-            {gm.keterangan && (
-              <>
-                <p className={`mt-0.5 ${descExpanded ? '' : 'line-clamp-3'}`}>{gm.keterangan}</p>
-                {gm.keterangan.length > 110 && (
-                  <button
-                    type="button"
-                    onClick={() => setDescExpanded((prev) => !prev)}
-                    className="mt-1 cursor-pointer text-xs font-bold text-[#6B855D] underline-offset-2 hover:text-[#4E6642] hover:underline"
-                  >
-                    {descExpanded ? 'Tampilkan ringkas' : 'Baca selengkapnya'}
-                  </button>
-                )}
-              </>
+
+            {segment && ZONE_PLAIN_SUMMARY[segment] && (
+              <ul className="mt-1.5 space-y-1 text-[13px] text-neutral-700">
+                {ZONE_PLAIN_SUMMARY[segment].map((point, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#6B855D]" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             )}
+
+            {gm.keterangan && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => setDescExpanded((prev) => !prev)}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[#6B855D] underline-offset-2 hover:text-[#4E6642] hover:underline"
+                >
+                  <span>
+                    {descExpanded ? 'Sembunyikan keterangan resmi' : 'Lihat keterangan resmi PVMBG'}
+                  </span>
+                  {descExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                {descExpanded && (
+                  <p className="mt-1.5 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-2.5 text-xs leading-relaxed text-neutral-600">
+                    {cleanPvmbgText(gm.keterangan)}
+                  </p>
+                )}
+              </div>
+            )}
+
             {gm.wilayah && (
-              <p className="mt-1 text-xs font-medium text-neutral-600">Wilayah: {gm.wilayah}</p>
+              <p className="mt-1.5 text-xs font-medium text-neutral-600">Wilayah: {gm.wilayah}</p>
             )}
           </>
         ) : (
