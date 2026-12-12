@@ -160,122 +160,119 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
   const baseLevel =
     segment === 'sangat_rendah' ? 1 : segment === 'rendah' ? 2 : segment === 'menengah' ? 3 : 4;
 
-  // 1. Kemiringan Lereng (PVMBG class + block terrace profile)
+  // 1. Kemiringan Lereng (concise)
   const slopeBySeg = {
     sangat_rendah: 'Datar–landai (< 5°–15°)',
-    rendah: 'Landai–agak miring (5°–15°)',
-    menengah: 'Agak curam–curam (15°–30°)',
-    tinggi: 'Curam–sangat curam (> 30°)',
+    rendah: 'Landai (5°–15°)',
+    menengah: 'Agak curam (15°–30°)',
+    tinggi: 'Curam (> 30°)',
   };
-  const areaSuffix = areaHa > 0 ? ` • petak ±${areaHa} Ha` : '';
+  const areaSuffix = areaHa > 0 ? ` • ±${areaHa} Ha` : '';
 
-  // 2. Karakter Tanah & Tutupan Tanaman (adapted to actual block land_type)
+  // 2. Karakter Tanah (concise, tailored to actual block land_type)
   let soilText =
     segment === 'tinggi'
-      ? 'Pelapukan tebal, gembur & mudah jenuh air'
+      ? 'Pelapukan tebal & mudah jenuh'
       : segment === 'menengah'
-        ? 'Tanah pelapukan sedang–tebal di lereng'
+        ? 'Pelapukan sedang–tebal'
         : segment === 'sangat_rendah'
-          ? 'Tanah/batuan kompak dengan tutupan rapat'
-          : 'Pelapukan tipis, struktur relatif padat';
+          ? 'Tanah kompak, vegetasi rapat'
+          : 'Pelapukan tipis, relatif padat';
 
   if (landType.includes('kentang')) {
-    soilText =
-      segment === 'tinggi' || segment === 'menengah'
-        ? 'Tanah olahan kentang gembur — peka gerusan bila tanpa mulsa'
-        : 'Tanah bedengan kentang gembur — jaga alur kontur & mulsa';
+    soilText = 'Tanah kentang gembur (peka erosi)';
   } else if (landType.includes('sayur') || landType.includes('hortikultura')) {
-    soilText = 'Lapisan atas sering diolah (sayur) — perlu rumput pengikat tepi teras';
+    soilText = 'Tanah sayur sering diolah (gembur)';
   } else if (landType.includes('palawija') || landType.includes('jagung')) {
-    soilText = 'Tanah olahan musiman palawija — terbantu rorak & mulsa batang';
+    soilText = 'Tanah palawija musiman (perlu mulsa)';
   } else if (landType.includes('teh') || landType.includes('kopi') || landType.includes('perkebunan')) {
-    soilText = 'Vegetasi tahunan berakar dalam membantu menahan lapisan atas';
+    soilText = 'Akar tanaman tahunan mengikat tanah';
   } else if (landType.includes('sawah')) {
-    soilText = 'Petak sawah berair — perhatikan beban genangan di pematang atas';
+    soilText = 'Petak sawah berair di pematang';
   }
 
-  // 3. Pemicu Hujan Aktual (live Open-Meteo data for this exact block)
+  // 3. Pemicu Hujan Aktual (live Open-Meteo data)
   let rainText =
     segment === 'tinggi'
-      ? 'Sangat sensitif hujan deras & erosi'
+      ? 'Sensitif hujan deras & erosi'
       : segment === 'menengah'
-        ? 'Dapat aktif saat hujan di atas normal'
-        : 'Terbatas di tebing sungai / galian jalan';
+        ? 'Aktif saat hujan di atas normal'
+        : 'Terbatas di tebing sungai/jalan';
   let rainLevel = baseLevel;
 
   if (rain24h != null) {
     if (rain24h >= 20) {
-      rainText = `Aktual ${rain24h} mm/24j (lebat) — tingkatkan cek drainase`;
+      rainText = `${rain24h} mm/24j (lebat • cek parit)`;
       rainLevel = 4;
     } else if (rain24h >= 8) {
-      rainText = `Aktual ${rain24h} mm/24j${todayProb != null ? ` (${todayProb}%)` : ''} — waspada limpasan`;
+      rainText = `${rain24h} mm/24j${todayProb != null ? ` • ${todayProb}%` : ''} (waspada)`;
       rainLevel = Math.max(baseLevel, 3);
     } else if (rain24h > 0) {
-      rainText = `Aktual ${rain24h} mm/24j${todayProb != null ? ` (${todayProb}%)` : ''} — curah ringan`;
+      rainText = `${rain24h} mm/24j${todayProb != null ? ` • ${todayProb}%` : ''} (ringan)`;
       rainLevel = Math.min(baseLevel, 2);
     } else {
-      rainText = `Aktual 0 mm/24j — kondisi kering saat ini`;
+      rainText = `0 mm/24j (kering saat ini)`;
       rainLevel = 1;
     }
   }
 
-  // 4. Riwayat & Kondisi Lapangan (PVMBG regional cues + actual block notes/findings)
+  // 4. Riwayat & Kondisi Lapangan (concise)
   let historyText =
     segment === 'tinggi'
-      ? 'Sering terjadi / longsoran lama dapat aktif lagi'
+      ? 'Sering terjadi / longsoran lama aktif'
       : segment === 'menengah'
-        ? 'Berpotensi di lembah sungai & bekas longsoran'
+        ? 'Potensi di lembah & longsoran lama'
         : segment === 'sangat_rendah'
-          ? 'Hampir tidak ada jejak longsoran regional'
-          : 'Jarang terjadi, skala kecil di tebing lokal';
+          ? 'Hampir tanpa jejak longsoran'
+          : 'Jarang, skala kecil lokal';
   let historyLevel = baseLevel;
 
   if (findingsCount > 0 || notesCount > 0) {
-    historyText = `${notesCount} catatan lapangan${findingsCount > 0 ? ` & ${findingsCount} temuan cek` : ''} tercatat di blok ini`;
+    historyText = `${notesCount} catatan${findingsCount > 0 ? ` • ${findingsCount} temuan` : ''} di blok ini`;
     historyLevel = Math.min(4, Math.max(baseLevel, findingsCount > 0 ? 3 : 2));
   } else if (rawDesc.includes('longsoran lama') || rawDesc.includes('aktif kembali')) {
-    historyText = 'Peta PVMBG mencatat potensi longsoran lama aktif saat hujan';
+    historyText = 'Potensi longsoran lama aktif saat hujan';
   } else if (rawDesc.includes('lembah') || rawDesc.includes('tebing')) {
-    historyText = 'Peta PVMBG menyoroti potensi di lembah sungai & tebing jalan';
+    historyText = 'Potensi di lembah sungai & tebing jalan';
   }
 
   return [
     {
       key: 'slope',
       icon: Mountain,
-      label: 'Kemiringan & Petak',
+      label: 'Lereng',
       value: `${slopeBySeg[segment]}${areaSuffix}`,
       level: baseLevel,
-      iconTone: 'bg-[#263024]/8 text-[#263024]',
+      iconTone: 'text-[#263024]',
     },
     {
       key: 'soil',
       icon: Layers,
-      label: 'Karakter Tanah',
+      label: 'Tanah',
       value: soilText,
       level: landType.includes('teh') || landType.includes('kopi') ? Math.max(1, baseLevel - 1) : baseLevel,
-      iconTone: 'bg-amber-500/12 text-amber-800',
+      iconTone: 'text-amber-700',
     },
     {
       key: 'rain',
       icon: CloudRain,
-      label: 'Pemicu Hujan',
+      label: 'Hujan',
       value: rainText,
       level: rainLevel,
-      iconTone: 'bg-sky-500/12 text-sky-700',
+      iconTone: 'text-sky-600',
     },
     {
       key: 'history',
       icon: Activity,
-      label: 'Riwayat & Kondisi',
+      label: 'Riwayat',
       value: historyText,
       level: historyLevel,
       iconTone:
         historyLevel >= 4
-          ? 'bg-red-500/12 text-red-700'
+          ? 'text-red-600'
           : historyLevel === 3
-            ? 'bg-amber-500/12 text-amber-800'
-            : 'bg-emerald-500/12 text-emerald-800',
+            ? 'text-amber-700'
+            : 'text-emerald-700',
     },
   ];
 }
@@ -525,21 +522,19 @@ export default function MagmaStatusCards({
 
             {segment && (
               <div
-                className={`mt-3 rounded-2xl border p-3 shadow-2xs ${
+                className={`mt-2.5 rounded-xl border px-3 py-2 ${
                   FACTOR_CONTAINER_TONE[segment] || 'border-[#E5E8E2] bg-[#FAFBF9]'
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-extrabold tracking-wide text-[#1F261E] uppercase">
-                    Faktor Aktual Blok Ini
-                  </p>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase ${theme.badgeClass}`}
-                  >
-                    {zoneLabel}
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-extrabold tracking-wide text-[#1F261E] uppercase">
+                    Faktor Aktual Blok
+                  </span>
+                  <span className="text-[10px] font-semibold text-neutral-500">
+                    PVMBG &bull; Hujan &bull; Lahan
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="divide-y divide-black/[0.06]">
                   {buildActualZoneFactors({
                     segment,
                     gm,
@@ -552,33 +547,28 @@ export default function MagmaStatusCards({
                     return (
                       <div
                         key={factor.key}
-                        className="flex flex-col justify-between rounded-xl border border-white/80 bg-white/95 p-2.5 shadow-2xs"
+                        className="flex items-center justify-between gap-2 py-1.5 first:pt-0.5 last:pb-0.5"
                       >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${factor.iconTone}`}
-                            >
-                              <Icon className="h-3 w-3" />
-                            </span>
-                            <span className="truncate text-[10.5px] font-bold text-neutral-500">
-                              {factor.label}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-[11.5px] font-semibold leading-snug text-[#1F261E]">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <Icon className={`h-3.5 w-3.5 shrink-0 ${factor.iconTone}`} />
+                          <span className="shrink-0 text-[11px] font-bold text-neutral-600">
+                            {factor.label}:
+                          </span>
+                          <span className="truncate text-[11.5px] font-semibold text-[#1F261E]">
                             {factor.value}
-                          </p>
+                          </span>
                         </div>
-
-                        {/* 4-segment visual intensity bar */}
-                        <div className="mt-2 flex gap-1">
+                        <div
+                          className="flex shrink-0 items-center gap-0.5"
+                          title={`Intensitas ${factor.level}/4`}
+                        >
                           {[1, 2, 3, 4].map((dot) => (
                             <span
                               key={dot}
-                              className={`h-1 flex-1 rounded-full ${
+                              className={`h-1.5 w-1.5 rounded-full ${
                                 dot <= factor.level
                                   ? getMeterColor(factor.level)
-                                  : 'bg-[#ECEEE9]'
+                                  : 'bg-black/10'
                               }`}
                             />
                           ))}
