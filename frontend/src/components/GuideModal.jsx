@@ -198,9 +198,9 @@ export default function GuideModal({ open, onClose }) {
             <div className="flex items-center justify-between border-b border-[#ECEEE9] px-5 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <img
-                  src="/assets/maskot-petani.png"
-                  alt="Pak Tani"
-                  className="h-11 w-11 rounded-2xl border border-[#E5E7E3] bg-[#FDFBED] object-cover object-top"
+                  src="/assets/favicon.png"
+                  alt="Logo TaniLereng"
+                  className="h-11 w-11 rounded-2xl border border-[#E5E7E3] bg-[#F8FAF6] object-contain p-1.5"
                 />
                 <div>
                   <h3 className="text-base font-bold text-[#1F261E]">Panduan Singkat TaniLereng</h3>
