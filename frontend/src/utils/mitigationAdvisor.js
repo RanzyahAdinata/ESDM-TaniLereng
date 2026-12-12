@@ -17,6 +17,7 @@
 function resolveZoneSegment(label) {
   if (!label) return null;
   const lower = String(label).toLowerCase();
+  if (lower.includes('sangat rendah')) return 'sangat_rendah';
   if (lower.includes('tinggi')) return 'tinggi';
   if (lower.includes('menengah')) return 'menengah';
   if (lower.includes('rendah')) return 'rendah';

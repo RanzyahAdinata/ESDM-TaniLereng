@@ -38,6 +38,7 @@ export function extractZoneLabel(zoneEntry) {
 export function getZoneSegment(label) {
   if (!label) return null;
   const lower = label.toLowerCase();
+  if (lower.includes('sangat rendah')) return 'sangat_rendah';
   if (lower.includes('tinggi')) return 'tinggi';
   if (lower.includes('menengah')) return 'menengah';
   if (lower.includes('rendah')) return 'rendah';
@@ -46,10 +47,20 @@ export function getZoneSegment(label) {
 
 /**
  * Maps official PVMBG ZKGT susceptibility classes verbatim to standard
- * cartographic colors (Hijau = Rendah, Kuning = Menengah, Merah = Tinggi).
+ * cartographic colors (Hijau Gelap = Sangat Rendah, Hijau = Rendah, Kuning = Menengah, Merah = Tinggi).
  */
 export function getZoneTheme(label) {
   const seg = getZoneSegment(label);
+  if (seg === 'sangat_rendah') {
+    return {
+      segment: 'sangat_rendah',
+      badgeClass: 'bg-[#166534] text-white ring-1 ring-[#14532D]',
+      barClass: 'bg-[#166534] ring-1 ring-[#14532D]/40',
+      mapFill: '#166534',
+      mapStroke: '#14532D',
+      pinBg: '#166534',
+    };
+  }
   if (seg === 'rendah') {
     return {
       segment: 'rendah',
@@ -109,6 +120,10 @@ function cleanPvmbgText(raw) {
 }
 
 const ZONE_PLAIN_SUMMARY = {
+  sangat_rendah: [
+    'Potensi gerakan tanah tergolong sangat rendah secara regional pada peta PVMBG.',
+    'Tetap jaga kebersihan saluran air dan lakukan pemeriksaan berkala terutama saat hujan deras.',
+  ],
   rendah: [
     'Potensi gerakan tanah tergolong rendah bila lereng dan saluran air terjaga.',
     'Longsoran kecil tetap mungkin terjadi di tebing sungai atau lereng curam.',
@@ -270,9 +285,14 @@ export default function MagmaStatusCards({
         </div>
       )}
 
-      {/* 3-Segment Official PVMBG Susceptibility Indicator */}
+      {/* 4-Segment Official PVMBG Susceptibility Indicator */}
       <div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
+          <div
+            className={`h-2 rounded-full transition-colors ${
+              segment === 'sangat_rendah' ? theme.barClass : 'bg-[#E8EBE6]'
+            }`}
+          />
           <div
             className={`h-2 rounded-full transition-colors ${
               segment === 'rendah' ? theme.barClass : 'bg-[#E8EBE6]'
@@ -289,8 +309,19 @@ export default function MagmaStatusCards({
             }`}
           />
         </div>
-        <div className="mt-1.5 grid grid-cols-3 text-xs">
-          <span className={segment === 'rendah' ? 'font-bold text-[#1F261E]' : 'text-neutral-500'}>
+        <div className="mt-1.5 grid grid-cols-4 gap-1 text-[10.5px] leading-tight">
+          <span
+            className={
+              segment === 'sangat_rendah' ? 'font-bold text-[#14532D]' : 'text-neutral-500'
+            }
+          >
+            Sangat Rendah
+          </span>
+          <span
+            className={`text-center ${
+              segment === 'rendah' ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
+            }`}
+          >
             Rendah
           </span>
           <span
