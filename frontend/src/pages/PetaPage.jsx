@@ -84,6 +84,10 @@ export default function PetaPage() {
   }
 
   function startEditBlock(block) {
+    if (editorOpen && editingId === block.id) {
+      handleCancel();
+      return;
+    }
     setSelectedBlockId(block.id);
     setEditingId(block.id);
     setName(block.name);
@@ -165,6 +169,129 @@ export default function PetaPage() {
     }
   }
 
+  const renderAreaForm = (isAttached = false) => (
+    <motion.form
+      key={isAttached ? `edit-${editingId}` : 'new-block-form'}
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      onSubmit={handleSaveArea}
+      onClick={(e) => e.stopPropagation()}
+      className="overflow-hidden"
+    >
+      <div
+        className={`space-y-3 p-3.5 ${
+          isAttached
+            ? 'border-t border-[#E2E6DF] bg-[#F8FAF6]'
+            : 'mb-2.5 rounded-2xl border border-[#DCE2D8] bg-[#F8FAF6]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#4E6642]" />
+            <span>{isAttached ? 'Pengaturan Area' : 'Tambah Blok Baru'}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleCancel}
+            title="Tutup form"
+            className="cursor-pointer rounded-full p-1 text-neutral-400 transition-colors hover:bg-neutral-200/70 hover:text-neutral-700"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">
+            Nama Blok / Area
+          </label>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="cth: Blok A — Kebun Sayur"
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">
+            Pemilik / Penanggung Jawab
+          </label>
+          <input
+            type="text"
+            value={ownerName}
+            onChange={(e) => setOwnerName(e.target.value)}
+            placeholder="cth: Pak Budi"
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">Jenis Lahan</label>
+          <select
+            value={landType}
+            onChange={(e) => setLandType(e.target.value)}
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          >
+            {LAND_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setDrawingMode((prev) => !prev)}
+            className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
+              drawingMode
+                ? 'bg-[#F3DF7C] text-[#1F261E]'
+                : 'bg-[#263024] text-white hover:bg-[#1B231A]'
+            }`}
+          >
+            {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
+          </button>
+          {drawingMode && draftPolygon.length > 0 && (
+            <button
+              type="button"
+              onClick={handleUndoPoint}
+              title="Hapus titik terakhir"
+              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 text-neutral-700 hover:bg-neutral-100"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <p className="text-xs text-neutral-500">
+          Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
+          {farmCard.district_name || 'Kecamatan'}
+        </p>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="cursor-pointer rounded-xl border border-neutral-300 bg-white py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+          >
+            Batalkan
+          </button>
+          <button
+            type="submit"
+            className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
+          >
+            Simpan Area
+          </button>
+        </div>
+      </div>
+    </motion.form>
+  );
+
   const sidebarBody = (
     <div className="space-y-4">
       {/* Compact Active Region Card (Consistent with Beranda) */}
@@ -227,213 +354,107 @@ export default function PetaPage() {
           </motion.button>
         </div>
 
-        <div className="space-y-2">
+        {/* New Block Drawer (appears smoothly right under header when "+ Tambah Blok" is clicked) */}
+        <AnimatePresence initial={false}>
+          {editorOpen && !editingId && renderAreaForm(false)}
+        </AnimatePresence>
+
+        <div className="space-y-2.5">
           {blocks.map((block) => {
             const isSelected = block.id === selectedBlock?.id;
+            const isEditingThis = editorOpen && editingId === block.id;
             const zLabel = extractZoneLabel(zoneByBlock[block.id]);
             return (
-              <motion.div
+              <div
                 key={block.id}
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.985 }}
                 onClick={() => setSelectedBlockId(block.id)}
-                className={`cursor-pointer rounded-2xl border p-3 transition-all ${
+                className={`cursor-pointer overflow-hidden rounded-2xl border transition-all ${
                   isSelected
                     ? 'border-[#1F261E] bg-white ring-1 ring-[#1F261E]'
                     : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
-                      {block.name}
-                    </span>
-                    <span className="text-xs text-neutral-500">
-                      {block.land_type || 'Pertanian Lereng'}
-                      {block.owner_name ? ` • ${block.owner_name}` : ''}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {zLabel && (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
-                      >
-                        {zLabel}
+                <div className="p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                        {block.name}
                       </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startEditBlock(block);
-                      }}
-                      title="Ubah detail & batas area"
-                      className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-[#1F261E]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    {blocks.length > 1 && (
+                      <span className="mt-0.5 block truncate text-xs leading-snug text-neutral-500">
+                        {block.land_type || 'Pertanian Lereng'}
+                        {block.owner_name ? ` • ${block.owner_name}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {zLabel && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                        >
+                          {zLabel}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteBlock(block.id);
+                          startEditBlock(block);
                         }}
-                        title="Hapus blok"
-                        className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                        title={isEditingThis ? 'Tutup edit area' : 'Ubah detail & batas area'}
+                        className={`cursor-pointer rounded-md p-1 transition-colors ${
+                          isEditingThis
+                            ? 'bg-[#263024] text-white'
+                            : 'text-neutral-400 hover:bg-neutral-100 hover:text-[#1F261E]'
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      {blocks.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteBlock(block.id);
+                          }}
+                          title="Hapus blok"
+                          className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1 text-[11px] text-neutral-500">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span>
+                        {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
+                      </span>
+                    </p>
+                    {isSelected && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startEditBlock(block);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
+                      >
+                        <SlidersHorizontal className="h-3 w-3" />
+                        {isEditingThis ? 'Tutup' : 'Atur Area'}
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1 text-[11px] text-neutral-500">
-                    <MapPin className="h-3 w-3 shrink-0" />
-                    <span>
-                      {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
-                    </span>
-                  </p>
-                  {isSelected && !editorOpen && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startEditBlock(block);
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
-                    >
-                      <SlidersHorizontal className="h-3 w-3" />
-                      Atur Area
-                    </button>
-                  )}
-                </div>
-              </motion.div>
+
+                {/* Attached Edit Form expanding smoothly underneath this selected card */}
+                <AnimatePresence initial={false}>
+                  {isEditingThis && renderAreaForm(true)}
+                </AnimatePresence>
+              </div>
             );
           })}
         </div>
       </div>
-
-      {/* Collapsible On-Demand Pengaturan Area Form */}
-      <AnimatePresence initial={false}>
-        {editorOpen && (
-          <motion.form
-            key="area-editor-form"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            onSubmit={handleSaveArea}
-            className="overflow-hidden"
-          >
-            <div className="space-y-3 rounded-2xl border border-[#DCE2D8] bg-[#FAFBF9] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
-                  <SlidersHorizontal className="h-4 w-4 text-[#4E6642]" />
-                  <span>{editingId ? 'Ubah Pengaturan Area' : 'Tambah Blok Baru'}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  title="Tutup form"
-                  className="cursor-pointer rounded-full p-1 text-neutral-400 hover:bg-neutral-200/70 hover:text-neutral-700"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-neutral-600">
-                  Nama Blok / Area
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="cth: Blok A — Kebun Sayur"
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-neutral-600">
-                  Pemilik / Penanggung Jawab
-                </label>
-                <input
-                  type="text"
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  placeholder="cth: Pak Budi"
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-neutral-600">
-                  Jenis Lahan
-                </label>
-                <select
-                  value={landType}
-                  onChange={(e) => setLandType(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-                >
-                  {LAND_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDrawingMode((prev) => !prev)}
-                  className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
-                    drawingMode
-                      ? 'bg-[#F3DF7C] text-[#1F261E]'
-                      : 'bg-[#263024] text-white hover:bg-[#1B231A]'
-                  }`}
-                >
-                  {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
-                </button>
-                {drawingMode && draftPolygon.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleUndoPoint}
-                    title="Hapus titik terakhir"
-                    className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 text-neutral-700 hover:bg-neutral-100"
-                  >
-                    <Undo2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              <p className="text-xs text-neutral-500">
-                Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
-                {farmCard.district_name || 'Kecamatan'}
-              </p>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="cursor-pointer rounded-xl border border-neutral-300 bg-white py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-                >
-                  Batalkan
-                </button>
-                <button
-                  type="submit"
-                  className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
-                >
-                  Simpan Area
-                </button>
-              </div>
-            </div>
-          </motion.form>
-        )}
-      </AnimatePresence>
     </div>
   );
 
