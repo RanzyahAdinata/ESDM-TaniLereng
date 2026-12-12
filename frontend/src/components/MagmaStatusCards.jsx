@@ -97,6 +97,7 @@ export default function MagmaStatusCards({
   embedded = false,
 }) {
   const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
 
   const gm = zoneEntry?.ground_movement || null;
   const meta = zoneEntry?.meta || null;
@@ -208,15 +209,30 @@ export default function MagmaStatusCards({
         </div>
       )}
 
-      {/* Official Zone Description */}
+      {/* Official Zone Description with Baca Selengkapnya toggle */}
       <div className="mt-2.5 border-t border-[#ECEEE9] pt-2.5 text-[13px] leading-relaxed text-neutral-700">
         {gm ? (
           <>
             <p className="font-bold text-[#1F261E]">
               Zona Kerentanan Gerakan Tanah (Peta PVMBG)
             </p>
-            {gm.keterangan && <p className="mt-0.5 line-clamp-3">{gm.keterangan}</p>}
-            {gm.wilayah && <p className="mt-1 text-xs font-medium text-neutral-600">Wilayah: {gm.wilayah}</p>}
+            {gm.keterangan && (
+              <>
+                <p className={`mt-0.5 ${descExpanded ? '' : 'line-clamp-3'}`}>{gm.keterangan}</p>
+                {gm.keterangan.length > 110 && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((prev) => !prev)}
+                    className="mt-1 cursor-pointer text-xs font-bold text-[#6B855D] underline-offset-2 hover:text-[#4E6642] hover:underline"
+                  >
+                    {descExpanded ? 'Tampilkan ringkas' : 'Baca selengkapnya'}
+                  </button>
+                )}
+              </>
+            )}
+            {gm.wilayah && (
+              <p className="mt-1 text-xs font-medium text-neutral-600">Wilayah: {gm.wilayah}</p>
+            )}
           </>
         ) : (
           <p>
