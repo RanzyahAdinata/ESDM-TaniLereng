@@ -131,6 +131,8 @@ export default function SlopeTerrain3D({
   heightClass = 'h-56 sm:h-64',
   collapsible = true,
   hideHeader = false,
+  compact = false,
+  onCloseCompact,
   className = 'mb-5',
 }) {
   const containerRef = useRef(null);
@@ -174,10 +176,12 @@ export default function SlopeTerrain3D({
         attributionControl: false,
       });
 
-      map.addControl(
-        new NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }),
-        'bottom-right'
-      );
+      if (!compact) {
+        map.addControl(
+          new NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }),
+          'bottom-right'
+        );
+      }
 
       map.on('rotate', () => {
         setCompassLabel(bearingToCompass(map.getBearing()));
@@ -340,7 +344,7 @@ export default function SlopeTerrain3D({
       className={`overflow-hidden rounded-2xl border border-[#DCE2D8] bg-[#1C251B] shadow-xs ${className}`}
     >
       {/* Header / Controls Bar */}
-      {!hideHeader && (
+      {!hideHeader && !compact && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#263024] px-3.5 py-2.5 text-white">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3DF7C] text-[#1F261E]">
@@ -488,20 +492,94 @@ export default function SlopeTerrain3D({
             <>
               <div ref={containerRef} className="h-full w-full" />
 
-              {/* Top-left live Compass Direction HUD */}
-              <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-                <Compass className="h-3.5 w-3.5 text-[#F3DF7C]" />
-                <span>
-                  {povMode === 'ground' ? 'POV Lapangan' : 'POV Udara'} &bull; Arah {compassLabel}
-                </span>
-              </div>
+              {/* Top-left live Compass Direction HUD (full mode) OR compact floating POV bar */}
+              {compact ? (
+                <>
+                  <div className="absolute top-2 left-2 z-10 inline-flex rounded-full bg-black/55 p-0.5 backdrop-blur-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPovMode('ground')}
+                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                        povMode === 'ground'
+                          ? 'bg-[#F3DF7C] text-[#1F261E]'
+                          : 'text-white/85 hover:text-white'
+                      }`}
+                    >
+                      Lapangan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPovMode('aerial')}
+                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                        povMode === 'aerial'
+                          ? 'bg-[#F3DF7C] text-[#1F261E]'
+                          : 'text-white/85 hover:text-white'
+                      }`}
+                    >
+                      Udara
+                    </button>
+                  </div>
 
-              {/* Subtle bottom-left helper caption */}
-              <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-black/55 px-3 py-1 text-[10.5px] font-medium text-white/90 backdrop-blur-xs">
-                {povMode === 'ground'
-                  ? 'Geser kiri/kanan untuk lihat sekeliling 360° • Scroll untuk zoom'
-                  : 'Geser untuk putar 3D • Scroll/cubit untuk zoom'}
-              </div>
+                  <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setOrbiting((o) => !o)}
+                      title={orbiting ? 'Berhenti' : 'Putar 360°'}
+                      className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors ${
+                        orbiting
+                          ? 'bg-[#F3DF7C] text-[#1F261E]'
+                          : 'bg-black/55 text-white hover:bg-black/75'
+                      }`}
+                    >
+                      {orbiting ? (
+                        <Pause className="h-3 w-3" />
+                      ) : (
+                        <RotateCw className="h-3 w-3" />
+                      )}
+                    </button>
+                    <a
+                      href={streetViewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Buka Google Street View"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-[#F3DF7C] backdrop-blur-xs transition-colors hover:bg-black/75"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    {onCloseCompact && (
+                      <button
+                        type="button"
+                        onClick={onCloseCompact}
+                        aria-label="Tutup preview"
+                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-colors hover:bg-black/80"
+                      >
+                        <span className="text-xs leading-none font-bold">&times;</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[9.5px] font-semibold text-white/95 backdrop-blur-xs">
+                    <Compass className="h-3 w-3 text-[#F3DF7C]" />
+                    <span>{compassLabel}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                    <Compass className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>
+                      {povMode === 'ground' ? 'POV Lapangan' : 'POV Udara'} &bull; Arah{' '}
+                      {compassLabel}
+                    </span>
+                  </div>
+
+                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-black/55 px-3 py-1 text-[10.5px] font-medium text-white/90 backdrop-blur-xs">
+                    {povMode === 'ground'
+                      ? 'Geser kiri/kanan untuk lihat sekeliling 360° • Scroll untuk zoom'
+                      : 'Geser untuk putar 3D • Scroll/cubit untuk zoom'}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

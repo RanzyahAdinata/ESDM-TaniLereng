@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Plus, Minus, Crosshair, Layers, Pencil } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, Minus, Crosshair, Layers, Pencil, ClipboardCheck } from 'lucide-react';
 import { extractZoneLabel, getZoneTheme } from './MagmaStatusCards.jsx';
+import SlopeTerrain3D from './SlopeTerrain3D.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -12,7 +14,7 @@ export default function SlopeMap({
   selectedBlockId,
   fallbackCenter = null,
   onSelectBlock,
-  onOpenBlock3D,
+  onGoToCheckBlock,
   drawingMode = false,
   draftPolygon = [],
   onMapClickAddPoint,
@@ -29,6 +31,8 @@ export default function SlopeMap({
 
   const [wmsMode, setWmsMode] = useState('none'); // 'none' | 'zkgt' | 'prakiraan'
   const [layerMenuOpen, setLayerMenuOpen] = useState(false);
+  const [bubbleBlock, setBubbleBlock] = useState(null);
+  const [bubblePos, setBubblePos] = useState(null); // { x, y, tailOffset }
 
   // Initialize Leaflet Map once
   useEffect(() => {
@@ -165,20 +169,55 @@ export default function SlopeMap({
       });
 
       const marker = L.marker([block.lat, block.lng], { icon });
-      marker.on('click', () => {
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
         if (drawingMode) return;
         if (onSelectBlock) onSelectBlock(block.id);
-        if (onOpenBlock3D) onOpenBlock3D(block);
+        setBubbleBlock((prev) => (prev?.id === block.id ? null : block));
       });
-      const pinTooltip = onOpenBlock3D
-        ? `${zLabel ? `${block.name} (${zLabel})` : block.name} — Klik titik untuk lihat 3D`
-        : zLabel
-          ? `${block.name} (${zLabel})`
-          : block.name;
+      const pinTooltip = `${zLabel ? `${block.name} (${zLabel})` : block.name} — Klik titik untuk preview 3D`;
       marker.bindTooltip(pinTooltip, { direction: 'top' });
       marker.addTo(group);
     });
-  }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock, onOpenBlock3D]);
+  }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock]);
+
+  // Keep 3D speech-bubble anchored directly above the clicked block pin on move/zoom
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !bubbleBlock) {
+      setBubblePos(null);
+      return;
+    }
+
+    // Close bubble if the block no longer exists or drawing mode starts
+    if (drawingMode || !blocks.some((b) => b.id === bubbleBlock.id)) {
+      setBubbleBlock(null);
+      return;
+    }
+
+    function updatePosition() {
+      const pt = map.latLngToContainerPoint([bubbleBlock.lat, bubbleBlock.lng]);
+      const size = map.getSize();
+      const halfW = 152; // ~304px bubble width / 2
+      const clampedX = Math.max(halfW + 10, Math.min(size.x - halfW - 10, pt.x));
+      const tailOffset = Math.max(-110, Math.min(110, pt.x - clampedX));
+      const showBelow = pt.y < 250;
+      setBubblePos({ x: clampedX, y: pt.y, tailOffset, showBelow });
+    }
+
+    updatePosition();
+    map.on('move zoom moveend zoomend resize', updatePosition);
+
+    function handleMapClick() {
+      setBubbleBlock(null);
+    }
+    map.on('click', handleMapClick);
+
+    return () => {
+      map.off('move zoom moveend zoomend resize', updatePosition);
+      map.off('click', handleMapClick);
+    };
+  }, [bubbleBlock, blocks, drawingMode]);
 
   // Pan smoothly to newly selected/relocated block OR fallback region center when 0 blocks exist
   const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);
@@ -249,6 +288,89 @@ export default function SlopeMap({
   return (
     <div className={`relative isolate overflow-hidden ${className}`}>
       <div ref={containerRef} className="z-0 h-full w-full" />
+
+      {/* Compact Speech-Bubble 3D Preview Anchored to Clicked Block Pin */}
+      <AnimatePresence>
+        {bubbleBlock && bubblePos && (
+          <motion.div
+            key={bubbleBlock.id}
+            initial={{ opacity: 0, scale: 0.9, y: bubblePos.showBelow ? -8 : 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: bubblePos.showBelow ? -8 : 8 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              left: `${bubblePos.x}px`,
+              top: bubblePos.showBelow ? `${bubblePos.y + 18}px` : `${bubblePos.y - 18}px`,
+              transform: bubblePos.showBelow
+                ? 'translate(-50%, 0%)'
+                : 'translate(-50%, -100%)',
+            }}
+            className="pointer-events-auto absolute z-[450] w-[304px] rounded-2xl border border-[#DCE2D8] bg-white/98 p-2 shadow-[0_18px_40px_-10px_rgba(24,33,23,0.34)] backdrop-blur-md"
+          >
+            {/* Speech-bubble pointer triangle */}
+            <div
+              aria-hidden="true"
+              style={{ left: `calc(50% + ${bubblePos.tailOffset}px)` }}
+              className={`absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-[#DCE2D8] bg-white ${
+                bubblePos.showBelow
+                  ? '-top-[7px] border-t border-l'
+                  : '-bottom-[7px] border-r border-b'
+              }`}
+            />
+
+            {/* Compact 3D Viewport */}
+            <SlopeTerrain3D
+              block={bubbleBlock}
+              zoneEntry={zoneByBlock[bubbleBlock.id]}
+              initialPov="ground"
+              heightClass="h-[164px]"
+              compact
+              onCloseCompact={() => setBubbleBlock(null)}
+              className="mb-0 rounded-xl border-0"
+            />
+
+            {/* Compact Info Footer */}
+            <div className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs font-extrabold text-[#1F261E]">
+                    {bubbleBlock.name}
+                  </p>
+                  {extractZoneLabel(zoneByBlock[bubbleBlock.id]) && (
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        getZoneTheme(extractZoneLabel(zoneByBlock[bubbleBlock.id])).badgeClass
+                      }`}
+                    >
+                      {extractZoneLabel(zoneByBlock[bubbleBlock.id])}
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-[10.5px] text-neutral-500">
+                  {bubbleBlock.land_type || 'Lahan Pertanian'}
+                  {bubbleBlock.area_ha ? ` • ±${bubbleBlock.area_ha} Ha` : ''}
+                </p>
+              </div>
+
+              {onGoToCheckBlock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = bubbleBlock;
+                    setBubbleBlock(null);
+                    onGoToCheckBlock(target);
+                  }}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F3DF7C] px-2.5 py-1.5 text-[11px] font-bold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  <span>Cek</span>
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Drawing Helper Banner */}
       {drawingMode && (

@@ -32,7 +32,6 @@ import MagmaStatusCards, { extractZoneLabel, getZoneTheme } from '../components/
 import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import FarmCardModal from '../components/FarmCardModal.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
-import BlockPreview3DModal from '../components/BlockPreview3DModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { fetchMagmaReportDetail } from '../services/api.js';
 import { getActualCalendarInfo } from '../utils/calendarUtils.js';
@@ -79,7 +78,6 @@ export default function BerandaPage() {
 
   const [cardModalOpen, setCardModalOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const [preview3DBlock, setPreview3DBlock] = useState(null);
   const [activeReport, setActiveReport] = useState(null);
   const [reportDetailLoading, setReportDetailLoading] = useState(false);
 
@@ -215,7 +213,10 @@ export default function BerandaPage() {
                   : null
               }
               onSelectBlock={setSelectedBlockId}
-              onOpenBlock3D={(blk) => setPreview3DBlock(blk)}
+              onGoToCheckBlock={(blk) => {
+                setSelectedBlockId(blk.id);
+                navigate('/cek-lahan');
+              }}
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
@@ -768,19 +769,6 @@ export default function BerandaPage() {
           farmCard.city_name ? `, ${farmCard.city_name}` : ''
         }`}
         onSelectLocation={relocateArea}
-      />
-
-      {/* Interactive 3D Location Preview Modal (Triggered by clicking a block pin on the map) */}
-      <BlockPreview3DModal
-        open={Boolean(preview3DBlock)}
-        block={preview3DBlock}
-        zoneEntry={preview3DBlock ? zoneByBlock[preview3DBlock.id] : null}
-        farmCard={farmCard}
-        onClose={() => setPreview3DBlock(null)}
-        onGoToCheck={(blk) => {
-          setSelectedBlockId(blk.id);
-          navigate('/cek-lahan');
-        }}
       />
 
       {/* Official PVMBG Report Detail Modal */}
