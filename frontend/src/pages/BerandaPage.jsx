@@ -323,7 +323,7 @@ export default function BerandaPage() {
             </div>
 
             {/* Right-Side Flex Column: Guaranteed Zero-Overlap Between Info Geologis & Cek Pekanan */}
-            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[320px] flex-col justify-between gap-3 lg:flex">
+            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[344px] flex-col justify-between gap-3 lg:flex xl:w-[356px]">
               <div className="pointer-events-auto flex min-h-0 flex-col">
                 <CollapsibleWidget
                   icon={Mountain}
@@ -458,7 +458,7 @@ export default function BerandaPage() {
 
             {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
             <div
-              className={`pointer-events-auto absolute right-[344px] bottom-4 z-20 hidden max-w-xl transition-[left] duration-300 lg:block ${
+              className={`pointer-events-auto absolute right-[372px] bottom-4 z-20 hidden max-w-xl transition-[left] duration-300 lg:block xl:right-[384px] ${
                 sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
               }`}
             >

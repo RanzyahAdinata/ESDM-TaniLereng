@@ -98,10 +98,14 @@ export default function AppShell({ children, fullBleed = false }) {
             />
           </Link>
 
-          {/* Center: Dark Olive Pill Navigation (Mathematically Centered on Screen) */}
+          {/* Center: Dark Olive Pill Navigation (Flex-safe under A+ large text mode so it never overlaps) */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden items-center gap-1 rounded-full bg-[#263024] p-1.5 shadow-xs md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
+            className={`hidden items-center gap-0.5 rounded-full bg-[#263024] p-1.5 shadow-xs md:flex lg:gap-1 ${
+              largeText
+                ? 'mx-auto shrink-0'
+                : 'xl:absolute xl:left-1/2 xl:-translate-x-1/2'
+            }`}
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
@@ -111,7 +115,11 @@ export default function AppShell({ children, fullBleed = false }) {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors lg:px-5 lg:text-sm ${
+                  className={`relative whitespace-nowrap rounded-full font-semibold transition-colors ${
+                    largeText
+                      ? 'px-3 py-1.5 text-xs lg:px-3.5'
+                      : 'px-3.5 py-1.5 text-xs lg:px-4.5 lg:text-sm'
+                  } ${
                     isActive ? 'text-[#1F261E]' : 'text-neutral-200 hover:text-white'
                   }`}
                 >
@@ -170,7 +178,7 @@ export default function AppShell({ children, fullBleed = false }) {
               title="Panduan Penggunaan & Tentang TaniLereng"
             >
               <HelpCircle className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Panduan</span>
+              <span className={largeText ? 'hidden 2xl:inline' : 'hidden xl:inline'}>Panduan</span>
             </button>
 
             {isAuthenticated ? (
@@ -178,7 +186,11 @@ export default function AppShell({ children, fullBleed = false }) {
                 type="button"
                 onClick={() => setProfileOpen(true)}
                 title={`Pengaturan Profil (${user?.fullName || 'Akun'})`}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E2E5DF] bg-white p-0.5 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1] lg:h-9 lg:w-auto lg:py-1 lg:pr-3 lg:pl-1"
+                className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E2E5DF] bg-white p-0.5 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:w-9 ${
+                  largeText
+                    ? '2xl:w-auto 2xl:py-1 2xl:pr-3 2xl:pl-1'
+                    : 'xl:w-auto xl:py-1 xl:pr-3 xl:pl-1'
+                }`}
               >
                 {user?.avatarUrl ? (
                   <img
@@ -191,7 +203,13 @@ export default function AppShell({ children, fullBleed = false }) {
                     {(user?.fullName || 'U').trim().slice(0, 1).toUpperCase()}
                   </span>
                 )}
-                <span className="hidden max-w-[100px] truncate lg:inline">{user?.fullName}</span>
+                <span
+                  className={`max-w-[96px] truncate ${
+                    largeText ? 'hidden 2xl:inline' : 'hidden xl:inline'
+                  }`}
+                >
+                  {user?.fullName}
+                </span>
               </button>
             ) : (
               <Link
