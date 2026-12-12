@@ -24,7 +24,7 @@ const NAV_ITEMS = [
   { path: '/ringkasan', label: 'Ringkasan', icon: FileSpreadsheet },
 ];
 
-const ONBOARDING_SEEN_KEY = 'tanilereng_onboarding_seen_v1';
+const REGISTER_GUIDE_TRIGGER_KEY = 'tanilereng_show_guide_after_register';
 const LARGE_TEXT_KEY = 'tanilereng_large_text_v1';
 
 export default function AppShell({ children, fullBleed = false }) {
@@ -51,12 +51,13 @@ export default function AppShell({ children, fullBleed = false }) {
   }, [largeText]);
 
   // Show gentle quick guide automatically once for brand-new users
+  // Auto-open Guide Book ONLY once right after first-time account registration
   useEffect(() => {
-    if (!localStorage.getItem(ONBOARDING_SEEN_KEY)) {
+    if (localStorage.getItem(REGISTER_GUIDE_TRIGGER_KEY) === '1') {
       const timer = setTimeout(() => {
         setGuideOpen(true);
-        localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
-      }, 600);
+        localStorage.removeItem(REGISTER_GUIDE_TRIGGER_KEY);
+      }, 450);
       return () => clearTimeout(timer);
     }
   }, []);

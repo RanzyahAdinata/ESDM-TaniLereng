@@ -84,6 +84,8 @@ export default function RegisterPage() {
         password: form.password,
         acceptTerms: true,
       });
+      // Trigger one-time Guide Book popup right after first account registration
+      localStorage.setItem('tanilereng_show_guide_after_register', '1');
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.message || 'Registrasi gagal. Mohon periksa kembali data Anda.');
