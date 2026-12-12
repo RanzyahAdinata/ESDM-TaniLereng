@@ -129,7 +129,7 @@ export default function CatatanPage() {
     setNoteText('');
     setCrackWidth('');
     setPhotoDataUrl('');
-    setSavedFeedback('Catatan berhasil disimpan secara luring di perangkat.');
+    setSavedFeedback('Catatan berhasil disimpan.');
     setTimeout(() => setSavedFeedback(''), 3000);
   }
 
@@ -197,7 +197,7 @@ export default function CatatanPage() {
                   className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[#D9DDD7] bg-white py-3 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1]"
                 >
                   <ImageIcon className="h-4 w-4" />
-                  <span>Galeri (WA)</span>
+                  <span>Galeri</span>
                 </button>
               </div>
 
@@ -333,8 +333,12 @@ export default function CatatanPage() {
                 type="submit"
                 className="mt-4 w-full cursor-pointer rounded-2xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
               >
-                Simpan ke HP (Luring)
+                Simpan
               </button>
+              <p className="mt-2 text-center text-xs leading-relaxed text-neutral-500">
+                Tersimpan di perangkat (bisa dipakai tanpa sinyal) dan otomatis tersinkron saat
+                terhubung internet.
+              </p>
 
               {savedFeedback && (
                 <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#2E7D2B]">
