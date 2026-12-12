@@ -334,6 +334,66 @@ export default function PetaPage() {
           </select>
         </div>
 
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">
+            Cari Patokan di Peta <span className="font-normal text-neutral-400">(opsional)</span>
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              value={mapQuery}
+              onFocus={() => setMapSearchOpen(true)}
+              onChange={(e) => {
+                setMapQuery(e.target.value);
+                setMapSearchOpen(true);
+              }}
+              placeholder="cth: Gunung Merapi, Desa Tambi..."
+              className="w-full rounded-xl border border-neutral-300 bg-white py-2 pr-8 pl-8.5 text-xs text-[#1F261E] focus:border-[#263024] focus:outline-none"
+            />
+            {mapSearching ? (
+              <Loader2 className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#6B855D]" />
+            ) : (mapQuery || landmarkTarget) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMapQuery('');
+                  setMapSearchResults([]);
+                  setLandmarkTarget(null);
+                }}
+                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+          {mapSearchOpen && mapQuery.trim().length >= 2 && mapSearchResults.length > 0 && (
+            <div className="mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-[#DCE2D8] bg-white p-1 shadow-md">
+              {mapSearchResults.map((item, idx) => (
+                <button
+                  key={`form-lm-${item.lat}-${item.lng}-${idx}`}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectLandmark(item);
+                  }}
+                  className="flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#F3F6F1]"
+                >
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-[#1F261E]">
+                      {item.district || item.shortName || item.name?.split(',')[0]}
+                    </p>
+                    <p className="truncate text-[10.5px] text-neutral-500">
+                      {[item.city, item.province].filter(Boolean).join(', ') || item.name}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="flex gap-2">
           <button
             type="button"
@@ -579,11 +639,9 @@ export default function PetaPage() {
               </motion.button>
             </motion.div>
 
-            {/* Floating Top-Left: Focus Map + Landmark Search Bar ("Cari Patokan") */}
+            {/* Floating Top-Left: Focus Map + Landmark Search Bar ("Cari Patokan") — Always Clean, Zero Overlap */}
             <div
-              className={`pointer-events-auto absolute top-4 z-[430] flex items-start gap-2 transition-[left] duration-300 ${
-                drawingMode ? 'top-16 sm:top-16' : 'top-4'
-              } left-3 right-3 sm:right-auto ${
+              className={`pointer-events-auto absolute top-4 left-3 right-3 z-[430] flex items-start gap-2 transition-[left] duration-300 sm:right-auto ${
                 sidebarOpen ? 'lg:left-[364px]' : 'lg:left-4'
               }`}
             >

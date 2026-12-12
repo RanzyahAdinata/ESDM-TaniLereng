@@ -481,11 +481,11 @@ export default function SlopeMap({
         )}
       </AnimatePresence>
 
-      {/* Interactive Floating Drawing Toolbar (Undo, Reset, Selesai + Drag/Double-Click Hint) */}
+      {/* Interactive Floating Drawing Toolbar (Bottom-Right/Center so it NEVER overlaps Top-Left Focus/Search or Top-Right Info) */}
       {drawingMode && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="pointer-events-auto absolute top-3 left-1/2 z-[420] flex max-w-[94%] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#263024]/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md sm:top-4 sm:flex-nowrap sm:rounded-full sm:px-4"
+          className="pointer-events-auto absolute right-3 bottom-16 z-[420] flex max-w-[92%] flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#263024]/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md sm:right-4 sm:bottom-4 sm:flex-nowrap sm:rounded-full sm:px-4"
         >
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3DF7C]">
             <Pencil className="h-3.5 w-3.5 shrink-0" />
