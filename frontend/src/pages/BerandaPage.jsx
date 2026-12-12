@@ -228,10 +228,10 @@ export default function BerandaPage() {
                         <span>Bukan kanal peringatan resmi PVMBG</span>
                       </div>
                     </div>
-                    {/* Subtle thin bottom scroll-fade & blur for overflow content */}
+                    {/* Progressive seamless bottom scroll-fade blur */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-br-3xl bg-gradient-to-t from-white/95 via-white/50 to-transparent backdrop-blur-[0.75px]"
+                      className="scroll-fade-bottom pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-br-3xl"
                     />
                   </motion.aside>
                 )}

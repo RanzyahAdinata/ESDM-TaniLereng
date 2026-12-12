@@ -64,11 +64,11 @@ export default function CollapsibleWidget({
         )}
       </AnimatePresence>
 
-      {/* Subtle thin bottom scroll-fade blur when expanded */}
+      {/* Progressive seamless bottom scroll-fade blur when expanded */}
       {isOpen && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-7 rounded-b-2xl bg-gradient-to-t from-white/95 via-white/50 to-transparent backdrop-blur-[0.75px]"
+          className="scroll-fade-bottom pointer-events-none absolute inset-x-0 bottom-0 h-9 rounded-b-2xl"
         />
       )}
     </motion.div>
