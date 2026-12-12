@@ -7,24 +7,53 @@
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
-export async function apiGet(path, options = {}) {
+async function request(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'GET',
     headers: {
       Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
     ...options,
   });
 
+  const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.error || `Request failed with status ${response.status}`);
+    throw new Error(data.error || `Permintaan gagal (status ${response.status})`);
   }
 
-  return response.json();
+  return data;
+}
+
+export function apiGet(path, options = {}) {
+  return request(path, { method: 'GET', ...options });
+}
+
+export function apiPost(path, body, options = {}) {
+  return request(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    ...options,
+  });
 }
 
 export function fetchHealthStatus() {
   return apiGet('/health');
+}
+
+export function registerAccount(payload) {
+  return apiPost('/auth/register', payload);
+}
+
+export function loginAccount(payload) {
+  return apiPost('/auth/login', payload);
+}
+
+export function fetchCurrentUser(token) {
+  return apiGet('/auth/me', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
 }

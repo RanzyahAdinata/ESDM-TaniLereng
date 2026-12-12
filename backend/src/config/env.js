@@ -25,6 +25,9 @@ export const env = {
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+
+  // Auth / JWT (SERVER-SIDE ONLY)
+  jwtSecret: process.env.JWT_SECRET || '',
 };
 
 export const isMagmaConfigured = () =>
@@ -32,3 +35,6 @@ export const isMagmaConfigured = () =>
 
 export const isSupabaseConfigured = () =>
   Boolean(env.supabaseUrl && (env.supabaseServiceRoleKey || env.supabaseAnonKey));
+
+export const isAuthConfigured = () =>
+  Boolean(env.supabaseUrl && env.supabaseServiceRoleKey && env.jwtSecret);

@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './routes/health.js';
+import authRoutes from './routes/auth.js';
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.use('/api', apiRateLimiter);
 
 // Routes
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 
 // Error handlers
 app.use(notFoundHandler);

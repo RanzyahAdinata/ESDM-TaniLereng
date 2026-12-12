@@ -10,6 +10,20 @@ export const apiRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    error: 'Too many requests. Please wait a moment before trying again.',
+    error: 'Terlalu banyak permintaan. Mohon tunggu sebentar sebelum mencoba lagi.',
+  },
+});
+
+/**
+ * Stricter rate limiter for authentication endpoints (login/register)
+ * to prevent brute-force & credential stuffing attacks.
+ */
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15, // max 15 auth attempts per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Terlalu banyak percobaan autentikasi. Silakan coba lagi dalam 15 menit.',
   },
 });

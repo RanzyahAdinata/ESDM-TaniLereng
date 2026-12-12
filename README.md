@@ -57,13 +57,17 @@ ESDM-TaniLereng/
 | Vite | `^6.2.0` | https://vite.dev | MIT |
 | Tailwind CSS | `^4.0.9` | https://tailwindcss.com | MIT |
 | Lucide React | `^0.475.0` | https://lucide.dev | ISC |
+| Framer Motion | `^12.4.7` | https://motion.dev | MIT |
 | Express.js | `^4.21.2` | https://expressjs.com | MIT |
 | Helmet | `^8.0.0` | https://helmetjs.github.io | MIT |
 | CORS | `^2.8.5` | https://github.com/expressjs/cors | MIT |
 | Express Rate Limit | `^7.5.0` | https://github.com/express-rate-limit/express-rate-limit | MIT |
 | Zod | `^4.6.7` | https://zod.dev | MIT |
+| Bcryptjs | `^3.0.2` | https://github.com/dcodeIO/bcrypt.js | MIT |
+| JSON Web Token | `^9.0.2` | https://github.com/auth0/node-jsonwebtoken | MIT |
 | Dotenv | `^16.4.7` | https://github.com/motdotla/dotenv | BSD-2-Clause |
 | Supabase JS | `^2.49.1` | https://supabase.com | MIT (Backend: PostgreSQL / Apache-2.0) |
+| Plus Jakarta Sans | Webfont | https://fonts.google.com/specimen/Plus+Jakarta+Sans | SIL OFL 1.1 |
 
 ---
 
