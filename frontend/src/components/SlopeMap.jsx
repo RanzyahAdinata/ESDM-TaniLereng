@@ -12,6 +12,7 @@ export default function SlopeMap({
   selectedBlockId,
   fallbackCenter = null,
   onSelectBlock,
+  onOpenBlock3D,
   drawingMode = false,
   draftPolygon = [],
   onMapClickAddPoint,
@@ -165,12 +166,19 @@ export default function SlopeMap({
 
       const marker = L.marker([block.lat, block.lng], { icon });
       marker.on('click', () => {
-        if (!drawingMode && onSelectBlock) onSelectBlock(block.id);
+        if (drawingMode) return;
+        if (onSelectBlock) onSelectBlock(block.id);
+        if (onOpenBlock3D) onOpenBlock3D(block);
       });
-      marker.bindTooltip(zLabel ? `${block.name} (${zLabel})` : block.name, { direction: 'top' });
+      const pinTooltip = onOpenBlock3D
+        ? `${zLabel ? `${block.name} (${zLabel})` : block.name} — Klik titik untuk lihat 3D`
+        : zLabel
+          ? `${block.name} (${zLabel})`
+          : block.name;
+      marker.bindTooltip(pinTooltip, { direction: 'top' });
       marker.addTo(group);
     });
-  }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock]);
+  }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock, onOpenBlock3D]);
 
   // Pan smoothly to newly selected/relocated block OR fallback region center when 0 blocks exist
   const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);

@@ -21,6 +21,7 @@ import SlopeMap from '../components/SlopeMap.jsx';
 import MagmaStatusCards, { extractZoneLabel, getZoneTheme } from '../components/MagmaStatusCards.jsx';
 import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
+import BlockPreview3DModal from '../components/BlockPreview3DModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { estimatePolygonAreaHa } from '../services/localStore.js';
 
@@ -52,6 +53,7 @@ export default function PetaPage() {
   } = useWorkspace();
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [preview3DBlock, setPreview3DBlock] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -485,6 +487,7 @@ export default function PetaPage() {
                   : null
               }
               onSelectBlock={setSelectedBlockId}
+              onOpenBlock3D={(blk) => setPreview3DBlock(blk)}
               drawingMode={drawingMode}
               draftPolygon={draftPolygon}
               onMapClickAddPoint={handleAddPoint}
@@ -658,6 +661,14 @@ export default function PetaPage() {
           farmCard.city_name ? `, ${farmCard.city_name}` : ''
         }`}
         onSelectLocation={relocateArea}
+      />
+
+      <BlockPreview3DModal
+        open={Boolean(preview3DBlock)}
+        block={preview3DBlock}
+        zoneEntry={preview3DBlock ? zoneByBlock[preview3DBlock.id] : null}
+        farmCard={farmCard}
+        onClose={() => setPreview3DBlock(null)}
       />
     </AppShell>
   );

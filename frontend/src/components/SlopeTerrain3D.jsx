@@ -10,6 +10,8 @@ import {
   ChevronDown,
   ChevronUp,
   MapPin,
+  Eye,
+  Globe,
 } from 'lucide-react';
 import { extractZoneLabel, getZoneTheme } from './MagmaStatusCards.jsx';
 
@@ -44,17 +46,38 @@ const SATELLITE_STYLE = {
   ],
   terrain: {
     source: 'terrainDem',
-    exaggeration: 1.75,
+    exaggeration: 2.0,
   },
   sky: {
-    'sky-color': '#88C4EB',
-    'sky-horizon-blend': 0.5,
-    'horizon-color': '#E8F2F8',
-    'horizon-fog-blend': 0.45,
-    'fog-color': '#DCE8EE',
+    'sky-color': '#7EBCE6',
+    'sky-horizon-blend': 0.65,
+    'horizon-color': '#EAF3F9',
+    'horizon-fog-blend': 0.5,
+    'fog-color': '#DFECF2',
     'fog-ground-blend': 0.25,
   },
 };
+
+const POV_PRESETS = {
+  ground: {
+    label: 'POV Lapangan',
+    zoom: 17.5,
+    pitch: 83,
+    bearing: -20,
+  },
+  aerial: {
+    label: 'POV Udara',
+    zoom: 15.1,
+    pitch: 60,
+    bearing: -24,
+  },
+};
+
+function bearingToCompass(deg) {
+  const norm = ((Number(deg) % 360) + 360) % 360;
+  const dirs = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
+  return dirs[Math.round(norm / 45) % 8];
+}
 
 function buildBlockGeoJson(block, fillColor, strokeColor) {
   if (!block || block.lat == null || block.lng == null) {
@@ -71,7 +94,6 @@ function buildBlockGeoJson(block, fillColor, strokeColor) {
     },
   ];
 
-  // Build polygon from block.polygon ([lat, lng] pairs) or approximate farm footprint
   let ring = [];
   if (Array.isArray(block.polygon) && block.polygon.length >= 3) {
     ring = block.polygon.map(([pLat, pLng]) => [Number(pLng), Number(pLat)]);
@@ -101,13 +123,24 @@ function buildBlockGeoJson(block, fillColor, strokeColor) {
   return { type: 'FeatureCollection', features };
 }
 
-export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
+export default function SlopeTerrain3D({
+  block,
+  zoneEntry,
+  farmCard,
+  initialPov = 'ground',
+  heightClass = 'h-56 sm:h-64',
+  collapsible = true,
+  hideHeader = false,
+  className = 'mb-5',
+}) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const orbitFrameRef = useRef(null);
 
   const [collapsed, setCollapsed] = useState(false);
+  const [povMode, setPovMode] = useState(initialPov === 'aerial' ? 'aerial' : 'ground');
   const [orbiting, setOrbiting] = useState(false);
+  const [compassLabel, setCompassLabel] = useState('Utara');
   const [webglError, setWebglError] = useState(false);
   const [mapReady, setMapReady] = useState(false);
 
@@ -119,22 +152,24 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
   const fillColor = zoneTheme.mapFill || '#F3DF7C';
   const strokeColor = zoneTheme.mapStroke || '#263024';
 
+  const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
   const googleEarthUrl = `https://earth.google.com/web/@${lat},${lng},1400a,900d,35y,0h,60t,0r`;
 
   // Initialize MapLibre 3D Terrain Map
   useEffect(() => {
     if (collapsed || !containerRef.current || mapRef.current) return;
 
+    const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
     let map;
     try {
       map = new MapLibreMap({
         container: containerRef.current,
         style: SATELLITE_STYLE,
         center: [lng, lat],
-        zoom: 15.1,
-        pitch: 62,
-        bearing: -24,
-        maxPitch: 78,
+        zoom: preset.zoom,
+        pitch: preset.pitch,
+        bearing: preset.bearing,
+        maxPitch: 85,
         antialias: true,
         attributionControl: false,
       });
@@ -144,7 +179,12 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
         'bottom-right'
       );
 
+      map.on('rotate', () => {
+        setCompassLabel(bearingToCompass(map.getBearing()));
+      });
+
       map.on('load', () => {
+        setCompassLabel(bearingToCompass(map.getBearing()));
         const geojson = buildBlockGeoJson(block, fillColor, strokeColor);
         map.addSource('active-block', { type: 'geojson', data: geojson });
 
@@ -155,7 +195,7 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
           filter: ['==', ['get', 'kind'], 'area'],
           paint: {
             'fill-color': fillColor,
-            'fill-opacity': 0.32,
+            'fill-opacity': 0.28,
           },
         });
 
@@ -176,7 +216,7 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
           source: 'active-block',
           filter: ['==', ['get', 'kind'], 'center'],
           paint: {
-            'circle-radius': 11,
+            'circle-radius': 12,
             'circle-color': fillColor,
             'circle-opacity': 0.35,
           },
@@ -199,7 +239,7 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
       });
 
       map.on('error', () => {
-        // Ignore transient tile network hiccups without breaking the 3D view
+        // Ignore transient tile network hiccups
       });
 
       mapRef.current = map;
@@ -221,7 +261,7 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapsed]);
 
-  // Smoothly fly 3D camera & update polygon when selected block or zone color changes
+  // Smoothly fly 3D camera & update polygon when block, zone, or POV mode changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -240,17 +280,18 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
       map.setPaintProperty('active-block-pin', 'circle-color', fillColor);
     }
 
+    const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
     map.flyTo({
       center: [lng, lat],
-      zoom: 15.1,
-      pitch: 62,
-      bearing: -24,
-      duration: 1200,
+      zoom: preset.zoom,
+      pitch: preset.pitch,
+      bearing: preset.bearing,
+      duration: 1050,
       essential: true,
     });
-  }, [block, lat, lng, fillColor, strokeColor, mapReady]);
+  }, [block, lat, lng, fillColor, strokeColor, povMode, mapReady]);
 
-  // Optional smooth cinematic 3D orbit around the farm slope
+  // Smooth 360° first-person look-around / orbit animation
   useEffect(() => {
     const map = mapRef.current;
     if (!orbiting || !map || !mapReady) {
@@ -266,7 +307,9 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
       const dt = (now - lastTime) / 1000;
       lastTime = now;
       if (mapRef.current) {
-        mapRef.current.setBearing((mapRef.current.getBearing() + dt * 10) % 360);
+        const nextBearing = (mapRef.current.getBearing() + dt * 11) % 360;
+        mapRef.current.setBearing(nextBearing);
+        setCompassLabel(bearingToCompass(nextBearing));
       }
       orbitFrameRef.current = requestAnimationFrame(step);
     }
@@ -282,115 +325,182 @@ export default function SlopeTerrain3D({ block, zoneEntry, farmCard }) {
 
   function handleResetView() {
     setOrbiting(false);
+    const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
     mapRef.current?.flyTo({
       center: [lng, lat],
-      zoom: 15.1,
-      pitch: 62,
-      bearing: -24,
-      duration: 800,
+      zoom: preset.zoom,
+      pitch: preset.pitch,
+      bearing: preset.bearing,
+      duration: 750,
     });
   }
 
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-[#DCE2D8] bg-[#1C251B] shadow-xs">
-      {/* Compact Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#263024] px-3.5 py-2.5 text-white">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3DF7C] text-[#1F261E]">
-            <Box className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="truncate text-xs font-extrabold sm:text-sm">
-                Tampilan 3D Satelit &amp; Kontur Lereng
+    <div
+      className={`overflow-hidden rounded-2xl border border-[#DCE2D8] bg-[#1C251B] shadow-xs ${className}`}
+    >
+      {/* Header / Controls Bar */}
+      {!hideHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#263024] px-3.5 py-2.5 text-white">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3DF7C] text-[#1F261E]">
+              <Box className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-xs font-extrabold sm:text-sm">
+                  Tampilan 3D Lokasi Lahan
+                </p>
+                {zoneLabel && (
+                  <span
+                    className={`hidden rounded-full px-2 py-0.5 text-[10px] font-bold uppercase sm:inline-block ${zoneTheme.badgeClass}`}
+                  >
+                    {zoneLabel}
+                  </span>
+                )}
+              </div>
+              <p className="truncate text-[11px] text-white/70">
+                {block?.name || farmCard?.district_name || 'Lokasi Lahan'} • {lat.toFixed(4)},{' '}
+                {lng.toFixed(4)}
               </p>
-              {zoneLabel && (
-                <span
-                  className={`hidden rounded-full px-2 py-0.5 text-[10px] font-bold uppercase sm:inline-block ${zoneTheme.badgeClass}`}
-                >
-                  {zoneLabel}
-                </span>
-              )}
             </div>
-            <p className="truncate text-[11px] text-white/70">
-              {block?.name || farmCard?.district_name || 'Lokasi Lahan'} • {lat.toFixed(4)},{' '}
-              {lng.toFixed(4)}
-            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!collapsed && !webglError && (
+              <>
+                {/* POV Switcher: Ground First-Person vs Aerial */}
+                <div className="inline-flex rounded-lg bg-black/30 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPovMode('ground')}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
+                      povMode === 'ground'
+                        ? 'bg-[#F3DF7C] text-[#1F261E]'
+                        : 'text-white/80 hover:text-white'
+                    }`}
+                  >
+                    <Eye className="h-3 w-3" />
+                    <span>POV Lapangan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPovMode('aerial')}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
+                      povMode === 'aerial'
+                        ? 'bg-[#F3DF7C] text-[#1F261E]'
+                        : 'text-white/80 hover:text-white'
+                    }`}
+                  >
+                    <Globe className="h-3 w-3" />
+                    <span>Udara</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOrbiting((o) => !o)}
+                  title={orbiting ? 'Hentikan putaran 360°' : 'Putar panorama 360°'}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    orbiting
+                      ? 'bg-[#F3DF7C] text-[#1F261E]'
+                      : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  {orbiting ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <RotateCw className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{orbiting ? 'Stop' : 'Putar 360°'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetView}
+                  title="Reset sudut pandang 3D"
+                  className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+
+            <a
+              href={streetViewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Buka foto Street View 360° terdekat"
+              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#F3DF7C] transition-colors hover:bg-white/20"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Street View</span>
+            </a>
+
+            {collapsible && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOrbiting(false);
+                  setCollapsed((c) => !c);
+                }}
+                aria-label={collapsed ? 'Tampilkan peta 3D' : 'Sembunyikan peta 3D'}
+                className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
+              >
+                {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              </button>
+            )}
           </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-1.5">
-          {!collapsed && !webglError && (
-            <>
-              <button
-                type="button"
-                onClick={() => setOrbiting((o) => !o)}
-                title={orbiting ? 'Hentikan putaran 3D' : 'Putar otomatis 360°'}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
-                  orbiting
-                    ? 'bg-[#F3DF7C] text-[#1F261E]'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {orbiting ? <Pause className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{orbiting ? 'Berhenti' : 'Putar 3D'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetView}
-                title="Reset sudut pandang 3D"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/20"
-              >
-                <Compass className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Reset</span>
-              </button>
-            </>
-          )}
-
-          <a
-            href={googleEarthUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Buka lokasi ini di Google Earth"
-            className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#F3DF7C] transition-colors hover:bg-white/20"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Google Earth</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => {
-              setOrbiting(false);
-              setCollapsed((c) => !c);
-            }}
-            aria-label={collapsed ? 'Tampilkan peta 3D' : 'Sembunyikan peta 3D'}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
-          >
-            {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Interactive 3D Satellite Viewport */}
+      {/* Interactive 3D Viewport */}
       {!collapsed && (
-        <div className="relative h-56 w-full sm:h-64">
+        <div className={`relative w-full ${heightClass}`}>
           {webglError ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#212B20] p-5 text-center text-white">
               <MapPin className="h-7 w-7 text-[#F3DF7C]" />
               <p className="text-sm font-bold">Mode 3D WebGL tidak tersedia di perangkat ini</p>
               <p className="max-w-sm text-xs text-white/70">
-                Anda tetap dapat melihat citra satelit 3D lokasi {block?.name || 'lahan ini'} melalui
-                tautan Google Earth di kanan atas.
+                Buka tampilan panorama lokasi {block?.name || 'lahan ini'} melalui Google Street
+                View atau Google Earth.
               </p>
+              <div className="mt-1 flex gap-2">
+                <a
+                  href={streetViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl bg-[#F3DF7C] px-3.5 py-2 text-xs font-bold text-[#1F261E]"
+                >
+                  Buka Street View
+                </a>
+                <a
+                  href={googleEarthUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl border border-white/20 px-3.5 py-2 text-xs font-semibold text-white"
+                >
+                  Google Earth
+                </a>
+              </div>
             </div>
           ) : (
             <>
               <div ref={containerRef} className="h-full w-full" />
+
+              {/* Top-left live Compass Direction HUD */}
+              <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                <Compass className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                <span>
+                  {povMode === 'ground' ? 'POV Lapangan' : 'POV Udara'} &bull; Arah {compassLabel}
+                </span>
+              </div>
+
               {/* Subtle bottom-left helper caption */}
               <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-black/55 px-3 py-1 text-[10.5px] font-medium text-white/90 backdrop-blur-xs">
-                Geser untuk putar 3D &bull; Scroll/cubit untuk zoom &bull; Citra Satelit Esri &amp; DEM 3D
+                {povMode === 'ground'
+                  ? 'Geser kiri/kanan untuk lihat sekeliling 360° • Scroll untuk zoom'
+                  : 'Geser untuk putar 3D • Scroll/cubit untuk zoom'}
               </div>
             </>
           )}
