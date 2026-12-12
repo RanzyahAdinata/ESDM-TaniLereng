@@ -289,16 +289,11 @@ export default function SlopeMap({
     <div className={`relative isolate overflow-hidden ${className}`}>
       <div ref={containerRef} className="z-0 h-full w-full" />
 
-      {/* Compact Speech-Bubble 3D Preview Anchored to Clicked Block Pin */}
+      {/* Compact Speech-Bubble 3D Preview Anchored Pixel-Perfectly Above Clicked Block Pin */}
       <AnimatePresence>
         {bubbleBlock && bubblePos && (
-          <motion.div
+          <div
             key={bubbleBlock.id}
-            initial={{ opacity: 0, scale: 0.9, y: bubblePos.showBelow ? -8 : 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: bubblePos.showBelow ? -8 : 8 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-            onClick={(e) => e.stopPropagation()}
             style={{
               left: `${bubblePos.x}px`,
               top: bubblePos.showBelow ? `${bubblePos.y + 18}px` : `${bubblePos.y - 18}px`,
@@ -306,69 +301,81 @@ export default function SlopeMap({
                 ? 'translate(-50%, 0%)'
                 : 'translate(-50%, -100%)',
             }}
-            className="pointer-events-auto absolute z-[450] w-[304px] rounded-2xl border border-[#DCE2D8] bg-white/98 p-2 shadow-[0_18px_40px_-10px_rgba(24,33,23,0.34)] backdrop-blur-md"
+            className="pointer-events-none absolute z-[450]"
           >
-            {/* Speech-bubble pointer triangle */}
-            <div
-              aria-hidden="true"
-              style={{ left: `calc(50% + ${bubblePos.tailOffset}px)` }}
-              className={`absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-[#DCE2D8] bg-white ${
-                bubblePos.showBelow
-                  ? '-top-[7px] border-t border-l'
-                  : '-bottom-[7px] border-r border-b'
-              }`}
-            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: bubblePos.showBelow ? -8 : 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: bubblePos.showBelow ? -8 : 8 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                transformOrigin: bubblePos.showBelow ? 'top center' : 'bottom center',
+              }}
+              className="pointer-events-auto relative w-[304px] rounded-2xl border border-[#DCE2D8] bg-white/98 p-2 shadow-[0_18px_40px_-10px_rgba(24,33,23,0.34)] backdrop-blur-md"
+            >
+              {/* Speech-bubble pointer triangle pointing right at the pin */}
+              <div
+                aria-hidden="true"
+                style={{ left: `calc(50% + ${bubblePos.tailOffset}px)` }}
+                className={`absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-[#DCE2D8] bg-white ${
+                  bubblePos.showBelow
+                    ? '-top-[7px] border-t border-l'
+                    : '-bottom-[7px] border-r border-b'
+                }`}
+              />
 
-            {/* Compact 3D Viewport */}
-            <SlopeTerrain3D
-              block={bubbleBlock}
-              zoneEntry={zoneByBlock[bubbleBlock.id]}
-              initialPov="ground"
-              heightClass="h-[164px]"
-              compact
-              onCloseCompact={() => setBubbleBlock(null)}
-              className="mb-0 rounded-xl border-0"
-            />
+              {/* Compact 3D Viewport */}
+              <SlopeTerrain3D
+                block={bubbleBlock}
+                zoneEntry={zoneByBlock[bubbleBlock.id]}
+                initialPov="ground"
+                heightClass="h-[164px]"
+                compact
+                onCloseCompact={() => setBubbleBlock(null)}
+                className="mb-0 rounded-xl border-0"
+              />
 
-            {/* Compact Info Footer */}
-            <div className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-xs font-extrabold text-[#1F261E]">
-                    {bubbleBlock.name}
+              {/* Compact Info Footer */}
+              <div className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-xs font-extrabold text-[#1F261E]">
+                      {bubbleBlock.name}
+                    </p>
+                    {extractZoneLabel(zoneByBlock[bubbleBlock.id]) && (
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                          getZoneTheme(extractZoneLabel(zoneByBlock[bubbleBlock.id])).badgeClass
+                        }`}
+                      >
+                        {extractZoneLabel(zoneByBlock[bubbleBlock.id])}
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-[10.5px] text-neutral-500">
+                    {bubbleBlock.land_type || 'Lahan Pertanian'}
+                    {bubbleBlock.area_ha ? ` • ±${bubbleBlock.area_ha} Ha` : ''}
                   </p>
-                  {extractZoneLabel(zoneByBlock[bubbleBlock.id]) && (
-                    <span
-                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                        getZoneTheme(extractZoneLabel(zoneByBlock[bubbleBlock.id])).badgeClass
-                      }`}
-                    >
-                      {extractZoneLabel(zoneByBlock[bubbleBlock.id])}
-                    </span>
-                  )}
                 </div>
-                <p className="truncate text-[10.5px] text-neutral-500">
-                  {bubbleBlock.land_type || 'Lahan Pertanian'}
-                  {bubbleBlock.area_ha ? ` • ±${bubbleBlock.area_ha} Ha` : ''}
-                </p>
-              </div>
 
-              {onGoToCheckBlock && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = bubbleBlock;
-                    setBubbleBlock(null);
-                    onGoToCheckBlock(target);
-                  }}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F3DF7C] px-2.5 py-1.5 text-[11px] font-bold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
-                >
-                  <ClipboardCheck className="h-3.5 w-3.5" />
-                  <span>Cek</span>
-                </button>
-              )}
-            </div>
-          </motion.div>
+                {onGoToCheckBlock && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = bubbleBlock;
+                      setBubbleBlock(null);
+                      onGoToCheckBlock(target);
+                    }}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#F3DF7C] px-2.5 py-1.5 text-[11px] font-bold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
+                  >
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                    <span>Cek</span>
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
