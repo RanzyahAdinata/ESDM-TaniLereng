@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   Map as MapIcon,
@@ -31,7 +31,7 @@ export default function AppShell({ children, fullBleed = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
-  const { isOnline } = useWorkspace();
+  const { isOnline, magmaLoading } = useWorkspace();
 
   const [guideOpen, setGuideOpen] = useState(false);
   const [largeText, setLargeText] = useState(
@@ -70,6 +70,21 @@ export default function AppShell({ children, fullBleed = false }) {
     <div className="flex min-h-screen flex-col bg-[#F8F9F7] text-[#1F261E]">
       {/* Top Bar (matches all 5 UI reference screens) */}
       <header className="sticky top-0 z-[800] border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
+        {/* Non-intrusive 2.5px live refresh progress bar */}
+        <AnimatePresence>
+          {magmaLoading && (
+            <motion.div
+              key="top-refresh-bar"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] overflow-hidden bg-[#ECEEE9]"
+            >
+              <div className="animate-top-bar h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#6B855D] to-[#F3DF7C]" />
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="relative mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
           {/* Left: TaniLereng Logo */}
           <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">

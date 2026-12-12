@@ -196,7 +196,12 @@ export default function BerandaPage() {
             />
 
             {/* Floating Left-Docked Sidebar Drawer (floats top & bottom, docked left only) + Attached Pull-Tab */}
-            <div className="pointer-events-none absolute top-4 bottom-4 left-0 z-30 hidden items-center lg:flex">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute top-4 bottom-4 left-0 z-30 hidden items-center lg:flex"
+            >
               <AnimatePresence initial={false}>
                 {sidebarOpen && (
                   <motion.aside
@@ -252,7 +257,7 @@ export default function BerandaPage() {
                   <ChevronRight className="h-4.5 w-4.5" strokeWidth={2.4} />
                 )}
               </motion.button>
-            </div>
+            </motion.div>
 
             {/* Floating Top-Left: 1-Click Map Focus Button (Desktop) */}
             <div
@@ -287,6 +292,7 @@ export default function BerandaPage() {
                 <CollapsibleWidget
                   icon={Mountain}
                   title="Info Geologis"
+                  entranceDelay={0.06}
                   className="flex max-h-full flex-col"
                   badge={
                     <span
@@ -298,8 +304,10 @@ export default function BerandaPage() {
                   isOpen={geoWidgetOpen}
                   onToggle={() => setGeoWidgetOpen((prev) => !prev)}
                   headerRight={
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ rotate: 180, scale: 0.9 }}
+                      transition={{ duration: 0.3 }}
                       onClick={() => {
                         if (selectedBlock) {
                           loadZoneForBlock(selectedBlock);
@@ -309,8 +317,8 @@ export default function BerandaPage() {
                       title="Perbarui data resmi MAGMA"
                       className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                    </button>
+                      <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
+                    </motion.button>
                   }
                 >
                   <MagmaStatusCards
@@ -336,6 +344,7 @@ export default function BerandaPage() {
                 <CollapsibleWidget
                   icon={Calendar}
                   title="Cek Pekanan"
+                  entranceDelay={0.13}
                   badge={
                     <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                       {completedWeeks.size}/4 Selesai
@@ -429,6 +438,7 @@ export default function BerandaPage() {
               <CollapsibleWidget
                 icon={FileText}
                 title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
+                entranceDelay={0.18}
                 badge={
                   <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                     {reports.length} Kejadian

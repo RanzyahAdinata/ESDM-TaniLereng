@@ -15,11 +15,18 @@ export default function CollapsibleWidget({
   headerRight,
   children,
   className = '',
+  entranceDelay = 0,
 }) {
   return (
     <motion.div
       layout
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        duration: 0.34,
+        delay: entranceDelay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className={`relative overflow-hidden rounded-2xl border border-[#E5E7E3] bg-white/95 shadow-md backdrop-blur-md ${className}`}
     >
       {/* Always-visible Compact Header Bar */}

@@ -484,7 +484,12 @@ export default function PetaPage() {
             />
 
             {/* Floating Left-Docked Sidebar Drawer (floats top & bottom, docked left only) + Attached Pull-Tab */}
-            <div className="pointer-events-none absolute top-4 bottom-4 left-0 z-30 hidden items-center lg:flex">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute top-4 bottom-4 left-0 z-30 hidden items-center lg:flex"
+            >
               <AnimatePresence initial={false}>
                 {sidebarOpen && (
                   <motion.aside
@@ -527,7 +532,7 @@ export default function PetaPage() {
                   <ChevronRight className="h-4.5 w-4.5" strokeWidth={2.4} />
                 )}
               </motion.button>
-            </div>
+            </motion.div>
 
             {/* Floating Top-Left: 1-Click Focus Map Button (Desktop) */}
             <div
@@ -561,6 +566,7 @@ export default function PetaPage() {
               <CollapsibleWidget
                 icon={Mountain}
                 title="Info Geologis"
+                entranceDelay={0.08}
                 badge={
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
