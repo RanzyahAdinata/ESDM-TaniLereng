@@ -54,7 +54,7 @@ export default function AppShell({ children, fullBleed = false }) {
     <div className="flex min-h-screen flex-col bg-[#F8F9F7] text-[#1F261E]">
       {/* Top Bar (matches all 5 UI reference screens) */}
       <header className="sticky top-0 z-[800] border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="relative mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
           {/* Left: TaniLereng Logo */}
           <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">
             <img
@@ -64,10 +64,10 @@ export default function AppShell({ children, fullBleed = false }) {
             />
           </Link>
 
-          {/* Center: Dark Olive Pill Navigation (Desktop / Tablet) */}
+          {/* Center: Dark Olive Pill Navigation (Mathematically Centered on Screen) */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden items-center gap-1 rounded-full bg-[#263024] p-1.5 shadow-xs md:flex"
+            className="hidden items-center gap-1 rounded-full bg-[#263024] p-1.5 shadow-xs md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
