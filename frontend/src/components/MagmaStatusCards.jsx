@@ -426,30 +426,30 @@ export default function MagmaStatusCards({
             }`}
           />
         </div>
-        <div className="mt-1.5 grid grid-cols-4 gap-1 text-[10.5px] leading-tight">
+        <div className="mt-1.5 grid grid-cols-4 gap-1.5 text-center text-[10px] leading-tight sm:text-[10.5px]">
           <span
-            className={
+            className={`whitespace-nowrap ${
               segment === 'sangat_rendah' ? 'font-bold text-[#14532D]' : 'text-neutral-500'
-            }
+            }`}
           >
             Sangat Rendah
           </span>
           <span
-            className={`text-center ${
+            className={`whitespace-nowrap ${
               segment === 'rendah' ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
             }`}
           >
             Rendah
           </span>
           <span
-            className={`text-center ${
+            className={`whitespace-nowrap ${
               segment === 'menengah' ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
             }`}
           >
             Menengah
           </span>
           <span
-            className={`text-right ${
+            className={`whitespace-nowrap ${
               segment === 'tinggi' ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
             }`}
           >
