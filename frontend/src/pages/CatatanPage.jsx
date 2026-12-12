@@ -154,8 +154,8 @@ export default function CatatanPage() {
     <AppShell>
       <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Column: Catat Kondisi Lapangan (matches TaniLereng — Catatan.png) */}
-          <div className="lg:col-span-5 xl:col-span-4">
+          {/* Right Column on Desktop (First on Mobile): Catat Kondisi Lapangan */}
+          <div className="order-1 lg:order-2 lg:col-span-5 xl:col-span-4">
             <form
               onSubmit={handleSubmit}
               className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-6"
@@ -345,8 +345,8 @@ export default function CatatanPage() {
             </form>
           </div>
 
-          {/* Right Column: Riwayat Observasi (matches TaniLereng — Catatan.png) */}
-          <div className="lg:col-span-7 xl:col-span-8">
+          {/* Left Column on Desktop (Second on Mobile): Riwayat Observasi */}
+          <div className="order-2 lg:order-1 lg:col-span-7 xl:col-span-8">
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -401,8 +401,8 @@ export default function CatatanPage() {
               <div className="mt-4 space-y-3.5">
                 {filteredNotes.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#D9DDD7] bg-[#F8F9F7] p-8 text-center text-xs text-neutral-500">
-                    Belum ada catatan observasi untuk filter ini. Gunakan form di samping untuk
-                    mencatat temuan lapangan.
+                    Belum ada catatan observasi untuk filter ini. Gunakan form Catat Kondisi
+                    Lapangan di samping untuk mencatat temuan baru.
                   </div>
                 ) : (
                   filteredNotes.map((note) => {
