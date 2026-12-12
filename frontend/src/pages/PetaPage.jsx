@@ -386,7 +386,8 @@ export default function PetaPage() {
               drawingMode={drawingMode}
               draftPolygon={draftPolygon}
               onMapClickAddPoint={handleAddPoint}
-              controlsPositionClass="right-4 bottom-4"
+              popoverDirection="down"
+              controlsPositionClass="right-4 bottom-4 lg:top-4 lg:bottom-auto lg:left-[156px] lg:right-auto"
             />
 
             {/* Attached Center-Right Sidebar Pull-Tab Handle (Google Maps style) */}

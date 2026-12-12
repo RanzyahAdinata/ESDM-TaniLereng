@@ -204,9 +204,8 @@ export default function BerandaPage() {
               zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
               onSelectBlock={setSelectedBlockId}
-              controlsPositionClass={`right-4 bottom-4 transition-all duration-300 ${
-                calendarWidgetOpen ? 'lg:bottom-[242px]' : 'lg:bottom-[72px]'
-              }`}
+              popoverDirection="down"
+              controlsPositionClass="right-4 bottom-4 lg:top-4 lg:bottom-auto lg:left-[156px] lg:right-auto"
             />
 
             {/* Attached Center-Right Sidebar Pull-Tab Handle (Google Maps style) */}
@@ -254,6 +253,7 @@ export default function BerandaPage() {
               <CollapsibleWidget
                 icon={Mountain}
                 title="Info Geologis"
+                className={calendarWidgetOpen ? 'max-h-[calc(100vh-310px)] overflow-y-auto sidebar-scroll' : ''}
                 badge={
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}

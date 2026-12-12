@@ -16,6 +16,7 @@ export default function SlopeMap({
   onMapClickAddPoint,
   className = 'h-full w-full',
   controlsPositionClass = 'right-4 bottom-4',
+  popoverDirection = 'up',
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -239,36 +240,14 @@ export default function SlopeMap({
         </div>
       )}
 
-      {/* Floating Dark-Olive Map Controls Bar (matches UI reference) */}
-      <div className={`absolute z-[400] flex items-end gap-2 ${controlsPositionClass}`}>
-        {layerMenuOpen && (
-          <div className="w-60 rounded-2xl border border-[#E5E7E3] bg-white/98 p-3 text-xs shadow-xl backdrop-blur-md">
-            <p className="px-2 pb-1.5 font-bold text-[#1F261E]">Layer Peta Resmi MAGMA</p>
-            {[
-              { id: 'none', label: 'Peta Dasar (OSM saja)' },
-              { id: 'zkgt', label: 'Zona Kerentanan (PVMBG)' },
-              { id: 'prakiraan', label: 'Prakiraan Bulan Ini (PVMBG)' },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  setWmsMode(opt.id);
-                  setLayerMenuOpen(false);
-                }}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left font-medium transition-colors ${
-                  wmsMode === opt.id
-                    ? 'bg-[#263024] text-[#F3DF7C]'
-                    : 'text-neutral-700 hover:bg-neutral-100'
-                }`}
-              >
-                <span>{opt.label}</span>
-              </button>
-            ))}
-            <p className="mt-1.5 px-2 text-[11px] text-neutral-400">
-              Sumber layer: MAGMA Indonesia, PVMBG.
-            </p>
-          </div>
+      {/* Floating Dark-Olive Map Controls Bar */}
+      <div
+        className={`absolute z-[400] flex flex-col gap-2 ${
+          popoverDirection === 'down' ? 'items-start' : 'items-end'
+        } ${controlsPositionClass}`}
+      >
+        {popoverDirection === 'up' && layerMenuOpen && (
+          <LayerMenu wmsMode={wmsMode} setWmsMode={setWmsMode} close={() => setLayerMenuOpen(false)} />
         )}
 
         <div className="flex items-center gap-1 rounded-2xl bg-[#263024] p-1.5 text-white shadow-lg">
@@ -310,7 +289,43 @@ export default function SlopeMap({
             <Layers className="h-4 w-4" />
           </button>
         </div>
+
+        {popoverDirection === 'down' && layerMenuOpen && (
+          <LayerMenu wmsMode={wmsMode} setWmsMode={setWmsMode} close={() => setLayerMenuOpen(false)} />
+        )}
       </div>
+    </div>
+  );
+}
+
+function LayerMenu({ wmsMode, setWmsMode, close }) {
+  return (
+    <div className="w-60 rounded-2xl border border-[#E5E7E3] bg-white/98 p-3 text-xs shadow-xl backdrop-blur-md">
+      <p className="px-2 pb-1.5 font-bold text-[#1F261E]">Layer Peta Resmi MAGMA</p>
+      {[
+        { id: 'none', label: 'Peta Dasar (OSM saja)' },
+        { id: 'zkgt', label: 'Zona Kerentanan (PVMBG)' },
+        { id: 'prakiraan', label: 'Prakiraan Bulan Ini (PVMBG)' },
+      ].map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          onClick={() => {
+            setWmsMode(opt.id);
+            close();
+          }}
+          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left font-medium transition-colors ${
+            wmsMode === opt.id
+              ? 'bg-[#263024] text-[#F3DF7C]'
+              : 'text-neutral-700 hover:bg-neutral-100'
+          }`}
+        >
+          <span>{opt.label}</span>
+        </button>
+      ))}
+      <p className="mt-1.5 px-2 text-[11px] text-neutral-400">
+        Sumber layer: MAGMA Indonesia, PVMBG.
+      </p>
     </div>
   );
 }
