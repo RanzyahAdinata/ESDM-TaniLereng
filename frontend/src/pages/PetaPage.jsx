@@ -122,8 +122,8 @@ export default function PetaPage() {
     if (!name.trim()) return;
 
     const pts = draftPolygon.length > 0 ? draftPolygon : selectedBlock?.polygon || [];
-    let lat = selectedBlock?.lat ?? -7.1852;
-    let lng = selectedBlock?.lng ?? 107.5745;
+    let lat = selectedBlock?.lat ?? farmCard?.center_lat ?? -7.1852;
+    let lng = selectedBlock?.lng ?? farmCard?.center_lng ?? 107.5745;
 
     if (pts.length > 0) {
       lat = Number((pts.reduce((s, p) => s + p[0], 0) / pts.length).toFixed(5));
@@ -359,7 +359,18 @@ export default function PetaPage() {
         </AnimatePresence>
 
         <div className="space-y-2.5">
-          {blocks.map((block) => {
+          {blocks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#D5DBD1] bg-[#F8FAF6] p-4 text-center">
+              <p className="text-xs font-semibold text-[#1F261E]">
+                Belum ada lahan pertanian terpetakan di wilayah ini.
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                Klik <strong>+ Tambah Blok</strong> lalu tandai titik batas lahan pertanian Anda
+                langsung di peta.
+              </p>
+            </div>
+          ) : (
+            blocks.map((block) => {
             const isSelected = block.id === selectedBlock?.id;
             const isEditingThis = editorOpen && editingId === block.id;
             const zLabel = extractZoneLabel(zoneByBlock[block.id]);
@@ -436,7 +447,8 @@ export default function PetaPage() {
                 </AnimatePresence>
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </div>
@@ -478,6 +490,11 @@ export default function PetaPage() {
               blocks={blocks}
               zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
+              fallbackCenter={
+                farmCard.center_lat != null && farmCard.center_lng != null
+                  ? [farmCard.center_lat, farmCard.center_lng]
+                  : null
+              }
               onSelectBlock={setSelectedBlockId}
               drawingMode={drawingMode}
               draftPolygon={draftPolygon}

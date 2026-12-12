@@ -212,6 +212,11 @@ export default function BerandaPage() {
               blocks={blocks}
               zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
+              fallbackCenter={
+                farmCard.center_lat != null && farmCard.center_lng != null
+                  ? [farmCard.center_lat, farmCard.center_lng]
+                  : null
+              }
               onSelectBlock={setSelectedBlockId}
               popoverDirection="up"
               popoverAlign="left"
@@ -763,7 +768,24 @@ function SidebarContent({
         </div>
 
         <div className="space-y-2.5">
-          {blocks.map((block) => {
+          {blocks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#D5DBD1] bg-[#F8FAF6] p-4 text-center">
+              <p className="text-xs font-semibold text-[#1F261E]">
+                Belum ada lahan pertanian lereng terpetakan otomatis di wilayah ini.
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                Tandai batas kebun atau lahan pertanian Anda langsung di peta agar dapat dipantau.
+              </p>
+              <button
+                type="button"
+                onClick={onGoToPeta}
+                className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#F3DF7C] px-3.5 py-2 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065]"
+              >
+                Tandai Lahan di Peta
+              </button>
+            </div>
+          ) : (
+            blocks.map((block) => {
             const isSelected = block.id === selectedBlock?.id;
             const blockNotesCount = notes.filter((n) => n.block_id === block.id).length;
             const lastCheck = checks.find((c) => c.block_id === block.id);
@@ -830,7 +852,8 @@ function SidebarContent({
                 </div>
               </motion.button>
             );
-          })}
+          })
+          )}
         </div>
       </div>
 

@@ -19,6 +19,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(QUICK_AREAS);
   const [searching, setSearching] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [picked, setPicked] = useState(null);
   const [gpsError, setGpsError] = useState('');
 
@@ -29,6 +30,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
       setResults(QUICK_AREAS);
       setGpsError('');
       setSearching(false);
+      setApplying(false);
     }
   }, [open]);
 
@@ -137,10 +139,15 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
     );
   }
 
-  function handleConfirm(mode) {
-    if (!picked) return;
-    onSelectLocation(picked, mode); // mode: 'move' | 'add_new'
-    onClose();
+  async function handleConfirm(mode) {
+    if (!picked || applying) return;
+    setApplying(true);
+    try {
+      await onSelectLocation(picked, mode); // mode: 'move' | 'add_new'
+      onClose();
+    } finally {
+      setApplying(false);
+    }
   }
 
   return (
@@ -279,16 +286,22 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                   <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <button
                       type="button"
+                      disabled={applying}
                       onClick={() => handleConfirm('move')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-3 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065] sm:text-sm"
+                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-3 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065] disabled:opacity-60 sm:text-sm"
                     >
-                      <ArrowRightLeft className="h-4 w-4" />
-                      <span>Pindah Wilayah ke Sini</span>
+                      {applying ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <ArrowRightLeft className="h-4 w-4" />
+                      )}
+                      <span>{applying ? 'Mencari Lahan...' : 'Pindah Wilayah ke Sini'}</span>
                     </button>
                     <button
                       type="button"
+                      disabled={applying}
                       onClick={() => handleConfirm('add_new')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#1A2218] sm:text-sm"
+                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#1A2218] disabled:opacity-60 sm:text-sm"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Tambah 1 Blok Saja</span>

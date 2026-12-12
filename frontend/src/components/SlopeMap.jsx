@@ -10,6 +10,7 @@ export default function SlopeMap({
   blocks = [],
   zoneByBlock = {},
   selectedBlockId,
+  fallbackCenter = null,
   onSelectBlock,
   drawingMode = false,
   draftPolygon = [],
@@ -33,7 +34,11 @@ export default function SlopeMap({
     if (!containerRef.current || mapRef.current) return;
 
     const initialBlock = blocks.find((b) => b.id === selectedBlockId) || blocks[0];
-    const center = initialBlock ? [initialBlock.lat, initialBlock.lng] : [-7.1765, 107.5812];
+    const center = initialBlock
+      ? [initialBlock.lat, initialBlock.lng]
+      : Array.isArray(fallbackCenter) && fallbackCenter.length === 2
+        ? fallbackCenter
+        : [-7.1765, 107.5812];
 
     const map = L.map(containerRef.current, {
       center,
@@ -167,15 +172,21 @@ export default function SlopeMap({
     });
   }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock]);
 
-  // Pan smoothly to newly selected or relocated block
+  // Pan smoothly to newly selected/relocated block OR fallback region center when 0 blocks exist
   const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);
+  const fbLat = Array.isArray(fallbackCenter) ? fallbackCenter[0] : null;
+  const fbLng = Array.isArray(fallbackCenter) ? fallbackCenter[1] : null;
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || drawingMode || !selectedBlockObj) return;
-    map.flyTo([selectedBlockObj.lat, selectedBlockObj.lng], Math.max(map.getZoom(), 14), {
-      duration: 0.75,
-    });
-  }, [selectedBlockId, selectedBlockObj?.lat, selectedBlockObj?.lng]);
+    if (!map || drawingMode) return;
+    if (selectedBlockObj) {
+      map.flyTo([selectedBlockObj.lat, selectedBlockObj.lng], Math.max(map.getZoom(), 14), {
+        duration: 0.75,
+      });
+    } else if (fbLat != null && fbLng != null) {
+      map.flyTo([fbLat, fbLng], 13, { duration: 0.75 });
+    }
+  }, [selectedBlockId, selectedBlockObj?.lat, selectedBlockObj?.lng, fbLat, fbLng, drawingMode]);
 
   // Render Draft Polygon Vertices during Edit/Draw Mode
   useEffect(() => {

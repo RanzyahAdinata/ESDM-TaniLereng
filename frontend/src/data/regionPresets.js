@@ -298,27 +298,37 @@ export const REGION_PRESETS = [
   },
 ];
 
-/**
- * Matches a chosen location against our curated agricultural presets,
- * or generates 3 clean agricultural slope blocks around any custom Indonesia coordinate.
- */
-export function buildRegionBundle(location) {
-  const lowerName = String(location?.name || '').toLowerCase();
-  const matched = REGION_PRESETS.find(
-    (p) =>
-      p.key === location?.key ||
-      lowerName.includes(p.shortName.toLowerCase()) ||
-      (Math.abs(p.lat - Number(location?.lat)) < 0.03 &&
-        Math.abs(p.lng - Number(location?.lng)) < 0.03)
+export function matchRegionPreset(location) {
+  const lowerName = `${location?.name || ''} ${location?.district || ''} ${location?.city || ''}`.toLowerCase();
+  return (
+    REGION_PRESETS.find(
+      (p) =>
+        p.key === location?.key ||
+        lowerName.includes(p.shortName.toLowerCase()) ||
+        (Math.abs(p.lat - Number(location?.lat)) < 0.03 &&
+          Math.abs(p.lng - Number(location?.lng)) < 0.03)
+    ) || null
   );
+}
+
+/**
+ * Matches a chosen location against our curated agricultural presets, OR builds an
+ * honest bundle using ONLY actual mapped agricultural parcels from OSM Overpass
+ * (0 blocks if none are mapped — never fabricates fake blocks).
+ */
+export function buildRegionBundle(location, realFarmlands = []) {
+  const matched = matchRegionPreset(location);
 
   if (matched) {
     return {
+      isPreset: true,
       farmCardPatch: {
         group_name: matched.groupName,
         district_name: matched.district,
         city_name: matched.city,
         province_name: matched.province,
+        center_lat: matched.lat,
+        center_lng: matched.lng,
         ...matched.contacts,
         filled_by: 'Pengelola Setempat (bisa diedit)',
       },
@@ -337,12 +347,33 @@ export function buildRegionBundle(location) {
     .split(',')[0]
     .trim();
 
+  const actualBlocks = (Array.isArray(realFarmlands) ? realFarmlands : []).map((parcel, idx) => {
+    const letter = String.fromCharCode(65 + idx);
+    const labelSuffix = parcel.raw_name
+      ? parcel.raw_name
+      : `${parcel.land_type || 'Lahan Pertanian'} ${shortPlace}`;
+    return {
+      id: crypto.randomUUID(),
+      name: `Blok ${letter} — ${labelSuffix}`,
+      owner_name: '',
+      land_type: parcel.land_type || 'Lahan Pertanian',
+      lat: parcel.lat,
+      lng: parcel.lng,
+      area_ha: parcel.area_ha || 1.0,
+      polygon: Array.isArray(parcel.polygon) ? parcel.polygon : [],
+      last_zona: null,
+    };
+  });
+
   return {
+    isPreset: false,
     farmCardPatch: {
       group_name: `Kelompok Tani Lereng ${shortPlace}`,
       district_name: location.district || `Kec. ${shortPlace}`,
       city_name: location.city || shortPlace,
       province_name: location.province || '',
+      center_lat: lat,
+      center_lng: lng,
       bpbd_contact: `BPBD ${location.city || shortPlace}`,
       ppl_contact: `Penyuluh (PPL) ${location.district || shortPlace}`,
       village_head_contact: `Kantor Desa ${shortPlace}`,
@@ -350,40 +381,6 @@ export function buildRegionBundle(location) {
       emergency_number: `112 / BPBD ${location.city || shortPlace}`,
       filled_by: 'Pengelola Setempat (bisa diedit)',
     },
-    blocks: [
-      {
-        id: crypto.randomUUID(),
-        name: `Blok A — Kebun Lereng Utara ${shortPlace}`,
-        owner_name: 'Petani Blok A',
-        land_type: 'Terasering Sayur',
-        lat: Number((lat + 0.0045).toFixed(5)),
-        lng: Number((lng - 0.004).toFixed(5)),
-        area_ha: 1.2,
-        polygon: makePlotPolygon(lat + 0.0045, lng - 0.004, 0.002),
-        last_zona: null,
-      },
-      {
-        id: crypto.randomUUID(),
-        name: `Blok B — Kebun Teras Timur ${shortPlace}`,
-        owner_name: 'Petani Blok B',
-        land_type: 'Kebun Hortikultura',
-        lat: Number((lat - 0.003).toFixed(5)),
-        lng: Number((lng + 0.0055).toFixed(5)),
-        area_ha: 1.1,
-        polygon: makePlotPolygon(lat - 0.003, lng + 0.0055, 0.0019),
-        last_zona: null,
-      },
-      {
-        id: crypto.randomUUID(),
-        name: `Blok C — Lahan Palawija Selatan ${shortPlace}`,
-        owner_name: 'Petani Blok C',
-        land_type: 'Palawija Lereng',
-        lat: Number((lat - 0.0065).toFixed(5)),
-        lng: Number((lng - 0.0035).toFixed(5)),
-        area_ha: 0.9,
-        polygon: makePlotPolygon(lat - 0.0065, lng - 0.0035, 0.0018),
-        last_zona: null,
-      },
-    ],
+    blocks: actualBlocks,
   };
 }

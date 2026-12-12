@@ -148,6 +148,125 @@ const latLngSchema = z.object({
   lng: z.coerce.number().min(94.5, 'Longitude di luar wilayah Indonesia').max(141.5),
 });
 
+function estimateOsmAreaHa(points) {
+  if (!Array.isArray(points) || points.length < 3) return 1.0;
+  const avgLat = points.reduce((s, p) => s + p[0], 0) / points.length;
+  const latFactor = 111320;
+  const lngFactor = 111320 * Math.cos((avgLat * Math.PI) / 180);
+  let area = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const j = (i + 1) % points.length;
+    area += points[i][1] * lngFactor * (points[j][0] * latFactor);
+    area -= points[j][1] * lngFactor * (points[i][0] * latFactor);
+  }
+  const ha = Math.abs(area) / 2 / 10000;
+  return Math.max(0.1, Number(ha.toFixed(2)));
+}
+
+function mapOsmLandType(tags = {}) {
+  const crop = String(tags.crop || '').toLowerCase();
+  const landuse = String(tags.landuse || '').toLowerCase();
+  if (crop.includes('potato') || crop.includes('kentang')) return 'Terasering Kentang';
+  if (crop.includes('vegetable') || crop.includes('sayur') || crop.includes('cabbage')) {
+    return 'Terasering Sayur';
+  }
+  if (crop.includes('tea') || crop.includes('coffee') || crop.includes('teh') || crop.includes('kopi')) {
+    return 'Perkebunan Lereng';
+  }
+  if (landuse === 'orchard' || landuse === 'vineyard') return 'Perkebunan Lereng';
+  if (landuse === 'plant_nursery' || landuse === 'greenhouse_horticulture') {
+    return 'Kebun Hortikultura';
+  }
+  return 'Lahan Pertanian';
+}
+
+/**
+ * GET /api/lokasi/lahan?lat=&lng=
+ * Queries OpenStreetMap Overpass API (ODbL, open source) for ACTUAL mapped
+ * agricultural parcels around the selected coordinates.
+ * Returns only real farmland parcels (0 if none mapped — never fabricates blocks).
+ */
+router.get('/lokasi/lahan', async (req, res) => {
+  const parsed = latLngSchema.safeParse({ lat: req.query.lat, lng: req.query.lng });
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Koordinat wilayah tidak valid.' });
+  }
+
+  const { lat, lng } = parsed.data;
+  const cacheKey = `osm:farmland:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cached = cacheService.get(cacheKey);
+  if (cached) {
+    return res.json({ parcels: cached.data, source: 'openstreetmap-overpass-cache' });
+  }
+
+  const query = `[out:json][timeout:8];
+(
+  way["landuse"~"^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture)$"](around:3500,${lat},${lng});
+);
+out body geom 15;`;
+
+  try {
+    const response = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'User-Agent':
+          'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
+      },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: AbortSignal.timeout(9000),
+    });
+
+    if (!response.ok) {
+      return res.json({ parcels: [], source: 'openstreetmap-overpass' });
+    }
+
+    const json = await response.json();
+    const elements = Array.isArray(json?.elements) ? json.elements : [];
+
+    const parcels = [];
+    for (const el of elements) {
+      if (parcels.length >= 5) break;
+      const geom = Array.isArray(el.geometry) ? el.geometry : [];
+      if (geom.length < 3) continue;
+
+      // Downsample vertices to max 16 points for clean map rendering
+      const step = Math.max(1, Math.floor(geom.length / 16));
+      const polygon = [];
+      for (let i = 0; i < geom.length; i += step) {
+        polygon.push([Number(geom[i].lat.toFixed(5)), Number(geom[i].lon.toFixed(5))]);
+      }
+      if (polygon.length < 3) continue;
+
+      const clat = Number((polygon.reduce((s, p) => s + p[0], 0) / polygon.length).toFixed(5));
+      const clng = Number((polygon.reduce((s, p) => s + p[1], 0) / polygon.length).toFixed(5));
+
+      // Skip duplicates closer than ~250m to an already included parcel
+      const tooClose = parcels.some(
+        (existing) => Math.abs(existing.lat - clat) < 0.0022 && Math.abs(existing.lng - clng) < 0.0022
+      );
+      if (tooClose) continue;
+
+      const tags = el.tags || {};
+      const areaHa = estimateOsmAreaHa(polygon);
+      parcels.push({
+        osm_id: String(el.id),
+        raw_name: tags.name || tags.crop || '',
+        land_type: mapOsmLandType(tags),
+        lat: clat,
+        lng: clng,
+        area_ha: areaHa,
+        polygon,
+      });
+    }
+
+    cacheService.set(cacheKey, parcels, ONE_DAY);
+    return res.json({ parcels, source: 'openstreetmap-overpass' });
+  } catch {
+    return res.json({ parcels: [], source: 'openstreetmap-overpass' });
+  }
+});
+
 /**
  * GET /api/wilayah/provinsi
  */

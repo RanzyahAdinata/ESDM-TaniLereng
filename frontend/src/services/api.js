@@ -81,6 +81,10 @@ export function searchIndonesiaLocations(query = '') {
   return apiGet(`/lokasi/cari?q=${encodeURIComponent(query)}`);
 }
 
+export function fetchNearbyFarmlands(lat, lng) {
+  return apiGet(`/lokasi/lahan?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+}
+
 export function fetchRainfallForecast(lat, lng) {
   return apiGet(`/cuaca?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 }

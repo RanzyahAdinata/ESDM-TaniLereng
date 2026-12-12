@@ -6,10 +6,11 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
-import { buildRegionBundle } from '../data/regionPresets.js';
+import { buildRegionBundle, matchRegionPreset } from '../data/regionPresets.js';
 import {
   fetchMagmaReports,
   fetchMagmaZone,
+  fetchNearbyFarmlands,
   fetchRainfallForecast,
   fetchWorkspace,
   removeRemoteBlock,
@@ -367,23 +368,53 @@ export function WorkspaceProvider({ children }) {
   }
 
   /**
-   * Switch entire farm region (updates ALL blocks to verified agricultural slopes
-   * in that region + updates Kartu Kebun local contacts + refreshes MAGMA zones),
-   * OR add a single new block in that location.
+   * Switch entire farm region:
+   * - For curated highland presets: loads verified slope farming blocks.
+   * - For any other location in Indonesia: queries OpenStreetMap Overpass API
+   *   for ACTUAL mapped agricultural parcels (0 if none — never fabricates blocks).
    */
   async function relocateArea(location, mode = 'move') {
-    const bundle = buildRegionBundle(location);
+    let realFarmlands = [];
+    if (!matchRegionPreset(location) && isOnline) {
+      try {
+        const res = await fetchNearbyFarmlands(location.lat, location.lng);
+        realFarmlands = Array.isArray(res?.parcels) ? res.parcels : [];
+      } catch {
+        realFarmlands = [];
+      }
+    }
+
+    const bundle = buildRegionBundle(location, realFarmlands);
 
     if (mode === 'add_new') {
       const firstBlock = bundle.blocks[0];
-      await saveBlock({
-        ...firstBlock,
-        name: `Blok ${String.fromCharCode(65 + blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || location.shortName || 'Lahan Baru'}`,
-      });
+      const lat = Number(location.lat);
+      const lng = Number(location.lng);
+      const shortPlace = (location.district || location.city || location.name || 'Lahan Baru')
+        .replace(/^Kec\.\s*/i, '')
+        .split(',')[0]
+        .trim();
+
+      await saveBlock(
+        firstBlock
+          ? {
+              ...firstBlock,
+              name: `Blok ${String.fromCharCode(65 + blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || shortPlace}`,
+            }
+          : {
+              name: `Blok ${String.fromCharCode(65 + blocks.length)} — Lahan ${shortPlace}`,
+              owner_name: '',
+              land_type: 'Lahan Pertanian',
+              lat,
+              lng,
+              area_ha: 1.0,
+              polygon: [],
+            }
+      );
       return;
     }
 
-    // Mode 'move': switch entire region cleanly so all blocks & local contacts match!
+    // Mode 'move': switch entire region cleanly with ONLY actual blocks found
     const updatedCard = {
       ...farmCard,
       ...bundle.farmCardPatch,
@@ -392,7 +423,7 @@ export function WorkspaceProvider({ children }) {
 
     const newBlocks = bundle.blocks;
     setBlocks(newBlocks);
-    setSelectedBlockId(newBlocks[0].id);
+    setSelectedBlockId(newBlocks[0]?.id || null);
     await localStore.set('blocks', newBlocks);
 
     // Clear checks & notes from the previous region so Catatan & Ringkasan stay 100% accurate
@@ -408,19 +439,34 @@ export function WorkspaceProvider({ children }) {
     await localStore.set('weatherByBlock', {});
 
     if (isOnline) {
-      newBlocks.forEach((b) => loadZoneForBlock(b));
-      loadWeatherForBlock(newBlocks[0]);
+      if (newBlocks.length > 0) {
+        newBlocks.forEach((b) => loadZoneForBlock(b));
+        loadWeatherForBlock(newBlocks[0]);
+      } else if (location?.lat != null && location?.lng != null) {
+        // Still load official MAGMA zone & rainfall for the region center
+        const regionPoint = {
+          id: '__region__',
+          lat: Number(location.lat),
+          lng: Number(location.lng),
+        };
+        loadZoneForBlock(regionPoint);
+        loadWeatherForBlock(regionPoint);
+      }
       loadMagmaReports();
     }
 
-    if (isAuthenticated && token && isOnline) {
+    if (isAuthenticated && token && isOnline && newBlocks.length > 0) {
       Promise.all(newBlocks.map((b) => syncBlock(token, b))).catch(() => {});
     }
   }
 
   const selectedBlock = blocks.find((b) => b.id === selectedBlockId) || blocks[0] || null;
-  const selectedZone = selectedBlock ? zoneByBlock[selectedBlock.id] || null : null;
-  const selectedWeather = selectedBlock ? weatherByBlock[selectedBlock.id] || null : null;
+  const selectedZone = selectedBlock
+    ? zoneByBlock[selectedBlock.id] || null
+    : zoneByBlock.__region__ || null;
+  const selectedWeather = selectedBlock
+    ? weatherByBlock[selectedBlock.id] || null
+    : weatherByBlock.__region__ || null;
 
   return (
     <WorkspaceContext.Provider
