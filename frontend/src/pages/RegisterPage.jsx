@@ -124,7 +124,7 @@ export default function RegisterPage() {
         >
           <div className="text-center">
             <h1 className="text-3xl font-bold tracking-tight text-[#242624] sm:text-[32px]">
-              Daftar Akun
+              Register
             </h1>
             <p className="mt-1.5 text-xs text-neutral-500 sm:text-sm">
               Buat akun TaniLereng untuk memantau peringatan longsor &amp; kesiapsiagaan kebun Anda.

@@ -87,7 +87,7 @@ export default function LandingPage() {
       </motion.header>
 
       {/* Hero Copy (Left Side on Desktop, Top on Mobile) */}
-      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-start px-6 pt-8 sm:px-12 sm:pt-12 md:items-center md:pt-0 md:pb-24 lg:px-20 lg:pb-28">
+      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-start px-6 pt-8 sm:px-12 sm:pt-10 md:pt-12 lg:px-20 lg:pt-14 xl:pt-16">
         <motion.div
           variants={containerStagger}
           initial="hidden"
