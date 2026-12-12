@@ -20,6 +20,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
+import SlopeTerrain3D from '../components/SlopeTerrain3D.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { DEFAULT_CHECKLIST_ITEMS } from '../services/localStore.js';
 import { getActualCalendarInfo } from '../utils/calendarUtils.js';
@@ -61,9 +62,11 @@ export default function CekLahanPage() {
   const [searchParams] = useSearchParams();
 
   const {
+    farmCard,
     blocks,
     checks,
     selectedBlock,
+    selectedZone,
     selectedWeather,
     setSelectedBlockId,
     saveCheck,
@@ -377,8 +380,14 @@ export default function CekLahanPage() {
             </div>
           </div>
 
-          {/* Right Column: Clean Guided Checklist */}
+          {/* Right Column: Interactive 3D Satellite Terrain + Guided Checklist */}
           <div className="lg:col-span-8 xl:col-span-9">
+            <SlopeTerrain3D
+              block={selectedBlock}
+              zoneEntry={selectedZone}
+              farmCard={farmCard}
+            />
+
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-7">
               {/* Top Header + Quick Actions */}
               <div className="flex flex-col justify-between gap-4 border-b border-[#ECEEE9] pb-5 sm:flex-row sm:items-center">
