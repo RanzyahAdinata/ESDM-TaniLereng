@@ -224,7 +224,7 @@ export default function AppShell({ children, fullBleed = false }) {
       </header>
 
       {/* Main Content */}
-      <div className={`min-w-0 w-full flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</div>
+      <main className={`app-content-scale min-w-0 w-full flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</main>
 
       {/* Standard Footer for non-full-bleed pages */}
       {!fullBleed && (

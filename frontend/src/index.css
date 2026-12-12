@@ -20,7 +20,41 @@
   }
 
   html.text-scale-large {
-    font-size: 18px;
+    font-size: 19px;
+  }
+
+  /* Ensure fixed-px Tailwind text utilities also scale noticeably in A+ mode without crowding the header */
+  html.text-scale-large .app-content-scale [class*="text-[10"] {
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  html.text-scale-large .app-content-scale [class*="text-[11px]"],
+  html.text-scale-large .app-content-scale [class*="text-[11.5px]"] {
+    font-size: 13.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  html.text-scale-large .app-content-scale [class*="text-[12px]"],
+  html.text-scale-large .app-content-scale [class*="text-[12.5px]"] {
+    font-size: 14.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  html.text-scale-large .app-content-scale [class*="text-[13px]"],
+  html.text-scale-large .app-content-scale [class*="text-[13.5px]"] {
+    font-size: 15.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  html.text-scale-large .app-content-scale [class*="text-[14px]"] {
+    font-size: 16.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  html.text-scale-large .app-content-scale [class*="text-[15px]"] {
+    font-size: 18px !important;
+    line-height: 1.4 !important;
   }
 
   body {
