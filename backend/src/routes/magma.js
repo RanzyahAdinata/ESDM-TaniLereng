@@ -299,11 +299,11 @@ router.get('/lokasi/lahan', async (req, res) => {
     return res.json({ parcels: cached.data, source: 'openstreetmap-overpass-cache' });
   }
 
-  const query = `[out:json][timeout:8];
+  const query = `[out:json][timeout:10];
 (
   way["landuse"~"^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture)$"](around:3500,${lat},${lng});
 );
-out body geom 15;`;
+out body geom 45;`;
 
   try {
     const response = await fetch('https://overpass-api.de/api/interpreter', {
@@ -314,7 +314,7 @@ out body geom 15;`;
           'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
       },
       body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(11000),
     });
 
     if (!response.ok) {
@@ -324,9 +324,8 @@ out body geom 15;`;
     const json = await response.json();
     const elements = Array.isArray(json?.elements) ? json.elements : [];
 
-    const parcels = [];
+    const candidates = [];
     for (const el of elements) {
-      if (parcels.length >= 5) break;
       const geom = Array.isArray(el.geometry) ? el.geometry : [];
       if (geom.length < 3) continue;
 
@@ -340,16 +339,11 @@ out body geom 15;`;
 
       const clat = Number((polygon.reduce((s, p) => s + p[0], 0) / polygon.length).toFixed(5));
       const clng = Number((polygon.reduce((s, p) => s + p[1], 0) / polygon.length).toFixed(5));
-
-      // Skip duplicates closer than ~250m to an already included parcel
-      const tooClose = parcels.some(
-        (existing) => Math.abs(existing.lat - clat) < 0.0022 && Math.abs(existing.lng - clng) < 0.0022
-      );
-      if (tooClose) continue;
+      const distSq = (clat - lat) ** 2 + (clng - lng) ** 2;
 
       const tags = el.tags || {};
       const areaHa = estimateOsmAreaHa(polygon);
-      parcels.push({
+      candidates.push({
         osm_id: String(el.id),
         raw_name: tags.name || tags.crop || '',
         land_type: mapOsmLandType(tags),
@@ -357,7 +351,22 @@ out body geom 15;`;
         lng: clng,
         area_ha: areaHa,
         polygon,
+        _distSq: distSq,
       });
+    }
+
+    // Sort closest actual farmlands first, deduplicate overlapping (<150m), keep up to 20 actual parcels
+    candidates.sort((a, b) => a._distSq - b._distSq);
+    const parcels = [];
+    for (const item of candidates) {
+      if (parcels.length >= 20) break;
+      const tooClose = parcels.some(
+        (existing) =>
+          Math.abs(existing.lat - item.lat) < 0.0014 && Math.abs(existing.lng - item.lng) < 0.0014
+      );
+      if (tooClose) continue;
+      const { _distSq, ...clean } = item;
+      parcels.push(clean);
     }
 
     cacheService.set(cacheKey, parcels, ONE_DAY);

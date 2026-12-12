@@ -6,7 +6,7 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
-import { buildRegionBundle, matchRegionPreset } from '../data/regionPresets.js';
+import { buildRegionBundle } from '../data/regionPresets.js';
 import {
   fetchMagmaReports,
   fetchMagmaZone,
@@ -207,14 +207,23 @@ export function WorkspaceProvider({ children }) {
     [isOnline]
   );
 
-  // Trigger MAGMA zone fetch for all blocks that don't have a cached zone yet
+  // Trigger MAGMA zone fetch gently (sequentially with small delay to respect API rate limits)
   useEffect(() => {
     if (!ready || !isOnline) return;
-    blocks.forEach((b) => {
-      if (!zoneByBlock[b.id]) {
-        loadZoneForBlock(b);
+    const missing = blocks.filter((b) => !zoneByBlock[b.id]);
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      for (const b of missing) {
+        if (cancelled) break;
+        await loadZoneForBlock(b);
+        await new Promise((r) => setTimeout(r, 180));
       }
-    });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [ready, isOnline, blocks, zoneByBlock, loadZoneForBlock]);
 
   // Trigger Open-Meteo rainfall fetch for selected block
@@ -375,7 +384,7 @@ export function WorkspaceProvider({ children }) {
    */
   async function relocateArea(location, mode = 'move') {
     let realFarmlands = [];
-    if (!matchRegionPreset(location) && isOnline) {
+    if (isOnline && location?.lat != null && location?.lng != null) {
       try {
         const res = await fetchNearbyFarmlands(location.lat, location.lng);
         realFarmlands = Array.isArray(res?.parcels) ? res.parcels : [];
@@ -440,7 +449,7 @@ export function WorkspaceProvider({ children }) {
 
     if (isOnline) {
       if (newBlocks.length > 0) {
-        newBlocks.forEach((b) => loadZoneForBlock(b));
+        loadZoneForBlock(newBlocks[0]);
         loadWeatherForBlock(newBlocks[0]);
       } else if (location?.lat != null && location?.lng != null) {
         // Still load official MAGMA zone & rainfall for the region center

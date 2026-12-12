@@ -311,15 +311,63 @@ export function matchRegionPreset(location) {
   );
 }
 
+function formatBlockCode(idx) {
+  return idx < 26 ? `Blok ${String.fromCharCode(65 + idx)}` : `Blok ${idx + 1}`;
+}
+
 /**
- * Matches a chosen location against our curated agricultural presets, OR builds an
- * honest bundle using ONLY actual mapped agricultural parcels from OSM Overpass
- * (0 blocks if none are mapped — never fabricates fake blocks).
+ * Builds an accurate region bundle:
+ * - Uses ALL actual mapped agricultural parcels from OSM Overpass when available
+ *   (not artificially capped at 3).
+ * - Pairs with curated regional Kartu Kebun contacts when the area matches a
+ *   known highland region, falling back to curated slope blocks only if Overpass
+ *   returned nothing (e.g. offline).
+ * - For non-preset areas with 0 mapped farmlands, honestly returns 0 blocks.
  */
 export function buildRegionBundle(location, realFarmlands = []) {
   const matched = matchRegionPreset(location);
+  const lat = Number(location?.lat ?? matched?.lat ?? -7.1852);
+  const lng = Number(location?.lng ?? matched?.lng ?? 107.5745);
+
+  const shortPlace = (
+    matched?.shortName ||
+    location?.district ||
+    location?.city ||
+    location?.name ||
+    'Wilayah Baru'
+  )
+    .replace(/^Kec\.\s*/i, '')
+    .split(',')[0]
+    .trim();
+
+  const actualOsmBlocks = (Array.isArray(realFarmlands) ? realFarmlands : []).map((parcel, idx) => {
+    const code = formatBlockCode(idx);
+    const labelSuffix = parcel.raw_name
+      ? parcel.raw_name
+      : `${parcel.land_type || 'Lahan Pertanian'} ${shortPlace}`;
+    return {
+      id: crypto.randomUUID(),
+      name: `${code} — ${labelSuffix}`,
+      owner_name: '',
+      land_type: parcel.land_type || 'Lahan Pertanian',
+      lat: parcel.lat,
+      lng: parcel.lng,
+      area_ha: parcel.area_ha || 1.0,
+      polygon: Array.isArray(parcel.polygon) ? parcel.polygon : [],
+      last_zona: null,
+    };
+  });
 
   if (matched) {
+    const blocks =
+      actualOsmBlocks.length > 0
+        ? actualOsmBlocks
+        : matched.blocks.map((b) => ({
+            ...b,
+            id: crypto.randomUUID(),
+            last_zona: null,
+          }));
+
     return {
       isPreset: true,
       farmCardPatch: {
@@ -332,38 +380,9 @@ export function buildRegionBundle(location, realFarmlands = []) {
         ...matched.contacts,
         filled_by: 'Pengelola Setempat (bisa diedit)',
       },
-      blocks: matched.blocks.map((b) => ({
-        ...b,
-        id: crypto.randomUUID(),
-        last_zona: null,
-      })),
+      blocks,
     };
   }
-
-  const lat = Number(location.lat);
-  const lng = Number(location.lng);
-  const shortPlace = (location.district || location.city || location.name || 'Wilayah Baru')
-    .replace(/^Kec\.\s*/i, '')
-    .split(',')[0]
-    .trim();
-
-  const actualBlocks = (Array.isArray(realFarmlands) ? realFarmlands : []).map((parcel, idx) => {
-    const letter = String.fromCharCode(65 + idx);
-    const labelSuffix = parcel.raw_name
-      ? parcel.raw_name
-      : `${parcel.land_type || 'Lahan Pertanian'} ${shortPlace}`;
-    return {
-      id: crypto.randomUUID(),
-      name: `Blok ${letter} — ${labelSuffix}`,
-      owner_name: '',
-      land_type: parcel.land_type || 'Lahan Pertanian',
-      lat: parcel.lat,
-      lng: parcel.lng,
-      area_ha: parcel.area_ha || 1.0,
-      polygon: Array.isArray(parcel.polygon) ? parcel.polygon : [],
-      last_zona: null,
-    };
-  });
 
   return {
     isPreset: false,
@@ -381,6 +400,6 @@ export function buildRegionBundle(location, realFarmlands = []) {
       emergency_number: `112 / BPBD ${location.city || shortPlace}`,
       filled_by: 'Pengelola Setempat (bisa diedit)',
     },
-    blocks: actualBlocks,
+    blocks: actualOsmBlocks,
   };
 }
