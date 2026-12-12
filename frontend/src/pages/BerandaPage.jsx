@@ -224,11 +224,11 @@ export default function BerandaPage() {
               } ${
                 reportsWidgetOpen
                   ? displayedReports.length >= 2
-                    ? 'lg:bottom-[12.25rem]'
+                    ? 'lg:bottom-[13.75rem]'
                     : displayedReports.length === 1
-                      ? 'lg:bottom-[9.25rem]'
-                      : 'lg:bottom-[7.75rem]'
-                  : 'lg:bottom-[4.75rem]'
+                      ? 'lg:bottom-[10.75rem]'
+                      : 'lg:bottom-[9.25rem]'
+                  : 'lg:bottom-[5.25rem]'
               }`}
             />
 
