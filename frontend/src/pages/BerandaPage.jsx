@@ -150,44 +150,8 @@ export default function BerandaPage() {
 
   return (
     <AppShell fullBleed>
-      <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)] lg:flex-row">
-        {/* Animated Foldable Left Sidebar */}
-        <AnimatePresence initial={false}>
-          {sidebarOpen && (
-            <motion.aside
-              key="beranda-sidebar"
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 336, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden shrink-0 overflow-hidden border-r border-[#E5E7E3] bg-white lg:flex lg:flex-col"
-            >
-              <div className="sidebar-scroll flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
-                <SidebarContent
-                  farmCard={farmCard}
-                  blocks={blocks}
-                  checks={checks}
-                  notes={notes}
-                  selectedBlock={selectedBlock}
-                  zoneByBlock={zoneByBlock}
-                  reports={reports}
-                  magmaLoading={magmaLoading}
-                  setSelectedBlockId={setSelectedBlockId}
-                  onOpenLocation={() => setLocationModalOpen(true)}
-                  onOpenCard={() => setCardModalOpen(true)}
-                  onGoToPeta={() => navigate('/peta')}
-                />
-                <div className="mt-5 border-t border-[#ECEEE9] pt-3 text-[11px] leading-snug text-neutral-400">
-                  <span className="font-medium text-neutral-500">MAGMA Indonesia, PVMBG</span>
-                  <span className="mx-1.5 text-neutral-300">&bull;</span>
-                  <span>Bukan kanal peringatan resmi PVMBG</span>
-                </div>
-              </div>
-            </motion.aside>
-          )}
-        </AnimatePresence>
-
-        {/* Mobile/Tablet Sidebar (always clean & collapsible below header) */}
+      <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)]">
+        {/* Mobile/Tablet Sidebar (always clean below header) */}
         <div className="border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">
           <SidebarContent
             farmCard={farmCard}
@@ -205,7 +169,7 @@ export default function BerandaPage() {
           />
         </div>
 
-        {/* Right Interactive Map Canvas + Foldable Animated Floating Widgets */}
+        {/* Full-Bleed Interactive Map Canvas + Left-Docked Floating Drawer + Floating Widgets */}
         <section className="relative flex-1 bg-[#E7ECE5]">
           <div className="relative isolate h-[430px] w-full sm:h-[500px] lg:h-full">
             <SlopeMap
@@ -221,6 +185,8 @@ export default function BerandaPage() {
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
+                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+              } ${
                 reportsWidgetOpen
                   ? displayedReports.length > 0
                     ? 'lg:bottom-[13.5rem]'
@@ -229,25 +195,66 @@ export default function BerandaPage() {
               }`}
             />
 
-            {/* Attached Center-Right Sidebar Pull-Tab Handle (Google Maps style) */}
-            <motion.button
-              type="button"
-              whileHover={{ x: 2 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              title={sidebarOpen ? 'Tutup panel daftar blok' : 'Buka panel daftar blok'}
-              aria-label={sidebarOpen ? 'Tutup panel menu' : 'Buka panel menu'}
-              className="pointer-events-auto absolute top-1/2 left-0 z-20 hidden h-14 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-2xl border border-l-0 border-[#DDE1DA] bg-white/95 text-[#263024] shadow-[4px_0_14px_-2px_rgba(0,0,0,0.12)] backdrop-blur-md transition-colors hover:bg-[#F3DF7C] lg:flex"
-            >
-              {sidebarOpen ? (
-                <ChevronLeft className="h-4.5 w-4.5" strokeWidth={2.4} />
-              ) : (
-                <ChevronRight className="h-4.5 w-4.5" strokeWidth={2.4} />
-              )}
-            </motion.button>
+            {/* Floating Left-Docked Sidebar Drawer (floats top & bottom, docked left only) + Attached Pull-Tab */}
+            <div className="pointer-events-none absolute top-4 bottom-4 left-0 z-30 hidden items-center lg:flex">
+              <AnimatePresence initial={false}>
+                {sidebarOpen && (
+                  <motion.aside
+                    key="beranda-sidebar"
+                    initial={{ width: 0, opacity: 0 }}
+                    animate={{ width: 336, opacity: 1 }}
+                    exit={{ width: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="pointer-events-auto flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#DDE1DA] bg-white/96 shadow-[8px_8px_28px_-6px_rgba(0,0,0,0.14)] backdrop-blur-md"
+                  >
+                    <div className="sidebar-scroll flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
+                      <SidebarContent
+                        farmCard={farmCard}
+                        blocks={blocks}
+                        checks={checks}
+                        notes={notes}
+                        selectedBlock={selectedBlock}
+                        zoneByBlock={zoneByBlock}
+                        reports={reports}
+                        magmaLoading={magmaLoading}
+                        setSelectedBlockId={setSelectedBlockId}
+                        onOpenLocation={() => setLocationModalOpen(true)}
+                        onOpenCard={() => setCardModalOpen(true)}
+                        onGoToPeta={() => navigate('/peta')}
+                      />
+                      <div className="mt-5 border-t border-[#ECEEE9] pt-3 text-[11px] leading-snug text-neutral-400">
+                        <span className="font-medium text-neutral-500">MAGMA Indonesia, PVMBG</span>
+                        <span className="mx-1.5 text-neutral-300">&bull;</span>
+                        <span>Bukan kanal peringatan resmi PVMBG</span>
+                      </div>
+                    </div>
+                  </motion.aside>
+                )}
+              </AnimatePresence>
+
+              <motion.button
+                type="button"
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                title={sidebarOpen ? 'Tutup panel daftar blok' : 'Buka panel daftar blok'}
+                aria-label={sidebarOpen ? 'Tutup panel menu' : 'Buka panel menu'}
+                className="pointer-events-auto flex h-14 w-7 cursor-pointer items-center justify-center rounded-r-2xl border border-l-0 border-[#DDE1DA] bg-white/95 text-[#263024] shadow-[4px_0_14px_-2px_rgba(0,0,0,0.12)] backdrop-blur-md transition-colors hover:bg-[#F3DF7C]"
+              >
+                {sidebarOpen ? (
+                  <ChevronLeft className="h-4.5 w-4.5" strokeWidth={2.4} />
+                ) : (
+                  <ChevronRight className="h-4.5 w-4.5" strokeWidth={2.4} />
+                )}
+              </motion.button>
+            </div>
 
             {/* Floating Top-Left: 1-Click Map Focus Button (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 left-4 z-20 hidden items-center gap-2 lg:flex">
+            <div
+              className={`pointer-events-auto absolute top-4 z-20 hidden items-center gap-2 transition-[left] duration-300 lg:flex ${
+                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+              }`}
+            >
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.03 }}
@@ -409,7 +416,11 @@ export default function BerandaPage() {
             </div>
 
             {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
-            <div className="pointer-events-auto absolute right-[344px] bottom-4 left-4 z-20 hidden max-w-xl lg:block">
+            <div
+              className={`pointer-events-auto absolute right-[344px] bottom-4 z-20 hidden max-w-xl transition-[left] duration-300 lg:block ${
+                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+              }`}
+            >
               <CollapsibleWidget
                 icon={FileText}
                 title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
