@@ -18,7 +18,7 @@ import GuideModal from './GuideModal.jsx';
 
 const NAV_ITEMS = [
   { path: '/beranda', label: 'Beranda', icon: LayoutDashboard },
-  { path: '/peta', label: 'Peta', icon: MapIcon },
+  { path: '/peta', label: 'Atur Lahan', icon: MapIcon },
   { path: '/cek-lahan', label: 'Cek Lahan', icon: ClipboardCheck },
   { path: '/catatan', label: 'Catatan', icon: NotebookPen },
   { path: '/ringkasan', label: 'Ringkasan', icon: FileSpreadsheet },

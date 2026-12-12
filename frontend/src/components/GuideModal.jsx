@@ -44,9 +44,9 @@ const VISUAL_SLIDES = [
   },
   {
     step: 2,
-    badge: 'Langkah 2 • Menu Peta',
+    badge: 'Langkah 2 • Menu Atur Lahan',
     route: '/peta',
-    routeLabel: 'Buka Peta Kebun',
+    routeLabel: 'Buka Atur Lahan',
     title: 'Pindah Wilayah & Tandai Lahan',
     shortDesc: 'Cari nama wilayah pertanian Anda (misal Wonosobo atau Lembang), lalu ketuk peta untuk menandai batas blok kebun.',
     actionHint: 'Semua daftar blok dan kontak BPBD/PPL otomatis ikut berpindah ke wilayah baru.',
