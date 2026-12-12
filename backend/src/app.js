@@ -8,6 +8,7 @@ import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
 import magmaRoutes from './routes/magma.js';
 import workspaceRoutes from './routes/workspace.js';
+import adminRoutes from './routes/admin.js';
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api', magmaRoutes);
 app.use('/api/workspace', workspaceRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Error handlers
 app.use(notFoundHandler);

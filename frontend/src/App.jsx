@@ -10,6 +10,7 @@ import PetaPage from './pages/PetaPage.jsx';
 import CekLahanPage from './pages/CekLahanPage.jsx';
 import CatatanPage from './pages/CatatanPage.jsx';
 import RingkasanPage from './pages/RingkasanPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -28,6 +29,7 @@ function AnimatedRoutes() {
         <Route path="/cek-lahan" element={<CekLahanPage />} />
         <Route path="/catatan" element={<CatatanPage />} />
         <Route path="/ringkasan" element={<RingkasanPage />} />
+        <Route path="/admin" element={<AdminPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -161,3 +161,36 @@ export function removeRemoteNote(token, id) {
     headers: authHeaders(token),
   });
 }
+
+// --- Admin User Management (Strictly protected by requireAuth + requireAdmin) ---
+
+export function fetchAdminUsers(token, { q = '', role = '' } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (role && role !== 'all') params.set('role', role);
+  const qs = params.toString();
+  return apiGet(`/admin/users${qs ? `?${qs}` : ''}`, {
+    headers: authHeaders(token),
+  });
+}
+
+export function createAdminUser(token, payload) {
+  return apiPost('/admin/users', payload, {
+    headers: authHeaders(token),
+  });
+}
+
+export function updateAdminUser(token, id, payload) {
+  return request(`/admin/users/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminUser(token, id) {
+  return request(`/admin/users/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}
