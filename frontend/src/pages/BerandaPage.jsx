@@ -296,6 +296,8 @@ export default function BerandaPage() {
                     zoneEntry={selectedZone}
                     weatherEntry={selectedWeather}
                     block={selectedBlock}
+                    farmCard={farmCard}
+                    blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
                     fieldSummary={selectedFieldSummary}
                     onRefresh={() => {
                       if (selectedBlock) {
@@ -481,6 +483,8 @@ export default function BerandaPage() {
                 zoneEntry={selectedZone}
                 weatherEntry={selectedWeather}
                 block={selectedBlock}
+                farmCard={farmCard}
+                blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
                 fieldSummary={selectedFieldSummary}
                 onRefresh={() => {
                   if (selectedBlock) {

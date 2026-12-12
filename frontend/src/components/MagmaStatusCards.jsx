@@ -1,4 +1,18 @@
-import { Clock, RefreshCw, AlertTriangle, Layers, ClipboardList, CloudRain } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Clock,
+  RefreshCw,
+  AlertTriangle,
+  Layers,
+  ClipboardList,
+  CloudRain,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+  Navigation,
+} from 'lucide-react';
+import { buildMitigationAdvice } from '../utils/mitigationAdvisor.js';
 
 /**
  * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) geological
@@ -74,17 +88,30 @@ export default function MagmaStatusCards({
   zoneEntry,
   weatherEntry = null,
   block = null,
+  farmCard = null,
+  blockNotes = [],
   fieldSummary = null,
   loading = false,
   onRefresh,
   embedded = false,
 }) {
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+
   const gm = zoneEntry?.ground_movement || null;
   const meta = zoneEntry?.meta || null;
   const zoneLabel = extractZoneLabel(zoneEntry);
   const theme = getZoneTheme(zoneLabel);
   const segment = theme.segment;
   const isStale = Boolean(meta?.kedaluwarsa);
+
+  const advice = buildMitigationAdvice({
+    zoneLabel,
+    weatherData: weatherEntry?.data,
+    block,
+    farmCard,
+    blockNotes,
+    fieldSummary,
+  });
 
   const formattedTime = meta?.diambil_pada
     ? new Date(meta.diambil_pada).toLocaleString('id-ID', {
@@ -262,6 +289,58 @@ export default function MagmaStatusCards({
           )}
         </div>
       )}
+
+      {/* Section D: Smart Mitigation & Fast Evacuation Preparedness Advisor (Offline-ready) */}
+      <div className="mt-2.5 overflow-hidden rounded-xl border border-[#263024]/20 bg-[#F8FAF6] text-xs">
+        <button
+          type="button"
+          onClick={() => setAdvisorOpen((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#EFF3EC]"
+        >
+          <span className="inline-flex min-w-0 items-center gap-1.5 font-bold text-[#1F261E]">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+            <span className="truncate">Saran Mitigasi &amp; Evakuasi Cepat</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#263024]">
+            <span>{advisorOpen ? 'Tutup' : 'Lihat'}</span>
+            {advisorOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </span>
+        </button>
+
+        {advisorOpen && (
+          <div className="space-y-2.5 border-t border-[#E2E7DF] bg-white px-3 py-2.5">
+            <p className="text-[11px] font-bold text-[#263024]">{advice.focusTitle}</p>
+
+            <div>
+              <p className="flex items-center gap-1 text-[11px] font-bold text-[#1F261E]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#6B855D]" />
+                Mitigasi Tercepat di Lahan:
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-700">
+                {advice.mitigationSteps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="flex items-center gap-1 text-[11px] font-bold text-[#1F261E]">
+                <Navigation className="h-3.5 w-3.5 text-[#263024]" />
+                Kesiapsiagaan &amp; Evakuasi Cepat:
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-700">
+                {advice.evacuationSteps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="border-t border-[#ECEEE9] pt-1.5 text-[10px] text-neutral-400">
+              {advice.sourceNote}
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Timestamp & Mandatory Disclaimer */}
       <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-neutral-500">

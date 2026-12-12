@@ -462,6 +462,7 @@ export default function PetaPage() {
                   zoneEntry={selectedZone}
                   weatherEntry={selectedWeather}
                   block={selectedBlock}
+                  farmCard={farmCard}
                   onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
                 />
               </CollapsibleWidget>
