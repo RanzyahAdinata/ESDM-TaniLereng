@@ -46,7 +46,7 @@ const SATELLITE_STYLE = {
   ],
   terrain: {
     source: 'terrainDem',
-    exaggeration: 2.0,
+    exaggeration: 1.35,
   },
   sky: {
     'sky-color': '#7EBCE6',
@@ -61,8 +61,8 @@ const SATELLITE_STYLE = {
 const POV_PRESETS = {
   ground: {
     label: 'Datar',
-    zoom: 17.2,
-    pitch: 80,
+    zoom: 16.5,
+    pitch: 68,
     bearing: -20,
   },
   aerial: {
@@ -138,6 +138,8 @@ export default function SlopeTerrain3D({
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const orbitFrameRef = useRef(null);
+  const lastCompassRef = useRef('Utara');
+  const lastCameraKeyRef = useRef(null);
 
   const [collapsed, setCollapsed] = useState(false);
   const [povMode, setPovMode] = useState(initialPov === 'aerial' ? 'aerial' : 'ground');
@@ -184,11 +186,18 @@ export default function SlopeTerrain3D({
       }
 
       map.on('rotate', () => {
-        setCompassLabel(bearingToCompass(map.getBearing()));
+        const nextLabel = bearingToCompass(map.getBearing());
+        if (nextLabel !== lastCompassRef.current) {
+          lastCompassRef.current = nextLabel;
+          setCompassLabel(nextLabel);
+        }
       });
 
       map.on('load', () => {
-        setCompassLabel(bearingToCompass(map.getBearing()));
+        const initLabel = bearingToCompass(map.getBearing());
+        lastCompassRef.current = initLabel;
+        setCompassLabel(initLabel);
+        lastCameraKeyRef.current = `${lat.toFixed(5)}|${lng.toFixed(5)}|${povMode}`;
         const geojson = buildBlockGeoJson(block, fillColor, strokeColor);
         map.addSource('active-block', { type: 'geojson', data: geojson });
 
@@ -265,7 +274,7 @@ export default function SlopeTerrain3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapsed]);
 
-  // Smoothly fly 3D camera & update polygon when block, zone, or POV mode changes
+  // Smoothly glide 3D camera & update polygon ONLY when block or POV mode actually changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -284,18 +293,23 @@ export default function SlopeTerrain3D({
       map.setPaintProperty('active-block-pin', 'circle-color', fillColor);
     }
 
+    const cameraKey = `${lat.toFixed(5)}|${lng.toFixed(5)}|${povMode}`;
+    if (lastCameraKeyRef.current === cameraKey) return;
+    lastCameraKeyRef.current = cameraKey;
+
     const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
-    map.flyTo({
+    map.stop();
+    map.easeTo({
       center: [lng, lat],
       zoom: preset.zoom,
       pitch: preset.pitch,
       bearing: preset.bearing,
-      duration: 1050,
+      duration: 650,
       essential: true,
     });
   }, [block, lat, lng, fillColor, strokeColor, povMode, mapReady]);
 
-  // Smooth 360° first-person look-around / orbit animation
+  // Smooth 360° orbit animation (zero React re-renders unless compass text changes)
   useEffect(() => {
     const map = mapRef.current;
     if (!orbiting || !map || !mapReady) {
@@ -308,12 +322,16 @@ export default function SlopeTerrain3D({
 
     let lastTime = performance.now();
     function step(now) {
-      const dt = (now - lastTime) / 1000;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       if (mapRef.current) {
-        const nextBearing = (mapRef.current.getBearing() + dt * 11) % 360;
-        mapRef.current.setBearing(nextBearing);
-        setCompassLabel(bearingToCompass(nextBearing));
+        const nextBearing = (mapRef.current.getBearing() + dt * 10) % 360;
+        mapRef.current.jumpTo({ bearing: nextBearing });
+        const nextLabel = bearingToCompass(nextBearing);
+        if (nextLabel !== lastCompassRef.current) {
+          lastCompassRef.current = nextLabel;
+          setCompassLabel(nextLabel);
+        }
       }
       orbitFrameRef.current = requestAnimationFrame(step);
     }
@@ -333,13 +351,14 @@ export default function SlopeTerrain3D({
     const map = mapRef.current;
     if (!map) return;
     const preset = POV_PRESETS[nextPov] || POV_PRESETS.ground;
+    lastCameraKeyRef.current = `${lat.toFixed(5)}|${lng.toFixed(5)}|${nextPov}`;
     map.stop();
     map.easeTo({
       center: [lng, lat],
       zoom: preset.zoom,
       pitch: preset.pitch,
       bearing: preset.bearing,
-      duration: 750,
+      duration: 600,
       essential: true,
     });
   }

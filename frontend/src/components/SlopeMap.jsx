@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -32,11 +32,14 @@ export default function SlopeMap({
   const draftLayerRef = useRef(null);
   const landmarkLayerRef = useRef(null);
   const wmsLayerRef = useRef(null);
+  const bubbleWrapperRef = useRef(null);
+  const bubbleTailRef = useRef(null);
+  const showBelowRef = useRef(false);
 
   const [wmsMode, setWmsMode] = useState('none'); // 'none' | 'zkgt' | 'prakiraan'
   const [layerMenuOpen, setLayerMenuOpen] = useState(false);
   const [bubbleBlock, setBubbleBlock] = useState(null);
-  const [bubblePos, setBubblePos] = useState(null); // { x, y, tailOffset }
+  const [bubbleShowBelow, setBubbleShowBelow] = useState(false);
 
   // Initialize Leaflet Map once
   useEffect(() => {
@@ -186,13 +189,10 @@ export default function SlopeMap({
     });
   }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock]);
 
-  // Keep 3D speech-bubble anchored directly above the clicked block pin on move/zoom
-  useEffect(() => {
+  // Keep 3D speech-bubble locked to the clicked block pin via direct DOM transform (0 React re-renders per frame)
+  useLayoutEffect(() => {
     const map = mapRef.current;
-    if (!map || !bubbleBlock) {
-      setBubblePos(null);
-      return;
-    }
+    if (!map || !bubbleBlock) return;
 
     // Close bubble if the block no longer exists or drawing mode starts
     if (drawingMode || !blocks.some((b) => b.id === bubbleBlock.id)) {
@@ -200,18 +200,39 @@ export default function SlopeMap({
       return;
     }
 
-    function updatePosition() {
+    function applyPosition() {
+      const wrapper = bubbleWrapperRef.current;
+      if (!wrapper) return;
       const pt = map.latLngToContainerPoint([bubbleBlock.lat, bubbleBlock.lng]);
       const size = map.getSize();
       const halfW = 152; // ~304px bubble width / 2
-      const clampedX = Math.max(halfW + 10, Math.min(size.x - halfW - 10, pt.x));
-      const tailOffset = Math.max(-110, Math.min(110, pt.x - clampedX));
-      const showBelow = pt.y < 250;
-      setBubblePos({ x: clampedX, y: pt.y, tailOffset, showBelow });
+      const clampedX = Math.round(Math.max(halfW + 10, Math.min(size.x - halfW - 10, pt.x)));
+      const tailOffset = Math.round(Math.max(-110, Math.min(110, pt.x - clampedX)));
+      const y = Math.round(pt.y);
+
+      // Hysteresis prevents rapid above/below flipping near the top edge
+      let nextBelow = showBelowRef.current;
+      if (!nextBelow && y < 235) nextBelow = true;
+      else if (nextBelow && y > 275) nextBelow = false;
+      if (nextBelow !== showBelowRef.current) {
+        showBelowRef.current = nextBelow;
+        setBubbleShowBelow(nextBelow);
+      }
+
+      const anchorY = nextBelow ? y + 18 : y - 18;
+      wrapper.style.transform = nextBelow
+        ? `translate3d(${clampedX}px, ${anchorY}px, 0) translate(-50%, 0%)`
+        : `translate3d(${clampedX}px, ${anchorY}px, 0) translate(-50%, -100%)`;
+
+      if (bubbleTailRef.current) {
+        bubbleTailRef.current.style.left = `calc(50% + ${tailOffset}px)`;
+      }
     }
 
-    updatePosition();
-    map.on('move zoom moveend zoomend resize', updatePosition);
+    // Apply immediately on mount and on the next animation frame
+    applyPosition();
+    const rafId = requestAnimationFrame(applyPosition);
+    map.on('move zoom moveend zoomend resize', applyPosition);
 
     function handleMapClick() {
       setBubbleBlock(null);
@@ -219,7 +240,8 @@ export default function SlopeMap({
     map.on('click', handleMapClick);
 
     return () => {
-      map.off('move zoom moveend zoomend resize', updatePosition);
+      cancelAnimationFrame(rafId);
+      map.off('move zoom moveend zoomend resize', applyPosition);
       map.off('click', handleMapClick);
     };
   }, [bubbleBlock, blocks, drawingMode]);
@@ -267,9 +289,14 @@ export default function SlopeMap({
     const map = mapRef.current;
     if (!map || drawingMode) return;
     if (selectedBlockObj) {
-      map.flyTo([selectedBlockObj.lat, selectedBlockObj.lng], Math.max(map.getZoom(), 14), {
-        duration: 0.75,
-      });
+      const target = L.latLng(selectedBlockObj.lat, selectedBlockObj.lng);
+      const distMeters = map.getCenter().distanceTo(target);
+      // Use smooth panTo for nearby blocks in the same region (avoids parabolic zoom-bounce jitter)
+      if (distMeters < 6000 && map.getZoom() >= 13) {
+        map.panTo(target, { animate: true, duration: 0.45, easeLinearity: 0.25 });
+      } else {
+        map.flyTo(target, Math.max(map.getZoom(), 14), { duration: 0.75 });
+      }
     } else if (fbLat != null && fbLng != null) {
       map.flyTo([fbLat, fbLng], 13, { duration: 0.75 });
     }
@@ -388,37 +415,37 @@ export default function SlopeMap({
     <div className={`relative isolate overflow-hidden ${className}`}>
       <div ref={containerRef} className="z-0 h-full w-full" />
 
-      {/* Compact Speech-Bubble 3D Preview Anchored Pixel-Perfectly Above Clicked Block Pin */}
+      {/* Compact Speech-Bubble 3D Preview Anchored Smoothly Above Clicked Block Pin */}
       <AnimatePresence>
-        {bubbleBlock && bubblePos && (
+        {bubbleBlock && (
           <div
             key={bubbleBlock.id}
+            ref={bubbleWrapperRef}
             style={{
-              left: `${bubblePos.x}px`,
-              top: bubblePos.showBelow ? `${bubblePos.y + 18}px` : `${bubblePos.y - 18}px`,
-              transform: bubblePos.showBelow
-                ? 'translate(-50%, 0%)'
-                : 'translate(-50%, -100%)',
+              left: 0,
+              top: 0,
+              willChange: 'transform',
             }}
             className="pointer-events-none absolute z-[450]"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: bubblePos.showBelow ? -8 : 8 }}
+              initial={{ opacity: 0, scale: 0.96, y: bubbleShowBelow ? -6 : 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: bubblePos.showBelow ? -8 : 8 }}
-              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+              exit={{ opacity: 0, scale: 0.96, y: bubbleShowBelow ? -4 : 4 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               style={{
-                transformOrigin: bubblePos.showBelow ? 'top center' : 'bottom center',
+                transformOrigin: bubbleShowBelow ? 'top center' : 'bottom center',
               }}
               className="pointer-events-auto relative w-[304px] rounded-2xl border border-[#DCE2D8] bg-white/98 p-2 shadow-[0_18px_40px_-10px_rgba(24,33,23,0.34)] backdrop-blur-md"
             >
               {/* Speech-bubble pointer triangle pointing right at the pin */}
               <div
+                ref={bubbleTailRef}
                 aria-hidden="true"
-                style={{ left: `calc(50% + ${bubblePos.tailOffset}px)` }}
+                style={{ left: '50%' }}
                 className={`absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-[#DCE2D8] bg-white ${
-                  bubblePos.showBelow
+                  bubbleShowBelow
                     ? '-top-[7px] border-t border-l'
                     : '-bottom-[7px] border-r border-b'
                 }`}
