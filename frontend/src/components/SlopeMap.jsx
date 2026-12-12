@@ -48,7 +48,14 @@ export default function SlopeMap({
     draftLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    // Automatically resize Leaflet canvas whenever parent container animates/folds
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    observer.observe(containerRef.current);
+
     return () => {
+      observer.disconnect();
       map.remove();
       mapRef.current = null;
     };

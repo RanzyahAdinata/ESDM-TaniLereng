@@ -30,6 +30,7 @@ export default function MagmaStatusCards({
   fieldSummary = null,
   loading = false,
   onRefresh,
+  embedded = false,
 }) {
   const gm = zoneEntry?.ground_movement || null;
   const meta = zoneEntry?.meta || null;
@@ -48,39 +49,45 @@ export default function MagmaStatusCards({
     : 'Menunggu koneksi';
 
   return (
-    <div className="rounded-2xl border border-[#E5E7E3] bg-white/96 p-4 shadow-md backdrop-blur-sm">
+    <div
+      className={
+        embedded
+          ? ''
+          : 'rounded-2xl border border-[#E5E7E3] bg-white/96 p-4 shadow-md backdrop-blur-sm'
+      }
+    >
       {/* Section A: Official Geological Info (MAGMA Indonesia, PVMBG) */}
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-[#1F261E]">Info Geologis Resmi</h3>
-          <p className="text-xs font-medium text-neutral-600">MAGMA Indonesia, PVMBG</p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span
-            className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide uppercase ${
-              zoneLabel
-                ? 'bg-[#F3DF7C] text-[#1F261E]'
-                : 'bg-[#ECEEE9] text-neutral-600'
-            }`}
-          >
-            {loading ? 'Memuat...' : zoneLabel || 'Di Luar Peta Zona'}
-          </span>
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              title="Perbarui data resmi MAGMA"
-              className="cursor-pointer rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-[#263024]"
+      {!embedded && (
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-[#1F261E]">Info Geologis Resmi</h3>
+            <p className="text-xs font-medium text-neutral-600">MAGMA Indonesia, PVMBG</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide uppercase ${
+                zoneLabel ? 'bg-[#F3DF7C] text-[#1F261E]' : 'bg-[#ECEEE9] text-neutral-600'
+              }`}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          )}
+              {loading ? 'Memuat...' : zoneLabel || 'Di Luar Peta Zona'}
+            </span>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={loading}
+                title="Perbarui data resmi MAGMA"
+                className="cursor-pointer rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-[#263024]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 3-Segment Official PVMBG Susceptibility Indicator */}
-      <div className="mt-3">
+      <div>
         <div className="grid grid-cols-3 gap-1.5">
           <div
             className={`h-2 rounded-full transition-colors ${

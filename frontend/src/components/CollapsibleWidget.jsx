@@ -1,0 +1,68 @@
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+
+/**
+ * Reusable smoothly animated foldable/collapsible floating map widget.
+ * When folded, collapses into a sleek compact pill; when open, expands
+ * with smooth spring motion so users can inspect the full map anytime.
+ */
+export default function CollapsibleWidget({
+  icon: Icon,
+  title,
+  badge,
+  isOpen,
+  onToggle,
+  headerRight,
+  children,
+  className = '',
+}) {
+  return (
+    <motion.div
+      layout
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className={`overflow-hidden rounded-2xl border border-[#E5E7E3] bg-white/95 shadow-md backdrop-blur-md ${className}`}
+    >
+      {/* Always-visible Compact Header Bar */}
+      <div className="flex items-center justify-between gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left focus:outline-none"
+        >
+          {Icon && <Icon className="h-4 w-4 shrink-0 text-[#263024]" />}
+          <span className="truncate text-sm font-bold text-[#1F261E]">{title}</span>
+          {badge && <span className="shrink-0">{badge}</span>}
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {headerRight}
+          <button
+            type="button"
+            onClick={onToggle}
+            title={isOpen ? 'Lipat panel ini' : 'Buka panel ini'}
+            aria-label={isOpen ? `Lipat ${title}` : `Buka ${title}`}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-[#F3F5F1] hover:text-[#1F261E]"
+          >
+            {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Smoothly Animated Collapsible Body */}
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="widget-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-[#ECEEE9] px-4 pt-3 pb-4">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}

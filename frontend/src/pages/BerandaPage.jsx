@@ -12,11 +12,19 @@ import {
   Loader2,
   MapPin,
   ArrowRightLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Maximize2,
+  Minimize2,
+  Mountain,
+  FileText,
+  RefreshCw,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
 import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
+import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import FarmCardModal from '../components/FarmCardModal.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
@@ -35,7 +43,6 @@ export default function BerandaPage() {
     blocks,
     checks,
     notes,
-    selectedBlockId,
     selectedBlock,
     selectedZone,
     zoneByBlock,
@@ -53,6 +60,28 @@ export default function BerandaPage() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [activeReport, setActiveReport] = useState(null);
   const [reportDetailLoading, setReportDetailLoading] = useState(false);
+
+  // Interactive Foldable / Collapsible UI States
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
+  const [calendarWidgetOpen, setCalendarWidgetOpen] = useState(true);
+  const [reportsWidgetOpen, setReportsWidgetOpen] = useState(true);
+
+  const anyWidgetOpen = sidebarOpen || geoWidgetOpen || calendarWidgetOpen || reportsWidgetOpen;
+
+  function handleToggleMapFocus() {
+    if (anyWidgetOpen) {
+      setSidebarOpen(false);
+      setGeoWidgetOpen(false);
+      setCalendarWidgetOpen(false);
+      setReportsWidgetOpen(false);
+    } else {
+      setSidebarOpen(true);
+      setGeoWidgetOpen(true);
+      setCalendarWidgetOpen(true);
+      setReportsWidgetOpen(true);
+    }
+  }
 
   // Weekly progress for selected block in current month
   const currentMonthKey = new Date().toISOString().slice(0, 7);
@@ -98,316 +127,326 @@ export default function BerandaPage() {
   }
 
   const displayedReports = reports.slice(0, 3);
+  const activeZoneLabel = extractZoneLabel(selectedZone);
 
   return (
     <AppShell fullBleed>
       <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)] lg:flex-row">
-        {/* Left Sidebar: Daftar Lahan / Blok + Laporan Sekitar + Kontak Setempat */}
-        <aside className="flex w-full flex-col justify-between border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:w-[320px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[340px]">
-          <div className="space-y-4">
-            {/* Wilayah Aktif + Tombol Pindah Wilayah */}
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-neutral-500">Wilayah Lahan Aktif</p>
-                <p className="flex items-center gap-1 truncate text-sm font-bold text-[#1F261E]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
-                  <span className="truncate">
-                    {farmCard.district_name || farmCard.city_name || 'Pilih Wilayah'}
-                  </span>
+        {/* Animated Foldable Left Sidebar */}
+        <AnimatePresence initial={false}>
+          {sidebarOpen && (
+            <motion.aside
+              key="beranda-sidebar"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 336, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden shrink-0 overflow-hidden border-r border-[#E5E7E3] bg-white lg:flex lg:flex-col"
+            >
+              <div className="flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
+                <SidebarContent
+                  farmCard={farmCard}
+                  blocks={blocks}
+                  checks={checks}
+                  notes={notes}
+                  selectedBlock={selectedBlock}
+                  zoneByBlock={zoneByBlock}
+                  reports={reports}
+                  magmaLoading={magmaLoading}
+                  setSelectedBlockId={setSelectedBlockId}
+                  onOpenLocation={() => setLocationModalOpen(true)}
+                  onOpenCard={() => setCardModalOpen(true)}
+                  onGoToPeta={() => navigate('/peta')}
+                />
+                <p className="mt-5 text-[11px] leading-relaxed text-neutral-400">
+                  MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setLocationModalOpen(true)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
-              >
-                <ArrowRightLeft className="h-3 w-3" />
-                Pindah
-              </button>
-            </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
 
-            {/* Daftar Lahan / Blok */}
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[#1F261E]">
-                  Daftar Lahan / Blok ({blocks.length})
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => navigate('/peta')}
-                  className="cursor-pointer text-xs font-semibold text-[#263024] underline-offset-2 hover:underline"
-                >
-                  Atur Blok
-                </button>
-              </div>
+        {/* Mobile/Tablet Sidebar (always clean & collapsible below header) */}
+        <div className="border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">
+          <SidebarContent
+            farmCard={farmCard}
+            blocks={blocks}
+            checks={checks}
+            notes={notes}
+            selectedBlock={selectedBlock}
+            zoneByBlock={zoneByBlock}
+            reports={reports}
+            magmaLoading={magmaLoading}
+            setSelectedBlockId={setSelectedBlockId}
+            onOpenLocation={() => setLocationModalOpen(true)}
+            onOpenCard={() => setCardModalOpen(true)}
+            onGoToPeta={() => navigate('/peta')}
+          />
+        </div>
 
-              <div className="space-y-2.5">
-                {blocks.map((block) => {
-                  const isSelected = block.id === selectedBlock?.id;
-                  const blockNotesCount = notes.filter((n) => n.block_id === block.id).length;
-                  const lastCheck = checks.find((c) => c.block_id === block.id);
-                  const days = daysSince(lastCheck?.checked_at);
-                  const overdue = days === null || days > 7;
-                  const zLabel = extractZoneLabel(zoneByBlock[block.id]);
-
-                  return (
-                    <button
-                      key={block.id}
-                      type="button"
-                      onClick={() => setSelectedBlockId(block.id)}
-                      className={`w-full cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${
-                        isSelected
-                          ? 'border-[#1F261E] bg-white shadow-xs ring-1 ring-[#1F261E]'
-                          : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
-                            {block.name}
-                          </span>
-                          <span className="mt-0.5 block text-xs text-neutral-500">
-                            {block.land_type || 'Pertanian Lereng'}
-                          </span>
-                        </div>
-                        {zLabel && (
-                          <span className="shrink-0 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E] uppercase">
-                            {zLabel}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
-                        {overdue ? (
-                          <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 font-semibold text-[#1F261E]">
-                            Belum dicek &gt; 7 hari
-                          </span>
-                        ) : (
-                          <span>Cek rutin: {days === 0 ? 'hari ini' : `${days} hari lalu`}</span>
-                        )}
-                        <span className="text-neutral-300">|</span>
-                        <span>{blockNotesCount} Catatan</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Laporan Sekitar Pill */}
-            <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-4 py-3">
-              <span className="text-xs font-semibold text-neutral-700">Laporan PVMBG</span>
-              <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
-                {magmaLoading ? 'Memuat...' : `${reports.length} Kejadian`}
-              </span>
-            </div>
-
-            {/* Kontak Setempat (Kartu Kebun) */}
-            <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-[#1F261E] sm:text-sm">Kontak Setempat</h3>
-                <button
-                  type="button"
-                  onClick={() => setCardModalOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#263024] hover:bg-[#F3F5F1]"
-                >
-                  <Edit3 className="h-3 w-3" />
-                  Edit
-                </button>
-              </div>
-
-              <dl className="mt-2.5 space-y-1.5 text-xs">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">BPBD</dt>
-                  <dd className="font-semibold text-[#1F261E]">{farmCard.bpbd_contact || '-'}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">PPL</dt>
-                  <dd className="font-semibold text-[#1F261E]">{farmCard.ppl_contact || '-'}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-neutral-500">Titik Kumpul</dt>
-                  <dd className="font-semibold text-[#1F261E]">
-                    {farmCard.assembly_point || '-'}
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="mt-3 border-t border-[#ECEEE9] pt-2 text-[11px] text-neutral-400">
-                Diisi oleh pengelola setempat
-              </p>
-            </div>
-          </div>
-
-          {/* Mandatory Attribution at Sidebar Bottom */}
-          <p className="mt-5 hidden text-[11px] leading-relaxed text-neutral-400 lg:block">
-            MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
-          </p>
-        </aside>
-
-        {/* Right Interactive Map Canvas + Floating Overlays */}
+        {/* Right Interactive Map Canvas + Foldable Animated Floating Widgets */}
         <section className="relative flex-1 bg-[#E7ECE5]">
-          {/* Map Container */}
-          <div className="relative isolate h-[420px] w-full sm:h-[500px] lg:h-full">
+          <div className="relative isolate h-[430px] w-full sm:h-[500px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               selectedBlockId={selectedBlock?.id}
               onSelectBlock={setSelectedBlockId}
-              controlsPositionClass="right-4 bottom-4 lg:bottom-[238px]"
+              controlsPositionClass={`right-4 bottom-4 transition-all duration-300 ${
+                calendarWidgetOpen ? 'lg:bottom-[242px]' : 'lg:bottom-[72px]'
+              }`}
             />
 
-            {/* Floating Top-Right: Info Geologis Resmi + Fakta Blok (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[310px] lg:block">
+            {/* Floating Top-Left: Quick Panel & Map Focus Controls (Desktop) */}
+            <div className="pointer-events-auto absolute top-4 left-4 z-20 hidden items-center gap-2 lg:flex">
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E7E3] bg-white/95 px-3.5 py-2 text-xs font-bold text-[#1F261E] shadow-md backdrop-blur-md transition-colors hover:bg-[#F3F5F1]"
+              >
+                {sidebarOpen ? (
+                  <>
+                    <PanelLeftClose className="h-4 w-4 text-[#263024]" />
+                    <span>Tutup Panel</span>
+                  </>
+                ) : (
+                  <>
+                    <PanelLeftOpen className="h-4 w-4 text-[#263024]" />
+                    <span>Daftar Blok ({blocks.length})</span>
+                  </>
+                )}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={handleToggleMapFocus}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/92 px-3.5 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-md transition-colors hover:bg-[#1B231A]"
+              >
+                {anyWidgetOpen ? (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Fokus Peta</span>
+                  </>
+                ) : (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Tampilkan Widget</span>
+                  </>
+                )}
+              </motion.button>
+            </div>
+
+            {/* Floating Top-Right: Foldable Info Geologis Resmi (Desktop) */}
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[320px] lg:block">
+              <CollapsibleWidget
+                icon={Mountain}
+                title="Info Geologis"
+                badge={
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      activeZoneLabel
+                        ? 'bg-[#F3DF7C] text-[#1F261E]'
+                        : 'bg-[#ECEEE9] text-neutral-600'
+                    }`}
+                  >
+                    {activeZoneLabel || 'Di Luar Peta'}
+                  </span>
+                }
+                isOpen={geoWidgetOpen}
+                onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+                headerRight={
+                  <button
+                    type="button"
+                    onClick={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                    title="Perbarui data resmi MAGMA"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                }
+              >
+                <MagmaStatusCards
+                  embedded
+                  zoneEntry={selectedZone}
+                  block={selectedBlock}
+                  fieldSummary={selectedFieldSummary}
+                  onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                />
+              </CollapsibleWidget>
+            </div>
+
+            {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
+            <div className="pointer-events-auto absolute right-[344px] bottom-4 left-4 z-20 hidden max-w-xl lg:block">
+              <CollapsibleWidget
+                icon={FileText}
+                title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
+                badge={
+                  <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
+                    {reports.length} Kejadian
+                  </span>
+                }
+                isOpen={reportsWidgetOpen}
+                onToggle={() => setReportsWidgetOpen((prev) => !prev)}
+                headerRight={
+                  <button
+                    type="button"
+                    onClick={loadMagmaReports}
+                    title="Muat ulang laporan MAGMA"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1]"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
+                  </button>
+                }
+              >
+                <div className="divide-y divide-[#ECEEE9]">
+                  {magmaLoading && displayedReports.length === 0 ? (
+                    <p className="py-1.5 text-xs text-neutral-500">Memuat laporan resmi PVMBG...</p>
+                  ) : displayedReports.length === 0 ? (
+                    <p className="py-1.5 text-xs text-neutral-500">
+                      Belum ada laporan terbaru termuat. Tekan ikon muat ulang saat daring.
+                    </p>
+                  ) : (
+                    displayedReports.slice(0, 2).map((rep, idx) => (
+                      <div
+                        key={rep.id || idx}
+                        className="flex items-center justify-between gap-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-[#1F261E]">
+                            {rep.title || rep.judul || rep.location || 'Laporan Gerakan Tanah PVMBG'}
+                          </p>
+                          <p className="truncate text-[11px] text-neutral-500">
+                            {rep.district || rep.kecamatan || rep.city || rep.kabupaten || 'PVMBG'}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="text-[11px] text-neutral-400">
+                            {rep.date || rep.tanggal || rep.created_at?.slice(0, 10) || ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReportDetail(rep)}
+                            className="cursor-pointer font-bold text-[#263024] hover:underline"
+                          >
+                            Detail
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </CollapsibleWidget>
+            </div>
+
+            {/* Floating Bottom-Right: Foldable Kalender Cek Pekanan (Desktop) */}
+            <div className="pointer-events-auto absolute right-4 bottom-4 z-20 hidden w-[320px] lg:block">
+              <CollapsibleWidget
+                icon={Calendar}
+                title="Kalender Cek Pekanan"
+                badge={
+                  <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
+                    {completedWeeks.size}/4 Selesai
+                  </span>
+                }
+                isOpen={calendarWidgetOpen}
+                onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
+              >
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  {[1, 2, 3, 4].map((wk) => {
+                    const done = completedWeeks.has(wk);
+                    return (
+                      <motion.button
+                        key={wk}
+                        type="button"
+                        whileHover={{ scale: 1.06 }}
+                        whileTap={{ scale: 0.94 }}
+                        onClick={() => navigate(`/cek-lahan?week=${wk}`)}
+                        className="flex cursor-pointer flex-col items-center gap-1"
+                      >
+                        <span className="text-[11px] text-neutral-500">Pekan {wk}</span>
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
+                            done
+                              ? 'bg-[#263024] text-white'
+                              : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
+                          }`}
+                        >
+                          {done ? <Check className="h-4 w-4" /> : wk}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                  >
+                    <CloudRain className="h-3.5 w-3.5" />
+                    Habis hujan lebat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/cek-lahan?mode=tanda_baru')}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Ada tanda baru
+                  </button>
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.015 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => navigate('/cek-lahan')}
+                  className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
+                >
+                  Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
+                </motion.button>
+              </CollapsibleWidget>
+            </div>
+          </div>
+
+          {/* Mobile/Tablet Stacked Collapsible Widgets Below Map */}
+          <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
+            <CollapsibleWidget
+              icon={Mountain}
+              title="Info Geologis Resmi"
+              badge={
+                <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
+                  {activeZoneLabel || 'Di Luar Peta'}
+                </span>
+              }
+              isOpen={geoWidgetOpen}
+              onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+            >
               <MagmaStatusCards
+                embedded
                 zoneEntry={selectedZone}
                 block={selectedBlock}
                 fieldSummary={selectedFieldSummary}
                 onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
               />
-            </div>
+            </CollapsibleWidget>
 
-            {/* Floating Bottom-Left: Laporan PVMBG Terbaru (Desktop) */}
-            <div className="pointer-events-auto absolute right-[340px] bottom-4 left-4 z-20 hidden max-w-2xl rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-[#1F261E] sm:text-sm">
-                  Laporan PVMBG Terbaru ({farmCard.city_name || 'Indonesia'})
-                </h3>
-                <button
-                  type="button"
-                  onClick={loadMagmaReports}
-                  className="cursor-pointer text-[11px] font-semibold text-neutral-500 hover:text-[#1F261E]"
-                >
-                  MAGMA Indonesia
-                </button>
-              </div>
-
-              <div className="mt-2.5 divide-y divide-[#ECEEE9]">
-                {magmaLoading && displayedReports.length === 0 ? (
-                  <p className="py-2 text-xs text-neutral-500">Memuat laporan resmi PVMBG...</p>
-                ) : displayedReports.length === 0 ? (
-                  <p className="py-2 text-xs text-neutral-500">
-                    Belum ada laporan terbaru termuat. Tekan &ldquo;MAGMA Indonesia&rdquo; untuk
-                    memuat ulang saat daring.
-                  </p>
-                ) : (
-                  displayedReports.slice(0, 2).map((rep, idx) => (
-                    <div
-                      key={rep.id || idx}
-                      className="flex items-center justify-between gap-3 py-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-[#1F261E]">
-                          {rep.title || rep.judul || rep.location || 'Laporan Gerakan Tanah PVMBG'}
-                        </p>
-                        <p className="truncate text-[11px] text-neutral-500">
-                          {rep.district || rep.kecamatan || rep.city || rep.kabupaten || 'PVMBG'}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-[11px] text-neutral-400">
-                          {rep.date || rep.tanggal || rep.created_at?.slice(0, 10) || ''}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReportDetail(rep)}
-                          className="cursor-pointer font-bold text-[#263024] hover:underline"
-                        >
-                          Detail
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Floating Bottom-Right: Kalender Cek Pekanan (Desktop) */}
-            <div className="pointer-events-auto absolute right-4 bottom-4 z-20 hidden w-[310px] rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
-              <div className="flex items-center justify-between">
-                <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
-                  <Calendar className="h-3.5 w-3.5" />
-                  Kalender Cek Pekanan
-                </h3>
+            <CollapsibleWidget
+              icon={Calendar}
+              title="Kalender Cek Pekanan"
+              badge={
                 <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                   {completedWeeks.size}/4 Selesai
                 </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                {[1, 2, 3, 4].map((wk) => {
-                  const done = completedWeeks.has(wk);
-                  return (
-                    <button
-                      key={wk}
-                      type="button"
-                      onClick={() => navigate(`/cek-lahan?week=${wk}`)}
-                      className="flex cursor-pointer flex-col items-center gap-1"
-                    >
-                      <span className="text-[10px] text-neutral-500">Pekan {wk}</span>
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
-                          done
-                            ? 'bg-[#263024] text-white'
-                            : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
-                        }`}
-                      >
-                        {done ? <Check className="h-4 w-4" /> : wk}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
-                >
-                  <CloudRain className="h-3.5 w-3.5" />
-                  Habis hujan lebat
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/cek-lahan?mode=tanda_baru')}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  Ada tanda baru
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate('/cek-lahan')}
-                className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
-              >
-                Mulai Cek {selectedBlock?.name?.split('(')[0]?.trim() || 'Blok'}
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile/Tablet Stacked Cards Below Map (so zero overlap on small screens!) */}
-          <div className="space-y-4 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
-            <MagmaStatusCards
-              zoneEntry={selectedZone}
-              block={selectedBlock}
-              fieldSummary={selectedFieldSummary}
-              onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
-            />
-
-            {/* Mobile Weekly Check Card */}
-            <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1F261E]">
-                  <Calendar className="h-4 w-4" />
-                  Kalender Cek Pekanan
-                </h3>
-                <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
-                  {completedWeeks.size}/4 Selesai
-                </span>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              }
+              isOpen={calendarWidgetOpen}
+              onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
+            >
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
@@ -430,20 +469,24 @@ export default function BerandaPage() {
                 onClick={() => navigate('/cek-lahan')}
                 className="mt-3 w-full cursor-pointer rounded-xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E]"
               >
-                Mulai Cek {selectedBlock?.name?.split('(')[0]?.trim() || 'Blok'}
+                Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
               </button>
-            </div>
+            </CollapsibleWidget>
 
-            {/* Mobile Reports List */}
-            <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
-              <h3 className="text-sm font-bold text-[#1F261E]">
-                Laporan PVMBG Terbaru ({farmCard.city_name || 'Indonesia'})
-              </h3>
-              <div className="mt-2 divide-y divide-[#ECEEE9]">
+            <CollapsibleWidget
+              icon={FileText}
+              title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
+              badge={
+                <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
+                  {reports.length} Kejadian
+                </span>
+              }
+              isOpen={reportsWidgetOpen}
+              onToggle={() => setReportsWidgetOpen((prev) => !prev)}
+            >
+              <div className="divide-y divide-[#ECEEE9]">
                 {displayedReports.length === 0 ? (
-                  <p className="py-2 text-xs text-neutral-500">
-                    Belum ada laporan PVMBG termuat.
-                  </p>
+                  <p className="py-2 text-xs text-neutral-500">Belum ada laporan PVMBG termuat.</p>
                 ) : (
                   displayedReports.map((rep, idx) => (
                     <div key={rep.id || idx} className="flex items-center justify-between py-2.5 text-xs">
@@ -466,7 +509,7 @@ export default function BerandaPage() {
                   ))
                 )}
               </div>
-            </div>
+            </CollapsibleWidget>
 
             <p className="text-center text-[11px] text-neutral-400">
               Sumber data resmi: MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
@@ -579,5 +622,165 @@ export default function BerandaPage() {
         )}
       </AnimatePresence>
     </AppShell>
+  );
+}
+
+function SidebarContent({
+  farmCard,
+  blocks,
+  checks,
+  notes,
+  selectedBlock,
+  zoneByBlock,
+  reports,
+  magmaLoading,
+  setSelectedBlockId,
+  onOpenLocation,
+  onOpenCard,
+  onGoToPeta,
+}) {
+  return (
+    <div className="space-y-4">
+      {/* Wilayah Aktif + Tombol Pindah Wilayah */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-neutral-500">Wilayah Lahan Aktif</p>
+          <p className="flex items-center gap-1 truncate text-sm font-bold text-[#1F261E]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
+            <span className="truncate">
+              {farmCard.district_name || farmCard.city_name || 'Pilih Wilayah'}
+            </span>
+          </p>
+        </div>
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={onOpenLocation}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
+        >
+          <ArrowRightLeft className="h-3 w-3" />
+          Pindah
+        </motion.button>
+      </div>
+
+      {/* Daftar Lahan / Blok */}
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#1F261E]">
+            Daftar Lahan / Blok ({blocks.length})
+          </h2>
+          <button
+            type="button"
+            onClick={onGoToPeta}
+            className="cursor-pointer text-xs font-semibold text-[#263024] underline-offset-2 hover:underline"
+          >
+            Atur Blok
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {blocks.map((block) => {
+            const isSelected = block.id === selectedBlock?.id;
+            const blockNotesCount = notes.filter((n) => n.block_id === block.id).length;
+            const lastCheck = checks.find((c) => c.block_id === block.id);
+            const days = daysSince(lastCheck?.checked_at);
+            const overdue = days === null || days > 7;
+            const zLabel = extractZoneLabel(zoneByBlock[block.id]);
+
+            return (
+              <motion.button
+                key={block.id}
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => setSelectedBlockId(block.id)}
+                className={`w-full cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${
+                  isSelected
+                    ? 'border-[#1F261E] bg-white shadow-xs ring-1 ring-[#1F261E]'
+                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                      {block.name}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-neutral-500">
+                      {block.land_type || 'Pertanian Lereng'}
+                    </span>
+                  </div>
+                  {zLabel && (
+                    <span className="shrink-0 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E] uppercase">
+                      {zLabel}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+                  {overdue ? (
+                    <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 font-semibold text-[#1F261E]">
+                      Belum dicek &gt; 7 hari
+                    </span>
+                  ) : (
+                    <span>Cek rutin: {days === 0 ? 'hari ini' : `${days} hari lalu`}</span>
+                  )}
+                  <span className="text-neutral-300">|</span>
+                  <span>{blockNotesCount} Catatan</span>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Laporan Sekitar Pill */}
+      <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-4 py-3">
+        <span className="text-xs font-semibold text-neutral-700">Laporan PVMBG</span>
+        <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
+          {magmaLoading ? 'Memuat...' : `${reports.length} Kejadian`}
+        </span>
+      </div>
+
+      {/* Kontak Setempat (Kartu Kebun) */}
+      <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold text-[#1F261E] sm:text-sm">Kontak Setempat</h3>
+          <button
+            type="button"
+            onClick={onOpenCard}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#263024] hover:bg-[#F3F5F1]"
+          >
+            <Edit3 className="h-3 w-3" />
+            Edit
+          </button>
+        </div>
+
+        <dl className="mt-2.5 space-y-1.5 text-xs">
+          <div className="flex justify-between gap-2">
+            <dt className="shrink-0 text-neutral-500">BPBD</dt>
+            <dd className="text-right font-semibold text-[#1F261E]">
+              {farmCard.bpbd_contact || '-'}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="shrink-0 text-neutral-500">PPL</dt>
+            <dd className="text-right font-semibold text-[#1F261E]">
+              {farmCard.ppl_contact || '-'}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="shrink-0 text-neutral-500">Titik Kumpul</dt>
+            <dd className="text-right font-semibold text-[#1F261E]">
+              {farmCard.assembly_point || '-'}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="mt-3 border-t border-[#ECEEE9] pt-2 text-[11px] text-neutral-400">
+          Diisi oleh pengelola setempat
+        </p>
+      </div>
+    </div>
   );
 }

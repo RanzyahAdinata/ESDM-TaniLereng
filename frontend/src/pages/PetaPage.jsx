@@ -1,14 +1,35 @@
 import { useEffect, useState } from 'react';
-import { SlidersHorizontal, Plus, Trash2, MapPin, Undo2, ArrowRightLeft } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  SlidersHorizontal,
+  Plus,
+  Trash2,
+  MapPin,
+  Undo2,
+  ArrowRightLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Maximize2,
+  Minimize2,
+  Mountain,
+  RefreshCw,
+} from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
 import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
+import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { estimatePolygonAreaHa } from '../services/localStore.js';
 
-const LAND_TYPES = ['Terasering', 'Kebun Sayur', 'Palawija', 'Perkebunan', 'Lahan Campuran'];
+const LAND_TYPES = [
+  'Terasering Sayur',
+  'Terasering Kentang',
+  'Kebun Hortikultura',
+  'Palawija Lereng',
+  'Perkebunan Lereng',
+];
 
 export default function PetaPage() {
   const {
@@ -25,11 +46,13 @@ export default function PetaPage() {
   } = useWorkspace();
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
 
   const [editingId, setEditingId] = useState(selectedBlock?.id || null);
   const [name, setName] = useState(selectedBlock?.name || '');
   const [ownerName, setOwnerName] = useState(selectedBlock?.owner_name || '');
-  const [landType, setLandType] = useState(selectedBlock?.land_type || 'Terasering');
+  const [landType, setLandType] = useState(selectedBlock?.land_type || 'Terasering Sayur');
   const [drawingMode, setDrawingMode] = useState(false);
   const [draftPolygon, setDraftPolygon] = useState(selectedBlock?.polygon || []);
   const [savedNotice, setSavedNotice] = useState('');
@@ -39,16 +62,16 @@ export default function PetaPage() {
     setEditingId(selectedBlock.id);
     setName(selectedBlock.name);
     setOwnerName(selectedBlock.owner_name || '');
-    setLandType(selectedBlock.land_type || 'Terasering');
+    setLandType(selectedBlock.land_type || 'Terasering Sayur');
     setDraftPolygon(selectedBlock.polygon || []);
     setDrawingMode(false);
   }, [selectedBlock?.id]);
 
   function startNewBlock() {
     setEditingId(null);
-    setName(`Blok ${String.fromCharCode(65 + blocks.length)} (Area Baru)`);
+    setName(`Blok ${String.fromCharCode(65 + blocks.length)} — Lahan Baru`);
     setOwnerName('');
-    setLandType('Terasering');
+    setLandType('Terasering Sayur');
     setDraftPolygon([]);
     setDrawingMode(true);
   }
@@ -66,7 +89,7 @@ export default function PetaPage() {
       setEditingId(selectedBlock.id);
       setName(selectedBlock.name);
       setOwnerName(selectedBlock.owner_name || '');
-      setLandType(selectedBlock.land_type || 'Terasering');
+      setLandType(selectedBlock.land_type || 'Terasering Sayur');
       setDraftPolygon(selectedBlock.polygon || []);
     }
     setDrawingMode(false);
@@ -77,8 +100,8 @@ export default function PetaPage() {
     if (!name.trim()) return;
 
     const pts = draftPolygon.length > 0 ? draftPolygon : selectedBlock?.polygon || [];
-    let lat = selectedBlock?.lat ?? -7.1765;
-    let lng = selectedBlock?.lng ?? 107.5812;
+    let lat = selectedBlock?.lat ?? -7.1852;
+    let lng = selectedBlock?.lng ?? 107.5745;
 
     if (pts.length > 0) {
       lat = Number((pts.reduce((s, p) => s + p[0], 0) / pts.length).toFixed(5));
@@ -108,212 +131,246 @@ export default function PetaPage() {
       ? estimatePolygonAreaHa(draftPolygon)
       : selectedBlock?.area_ha || 1.4;
 
+  const activeZoneLabel = extractZoneLabel(selectedZone);
+  const anyPanelOpen = sidebarOpen || geoWidgetOpen;
+
+  function handleToggleFocus() {
+    if (anyPanelOpen) {
+      setSidebarOpen(false);
+      setGeoWidgetOpen(false);
+    } else {
+      setSidebarOpen(true);
+      setGeoWidgetOpen(true);
+    }
+  }
+
+  const sidebarBody = (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-[#1F261E]">Area Lahan Kebun</h2>
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={startNewBlock}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3.5 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Tambah Blok
+        </motion.button>
+      </div>
+
+      {/* Quick Pindah Wilayah Bar */}
+      <button
+        type="button"
+        onClick={() => setLocationModalOpen(true)}
+        className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-[#D9DDD7] bg-[#F8F9F7] px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFEFE9]"
+      >
+        <div className="min-w-0">
+          <span className="block text-[11px] font-medium text-neutral-500">
+            Pindah Wilayah (cth: Lembang → Wonosobo)
+          </span>
+          <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-[#1F261E]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
+            {farmCard.district_name}, {farmCard.city_name}
+          </span>
+        </div>
+        <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#263024]" />
+      </button>
+
+      {/* Pengaturan Area Form */}
+      <form
+        onSubmit={handleSaveArea}
+        className="space-y-3 rounded-2xl border border-[#E5E7E3] bg-white p-4"
+      >
+        <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>Pengaturan Area</span>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">
+            Nama Blok / Area
+          </label>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="cth: Blok A — Kebun Sayur"
+            className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">
+            Pemilik / Penanggung Jawab
+          </label>
+          <input
+            type="text"
+            value={ownerName}
+            onChange={(e) => setOwnerName(e.target.value)}
+            placeholder="cth: Pak Budi"
+            className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">Jenis Lahan</label>
+          <select
+            value={landType}
+            onChange={(e) => setLandType(e.target.value)}
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+          >
+            {LAND_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setDrawingMode((prev) => !prev)}
+            className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
+              drawingMode
+                ? 'bg-[#F3DF7C] text-[#1F261E]'
+                : 'bg-[#263024] text-white hover:bg-[#1B231A]'
+            }`}
+          >
+            {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
+          </button>
+          {drawingMode && draftPolygon.length > 0 && (
+            <button
+              type="button"
+              onClick={handleUndoPoint}
+              title="Hapus titik terakhir"
+              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 px-3 text-neutral-700 hover:bg-neutral-100"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <p className="text-xs text-neutral-500">
+          Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
+          {farmCard.district_name || 'Kecamatan'}
+        </p>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="cursor-pointer rounded-xl border border-neutral-300 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+          >
+            Batalkan
+          </button>
+          <button
+            type="submit"
+            className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
+          >
+            Simpan Area
+          </button>
+        </div>
+
+        {savedNotice && (
+          <p className="text-center text-xs font-semibold text-[#2E7D2B]">{savedNotice}</p>
+        )}
+      </form>
+
+      {/* Daftar Lahan / Blok */}
+      <div>
+        <h3 className="mb-2.5 text-sm font-bold text-[#1F261E]">
+          Daftar Lahan / Blok ({blocks.length})
+        </h3>
+        <div className="space-y-2">
+          {blocks.map((block) => {
+            const isSelected = block.id === selectedBlock?.id;
+            const zLabel = extractZoneLabel(zoneByBlock[block.id]);
+            return (
+              <motion.div
+                key={block.id}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.985 }}
+                onClick={() => setSelectedBlockId(block.id)}
+                className={`cursor-pointer rounded-2xl border p-3 transition-all ${
+                  isSelected
+                    ? 'border-[#1F261E] bg-white ring-1 ring-[#1F261E]'
+                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                      {block.name}
+                    </span>
+                    <span className="text-xs text-neutral-500">
+                      {block.land_type || 'Pertanian Lereng'}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {zLabel && (
+                      <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
+                        {zLabel}
+                      </span>
+                    )}
+                    {blocks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteBlock(block.id);
+                        }}
+                        title="Hapus blok"
+                        className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span>
+                    GPS: {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
+                  </span>
+                </p>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <AppShell fullBleed>
       <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)] lg:flex-row">
-        {/* Left Sidebar: Pengaturan Area + Daftar Lahan / Blok (matches TaniLereng — Peta Kebun.png) */}
-        <aside className="flex w-full flex-col justify-between border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:w-[330px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[350px]">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#1F261E]">Area Lahan Kebun</h2>
-              <button
-                type="button"
-                onClick={startNewBlock}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3.5 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Tambah Blok
-              </button>
-            </div>
-
-            {/* Quick Pindah Wilayah Bar (cth: Lembang -> Wonosobo) */}
-            <button
-              type="button"
-              onClick={() => setLocationModalOpen(true)}
-              className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-[#D9DDD7] bg-[#F8F9F7] px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFEFE9]"
+        {/* Desktop Animated Foldable Left Sidebar */}
+        <AnimatePresence initial={false}>
+          {sidebarOpen && (
+            <motion.aside
+              key="peta-sidebar"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 348, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden shrink-0 overflow-hidden border-r border-[#E5E7E3] bg-white lg:flex lg:flex-col"
             >
-              <div className="min-w-0">
-                <span className="block text-[11px] font-medium text-neutral-500">
-                  Pindah Lokasi Wilayah (cth: Lembang → Wonosobo)
-                </span>
-                <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-[#1F261E]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
-                  {farmCard.district_name}, {farmCard.city_name}
-                </span>
+              <div className="flex h-full w-[348px] flex-col justify-between overflow-y-auto p-5">
+                {sidebarBody}
+                <p className="mt-5 text-[11px] leading-relaxed text-neutral-400">
+                  MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
+                </p>
               </div>
-              <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#263024]" />
-            </button>
+            </motion.aside>
+          )}
+        </AnimatePresence>
 
-            {/* Pengaturan Area Card */}
-            <form
-              onSubmit={handleSaveArea}
-              className="space-y-3 rounded-2xl border border-[#E5E7E3] bg-white p-4"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>Pengaturan Area</span>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-neutral-600">
-                  Nama Blok / Area
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="cth: Blok A (Lereng Barat)"
-                  className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs text-[#1F261E] focus:border-[#263024] focus:outline-none sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-neutral-600">
-                  Pemilik / Penanggung Jawab
-                </label>
-                <input
-                  type="text"
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  placeholder="cth: Pak Budi"
-                  className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs text-[#1F261E] focus:border-[#263024] focus:outline-none sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-neutral-600">
-                  Jenis Lahan
-                </label>
-                <select
-                  value={landType}
-                  onChange={(e) => setLandType(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-[#1F261E] focus:border-[#263024] focus:outline-none sm:text-sm"
-                >
-                  {LAND_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDrawingMode((prev) => !prev)}
-                  className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
-                    drawingMode
-                      ? 'bg-[#F3DF7C] text-[#1F261E]'
-                      : 'bg-[#263024] text-white hover:bg-[#1B231A]'
-                  }`}
-                >
-                  {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
-                </button>
-                {drawingMode && draftPolygon.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleUndoPoint}
-                    title="Hapus titik terakhir"
-                    className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 px-3 text-neutral-700 hover:bg-neutral-100"
-                  >
-                    <Undo2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              <p className="text-[11px] text-neutral-500">
-                Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
-                {farmCard.district_name || 'Kecamatan'}
-              </p>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="cursor-pointer rounded-xl border border-neutral-300 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-                >
-                  Batalkan
-                </button>
-                <button
-                  type="submit"
-                  className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
-                >
-                  Simpan Area
-                </button>
-              </div>
-
-              {savedNotice && (
-                <p className="text-center text-[11px] font-semibold text-[#2E7D2B]">{savedNotice}</p>
-              )}
-            </form>
-
-            {/* Daftar Lahan / Blok */}
-            <div>
-              <h3 className="mb-2.5 text-xs font-bold text-[#1F261E] sm:text-sm">
-                Daftar Lahan / Blok ({blocks.length})
-              </h3>
-              <div className="space-y-2">
-                {blocks.map((block) => {
-                  const isSelected = block.id === selectedBlock?.id;
-                  const zLabel = extractZoneLabel(zoneByBlock[block.id]);
-                  return (
-                    <div
-                      key={block.id}
-                      onClick={() => setSelectedBlockId(block.id)}
-                      className={`cursor-pointer rounded-2xl border p-3 transition-all ${
-                        isSelected
-                          ? 'border-[#1F261E] bg-white ring-1 ring-[#1F261E]'
-                          : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
-                            {block.name}
-                          </span>
-                          <span className="text-[11px] text-neutral-500">
-                            {block.land_type || 'Pertanian Lereng'}
-                          </span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {zLabel && (
-                            <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
-                              {zLabel}
-                            </span>
-                          )}
-                          {blocks.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteBlock(block.id);
-                              }}
-                              title="Hapus blok"
-                              className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span>
-                          GPS: {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
-                        </span>
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-5 hidden text-[11px] leading-relaxed text-neutral-400 lg:block">
-            MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
-          </p>
-        </aside>
+        {/* Mobile/Tablet Sidebar */}
+        <div className="border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
 
         {/* Right Full Map */}
         <section className="relative flex-1 bg-[#E7ECE5]">
@@ -328,13 +385,85 @@ export default function PetaPage() {
               controlsPositionClass="right-4 bottom-4"
             />
 
-            {/* Floating Top-Right MAGMA Status Cards */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[310px] lg:block">
-              <MagmaStatusCards
-                zoneEntry={selectedZone}
-                block={selectedBlock}
-                onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
-              />
+            {/* Floating Top-Left Panel & Focus Map Controls (Desktop) */}
+            <div className="pointer-events-auto absolute top-4 left-4 z-20 hidden items-center gap-2 lg:flex">
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E7E3] bg-white/95 px-3.5 py-2 text-xs font-bold text-[#1F261E] shadow-md backdrop-blur-md transition-colors hover:bg-[#F3F5F1]"
+              >
+                {sidebarOpen ? (
+                  <>
+                    <PanelLeftClose className="h-4 w-4 text-[#263024]" />
+                    <span>Tutup Panel</span>
+                  </>
+                ) : (
+                  <>
+                    <PanelLeftOpen className="h-4 w-4 text-[#263024]" />
+                    <span>Atur Area ({blocks.length})</span>
+                  </>
+                )}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={handleToggleFocus}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/92 px-3.5 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-md transition-colors hover:bg-[#1B231A]"
+              >
+                {anyPanelOpen ? (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Fokus Peta</span>
+                  </>
+                ) : (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Tampilkan Widget</span>
+                  </>
+                )}
+              </motion.button>
+            </div>
+
+            {/* Floating Top-Right Foldable Info Geologis Card */}
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[320px] lg:block">
+              <CollapsibleWidget
+                icon={Mountain}
+                title="Info Geologis"
+                badge={
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      activeZoneLabel
+                        ? 'bg-[#F3DF7C] text-[#1F261E]'
+                        : 'bg-[#ECEEE9] text-neutral-600'
+                    }`}
+                  >
+                    {activeZoneLabel || 'Di Luar Peta'}
+                  </span>
+                }
+                isOpen={geoWidgetOpen}
+                onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+                headerRight={
+                  <button
+                    type="button"
+                    onClick={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                    title="Perbarui data resmi MAGMA"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                }
+              >
+                <MagmaStatusCards
+                  embedded
+                  zoneEntry={selectedZone}
+                  block={selectedBlock}
+                  onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                />
+              </CollapsibleWidget>
             </div>
           </div>
         </section>
