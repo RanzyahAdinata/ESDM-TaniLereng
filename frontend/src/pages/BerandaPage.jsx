@@ -36,6 +36,17 @@ function daysSince(isoDate) {
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+function stripHtml(input) {
+  if (!input) return '';
+  return String(input)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export default function BerandaPage() {
   const navigate = useNavigate();
   const {
@@ -316,12 +327,14 @@ export default function BerandaPage() {
                             {rep.title || rep.judul || rep.location || 'Laporan Gerakan Tanah PVMBG'}
                           </p>
                           <p className="truncate text-[11px] text-neutral-500">
-                            {rep.district || rep.kecamatan || rep.city || rep.kabupaten || 'PVMBG'}
+                            {[rep.kecamatan, rep.kabupaten_kota, rep.provinsi]
+                              .filter(Boolean)
+                              .join(', ') || 'PVMBG'}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-3">
                           <span className="text-[11px] text-neutral-400">
-                            {rep.date || rep.tanggal || rep.created_at?.slice(0, 10) || ''}
+                            {(rep.local_datetime || rep.date || rep.tanggal || '').slice(0, 10)}
                           </span>
                           <button
                             type="button"
@@ -575,9 +588,13 @@ export default function BerandaPage() {
                     Memuat detail lengkap dari MAGMA Indonesia...
                   </p>
                 )}
-                {activeReport.description || activeReport.deskripsi || activeReport.summary ? (
+                {activeReport.laporan?.deskripsi || activeReport.deskripsi || activeReport.description ? (
                   <p className="whitespace-pre-line">
-                    {activeReport.description || activeReport.deskripsi || activeReport.summary}
+                    {stripHtml(
+                      activeReport.laporan?.deskripsi ||
+                        activeReport.deskripsi ||
+                        activeReport.description
+                    )}
                   </p>
                 ) : (
                   <p className="text-neutral-500">
@@ -585,11 +602,13 @@ export default function BerandaPage() {
                   </p>
                 )}
 
-                {activeReport.recommendation || activeReport.rekomendasi ? (
+                {activeReport.rekomendasi || activeReport.recommendation ? (
                   <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
                     <h4 className="font-bold text-[#1F261E]">Rekomendasi Resmi PVMBG</h4>
                     <p className="mt-1 whitespace-pre-line text-xs">
-                      {activeReport.recommendation || activeReport.rekomendasi}
+                      {Array.isArray(activeReport.rekomendasi)
+                        ? stripHtml(activeReport.rekomendasi.join('\n'))
+                        : stripHtml(activeReport.rekomendasi || activeReport.recommendation)}
                     </p>
                   </div>
                 ) : null}

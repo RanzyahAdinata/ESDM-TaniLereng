@@ -11,7 +11,7 @@ import { Clock, RefreshCw, AlertTriangle, Layers, ClipboardList } from 'lucide-r
 export function extractZoneLabel(zoneEntry) {
   const gm = zoneEntry?.ground_movement;
   if (!gm) return null;
-  const raw = gm.zona || gm.unsur || gm.keterangan || '';
+  const raw = gm.unsur || gm.zona || gm.keterangan || '';
   return String(raw).trim() || null;
 }
 

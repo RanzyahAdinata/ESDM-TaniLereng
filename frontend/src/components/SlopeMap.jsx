@@ -98,11 +98,13 @@ export default function SlopeMap({
     const now = new Date();
     const layerName =
       wmsMode === 'zkgt'
-        ? 'zkgt_indonesia'
-        : `prakiraan_${now.getFullYear()}_${now.getMonth() + 1}`;
+        ? 'pmbgi:zkgt_indonesia'
+        : `pmbgi:prakiraan_${now.getFullYear()}_${now.getMonth() + 1}`;
 
     const wms = L.tileLayer.wms(`${API_BASE_URL}/wms`, {
       layers: layerName,
+      version: '1.1.1',
+      tiled: true,
       format: 'image/png',
       transparent: true,
       opacity: 0.58,

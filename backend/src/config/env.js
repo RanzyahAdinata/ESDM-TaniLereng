@@ -15,7 +15,7 @@ export const env = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
 
   // MAGMA Indonesia API (PVMBG) — SERVER-SIDE ONLY
-  magmaApiBaseUrl: process.env.MAGMA_API_BASE_URL || 'https://magma.esdm.go.id/api',
+  magmaApiBaseUrl: process.env.MAGMA_API_BASE_URL || 'https://vsi.esdm.go.id/data/api',
   magmaAppId: process.env.MAGMA_APP_ID || '',
   magmaSecretKey: process.env.MAGMA_SECRET_KEY || '',
   magmaBearerToken: process.env.MAGMA_BEARER_TOKEN || '',

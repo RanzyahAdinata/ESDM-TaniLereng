@@ -255,10 +255,10 @@ router.get('/laporan', async (req, res, next) => {
     }
     params.set('page', String(page));
 
-    const hasFilter = provinceId || cityId || search || page > 1;
+    const hasFilter = provinceId || cityId || search;
     const endpoint = hasFilter
       ? `/v2/ground-movement/filter?${params.toString()}`
-      : '/v2/ground-movement/latest';
+      : `/v2/ground-movement?page=${page}`;
 
     const result = await fetchMagmaEndpoint(endpoint, {
       requiresAuth: true,
@@ -308,6 +308,7 @@ const ALLOWED_WMS_PARAMS = [
   'styles',
   'format',
   'transparent',
+  'tiled',
   'width',
   'height',
   'srs',
@@ -347,11 +348,18 @@ router.get('/wms', async (req, res, next) => {
     }
 
     const upstreamParams = new URLSearchParams();
-    upstreamParams.set('workspace', 'pmbgi');
     for (const key of ALLOWED_WMS_PARAMS) {
       if (queryLower[key] !== undefined) {
-        upstreamParams.set(key, queryLower[key]);
+        if ((key === 'layers' || key === 'layer') && !queryLower[key].includes(':')) {
+          upstreamParams.set(key, `pmbgi:${queryLower[key]}`);
+        } else {
+          upstreamParams.set(key, queryLower[key]);
+        }
       }
+    }
+    if (wmsRequest === 'GetMap') {
+      upstreamParams.set('version', '1.1.1');
+      upstreamParams.set('tiled', 'true');
     }
 
     const upstreamUrl = `${MAGMA_API_BASE}/public/geohazard/map-layer/wms?${upstreamParams.toString()}`;

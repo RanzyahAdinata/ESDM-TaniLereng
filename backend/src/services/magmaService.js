@@ -15,8 +15,8 @@ import { cacheService } from './cacheService.js';
  * 4. Official status/zone/report data is returned verbatim — NEVER altered or scored.
  */
 
-export const MAGMA_ORIGIN = 'https://magma.esdm.go.id';
-export const MAGMA_API_BASE = `${MAGMA_ORIGIN}/api`;
+export const MAGMA_ORIGIN = 'https://vsi.esdm.go.id';
+export const MAGMA_API_BASE = env.magmaApiBaseUrl.replace(/\/$/, '');
 
 export const MAGMA_ATTRIBUTION = {
   sumber: 'MAGMA Indonesia, PVMBG',
@@ -114,16 +114,16 @@ export async function getMagmaToken({ forceRefresh = false } = {}) {
 
   lastLoginAttemptAt = now;
 
-  const response = await fetch(`${MAGMA_API_BASE}/login/stakeholder`, {
+  const loginParams = new URLSearchParams({
+    app_id: env.magmaAppId,
+    secret_key: env.magmaSecretKey,
+  });
+
+  const response = await fetch(`${MAGMA_API_BASE}/login/stakeholder?${loginParams.toString()}`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify({
-      app_id: env.magmaAppId,
-      secret_key: env.magmaSecretKey,
-    }),
   });
 
   if (!response.ok) {
