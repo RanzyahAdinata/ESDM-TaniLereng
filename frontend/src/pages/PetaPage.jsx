@@ -583,7 +583,7 @@ export default function PetaPage() {
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
-                sidebarOpen ? 'lg:left-[364px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
               }`}
             />
 
@@ -599,12 +599,12 @@ export default function PetaPage() {
                   <motion.aside
                     key="peta-sidebar"
                     initial={{ width: 0, opacity: 0 }}
-                    animate={{ width: 348, opacity: 1 }}
+                    animate={{ width: 340, opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                     className="pointer-events-auto relative flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#D8DFD4] bg-white/95 shadow-[12px_16px_36px_-10px_rgba(24,33,23,0.18)] backdrop-blur-xl"
                   >
-                    <div className="sidebar-scroll flex h-full w-[348px] flex-col justify-between overflow-y-auto px-5 pt-5 pb-11">
+                    <div className="sidebar-scroll flex h-full w-[340px] flex-col justify-between overflow-y-auto px-5 pt-5 pb-11">
                       {sidebarBody}
                       <div className="mt-5 border-t border-[#ECEEE9] pt-3 text-[11px] leading-snug text-neutral-400">
                         <span className="font-medium text-neutral-500">MAGMA Indonesia, PVMBG</span>
@@ -641,8 +641,8 @@ export default function PetaPage() {
             {/* Unified Floating Top Map Bar: Focus + Polished Landmark Search + Inline Drawing Toolbar (Zero Overlap) */}
             <div
               className={`pointer-events-none absolute top-4 left-3 right-3 z-[430] flex flex-wrap items-center gap-2 transition-[left,right] duration-300 ${
-                sidebarOpen ? 'lg:left-[364px]' : 'lg:left-4'
-              } ${geoWidgetOpen ? 'lg:right-[344px]' : 'lg:right-4'}`}
+                sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
+              } ${geoWidgetOpen ? 'lg:right-[372px] xl:right-[384px]' : 'lg:right-4'}`}
             >
               <motion.button
                 type="button"
@@ -783,8 +783,8 @@ export default function PetaPage() {
               )}
             </div>
 
-            {/* Floating Top-Right Foldable Info Geologis Card (internally scrollable, never clips) */}
-            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[328px] flex-col lg:flex">
+            {/* Floating Top-Right Foldable Info Geologis Card (matched width to Beranda, internally scrollable) */}
+            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[344px] flex-col lg:flex xl:w-[356px]">
               <CollapsibleWidget
                 icon={Mountain}
                 title="Info Geologis"

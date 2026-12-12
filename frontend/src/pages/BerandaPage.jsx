@@ -220,13 +220,15 @@ export default function BerandaPage() {
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
-                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
               } ${
                 reportsWidgetOpen
-                  ? displayedReports.length > 0
-                    ? 'lg:bottom-[13.5rem]'
-                    : 'lg:bottom-[8.6rem]'
-                  : 'lg:bottom-[4.85rem]'
+                  ? displayedReports.length >= 2
+                    ? 'lg:bottom-[12.25rem]'
+                    : displayedReports.length === 1
+                      ? 'lg:bottom-[9.25rem]'
+                      : 'lg:bottom-[7.75rem]'
+                  : 'lg:bottom-[4.75rem]'
               }`}
             />
 
@@ -298,7 +300,7 @@ export default function BerandaPage() {
             {/* Floating Top-Left: 1-Click Map Focus Button (Desktop) */}
             <div
               className={`pointer-events-auto absolute top-4 z-20 hidden items-center gap-2 transition-[left] duration-300 lg:flex ${
-                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
               }`}
             >
               <motion.button
@@ -456,10 +458,14 @@ export default function BerandaPage() {
               </div>
             </div>
 
-            {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
+            {/* Floating Bottom-Center: Foldable Laporan PVMBG Terbaru (symmetrical in center corridor) */}
             <div
-              className={`pointer-events-auto absolute right-[372px] bottom-4 z-20 hidden max-w-xl transition-[left] duration-300 lg:block xl:right-[384px] ${
-                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
+              className={`pointer-events-auto absolute bottom-4 z-20 hidden max-w-2xl transition-[left,right] duration-300 lg:block ${
+                sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
+              } ${
+                geoWidgetOpen || calendarWidgetOpen
+                  ? 'lg:right-[372px] xl:right-[384px]'
+                  : 'lg:right-4'
               }`}
             >
               <CollapsibleWidget
