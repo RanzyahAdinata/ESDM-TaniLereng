@@ -72,6 +72,14 @@ export default function BerandaPage() {
     return set;
   }, [selectedBlockChecks]);
 
+  const selectedFieldSummary = useMemo(() => {
+    const latestCheck = checks.find((c) => c.block_id === selectedBlock?.id);
+    const items = latestCheck?.items || [];
+    const checkedPoints = items.filter((i) => i.status !== 'belum_dicek').length;
+    const findingsCount = items.filter((i) => i.status === 'ada_temuan').length;
+    return { checkedPoints, findingsCount };
+  }, [checks, selectedBlock?.id]);
+
   async function handleOpenReportDetail(report) {
     setActiveReport(report);
     const id = report?.id || report?.crs_id || report?.uuid;
@@ -154,12 +162,19 @@ export default function BerandaPage() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-bold text-[#1F261E] sm:text-sm">
-                          {block.name}
-                        </span>
-                        <span className="shrink-0 rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
-                          {zLabel || 'Zona MAGMA'}
-                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                            {block.name}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-neutral-500">
+                            {block.land_type || 'Pertanian Lereng'}
+                          </span>
+                        </div>
+                        {zLabel && (
+                          <span className="shrink-0 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E] uppercase">
+                            {zLabel}
+                          </span>
+                        )}
                       </div>
 
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
@@ -241,10 +256,12 @@ export default function BerandaPage() {
               controlsPositionClass="right-4 bottom-4 lg:bottom-[238px]"
             />
 
-            {/* Floating Top-Right: Status Resmi MAGMA + Tingkat Kerentanan PVMBG (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[290px] lg:block">
+            {/* Floating Top-Right: Info Geologis Resmi + Fakta Blok (Desktop) */}
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[310px] lg:block">
               <MagmaStatusCards
                 zoneEntry={selectedZone}
+                block={selectedBlock}
+                fieldSummary={selectedFieldSummary}
                 onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
               />
             </div>
@@ -374,6 +391,8 @@ export default function BerandaPage() {
           <div className="space-y-4 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
             <MagmaStatusCards
               zoneEntry={selectedZone}
+              block={selectedBlock}
+              fieldSummary={selectedFieldSummary}
               onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
             />
 

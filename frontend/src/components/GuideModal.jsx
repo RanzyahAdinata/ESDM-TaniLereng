@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -7,6 +8,7 @@ import {
   BookOpen,
   Info,
   ShieldAlert,
+  ArrowRight,
 } from 'lucide-react';
 
 /**
@@ -16,10 +18,12 @@ import {
 const VISUAL_SLIDES = [
   {
     step: 1,
-    badge: 'Langkah 1 dari 4',
-    title: 'Lihat Info Resmi Lereng',
-    shortDesc: 'Pilih blok kebun Anda di Beranda untuk melihat zona gerakan tanah resmi dari PVMBG.',
-    actionHint: 'Ketuk nama blok di sisi kiri → Status resmi langsung muncul.',
+    badge: 'Langkah 1 • Menu Beranda',
+    route: '/beranda',
+    routeLabel: 'Buka Beranda',
+    title: 'Lihat Info Geologis & Kontak Desa',
+    shortDesc: 'Ketuk blok kebun Anda di sisi kiri untuk melihat zona kerentanan resmi PVMBG dan kontak darurat setempat.',
+    actionHint: 'Ingin pindah ke Wonosobo atau Lembang? Ketuk tombol "Pindah" di kiri atas.',
     illustration: (
       <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
         <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
@@ -40,10 +44,12 @@ const VISUAL_SLIDES = [
   },
   {
     step: 2,
-    badge: 'Langkah 2 dari 4',
+    badge: 'Langkah 2 • Menu Peta',
+    route: '/peta',
+    routeLabel: 'Buka Peta Kebun',
     title: 'Pindah Wilayah & Tandai Lahan',
-    shortDesc: 'Kebun pindah dari Lembang ke Wonosobo? Cari nama wilayahnya di tombol "Pindah Wilayah", lalu tandai petak di Peta.',
-    actionHint: 'Bisa pindah lokasi kapan saja atau tambah blok di daerah baru.',
+    shortDesc: 'Cari nama wilayah pertanian Anda (misal Wonosobo atau Lembang), lalu ketuk peta untuk menandai batas blok kebun.',
+    actionHint: 'Semua daftar blok dan kontak BPBD/PPL otomatis ikut berpindah ke wilayah baru.',
     illustration: (
       <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
         <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
@@ -64,10 +70,12 @@ const VISUAL_SLIDES = [
   },
   {
     step: 3,
-    badge: 'Langkah 3 dari 4',
+    badge: 'Langkah 3 • Menu Cek Lahan',
+    route: '/cek-lahan',
+    routeLabel: 'Buka Cek Lahan',
     title: 'Periksa 5 Tanda di Lahan',
-    shortDesc: 'Seminggu sekali (atau habis hujan lebat), buka menu Cek Lahan dan pilih kondisi tiap poin: parit, retakan, rembesan, pohon miring, lereng atas.',
-    actionHint: 'Cukup 5 menit per blok. Bila ada tanda, tekan "+ Catat Temuan".',
+    shortDesc: 'Seminggu sekali atau habis hujan lebat, periksa 5 tanda: parit, retakan, rembesan air, pohon miring, dan lereng atas.',
+    actionHint: 'Cukup ketuk "Tidak ditemukan" atau "Ada temuan" — selesai dalam 5 menit.',
     illustration: (
       <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
         <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
@@ -89,10 +97,12 @@ const VISUAL_SLIDES = [
   },
   {
     step: 4,
-    badge: 'Langkah 4 dari 4',
+    badge: 'Langkah 4 • Catatan & Ringkasan',
+    route: '/catatan',
+    routeLabel: 'Buka Catatan',
     title: 'Foto Temuan & Kirim ke WhatsApp',
     shortDesc: 'Foto retakan atau parit tersumbat (tetap bisa tanpa sinyal), lalu buka Ringkasan untuk langsung kirim ke WhatsApp penyuluh atau desa.',
-    actionHint: 'Bisa dari kamera HP atau foto kiriman galeri WhatsApp.',
+    actionHint: 'Bisa ambil foto kamera langsung atau pilih foto kiriman WhatsApp dari galeri.',
     illustration: (
       <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
         <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
@@ -115,12 +125,18 @@ const VISUAL_SLIDES = [
 ];
 
 export default function GuideModal({ open, onClose }) {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('panduan');
   const [slideIdx, setSlideIdx] = useState(0);
 
   const slide = VISUAL_SLIDES[slideIdx];
   const isFirst = slideIdx === 0;
   const isLast = slideIdx === VISUAL_SLIDES.length - 1;
+
+  function handleJumpToFeature() {
+    onClose();
+    if (slide.route) navigate(slide.route);
+  }
 
   return (
     <AnimatePresence>
@@ -222,6 +238,18 @@ export default function GuideModal({ open, onClose }) {
                         <p className="mt-3 inline-block rounded-xl bg-[#F3F5F1] px-4 py-2 text-xs font-semibold text-[#263024]">
                           Tip: {slide.actionHint}
                         </p>
+                        {slide.route && (
+                          <div className="mt-3">
+                            <button
+                              type="button"
+                              onClick={handleJumpToFeature}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#263024]/25 bg-white px-4 py-1.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#F3F5F1]"
+                            >
+                              <span>{slide.routeLabel}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </motion.div>
                   </AnimatePresence>

@@ -268,11 +268,20 @@ export default function PetaPage() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-bold text-[#1F261E]">{block.name}</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
-                            {zLabel || 'Zona MAGMA'}
+                        <div className="min-w-0">
+                          <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                            {block.name}
                           </span>
+                          <span className="text-[11px] text-neutral-500">
+                            {block.land_type || 'Pertanian Lereng'}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {zLabel && (
+                            <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
+                              {zLabel}
+                            </span>
+                          )}
                           {blocks.length > 1 && (
                             <button
                               type="button"
@@ -320,9 +329,10 @@ export default function PetaPage() {
             />
 
             {/* Floating Top-Right MAGMA Status Cards */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[290px] lg:block">
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[310px] lg:block">
               <MagmaStatusCards
                 zoneEntry={selectedZone}
+                block={selectedBlock}
                 onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
               />
             </div>

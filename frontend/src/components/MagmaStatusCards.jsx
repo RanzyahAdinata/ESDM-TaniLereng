@@ -1,9 +1,12 @@
-import { Clock, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Clock, RefreshCw, AlertTriangle, Layers, ClipboardList } from 'lucide-react';
 
 /**
- * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) status card.
- * Combines official zone badge, timestamp, verbatim description, and 3-level PVMBG
- * susceptibility bar into ONE clean card so the map stays uncluttered.
+ * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) geological
+ * information + block field-fact summary card.
+ *
+ * Strictly complies with MAGMA API Hackathon 2026 Section 8:
+ * - Shows official PVMBG zone verbatim without reinterpreting as "aman/bahaya".
+ * - Clearly separates official PVMBG data from unverified user field facts.
  */
 export function extractZoneLabel(zoneEntry) {
   const gm = zoneEntry?.ground_movement;
@@ -21,7 +24,13 @@ export function getZoneSegment(label) {
   return null;
 }
 
-export default function MagmaStatusCards({ zoneEntry, loading = false, onRefresh }) {
+export default function MagmaStatusCards({
+  zoneEntry,
+  block = null,
+  fieldSummary = null,
+  loading = false,
+  onRefresh,
+}) {
   const gm = zoneEntry?.ground_movement || null;
   const meta = zoneEntry?.meta || null;
   const zoneLabel = extractZoneLabel(zoneEntry);
@@ -40,15 +49,21 @@ export default function MagmaStatusCards({ zoneEntry, loading = false, onRefresh
 
   return (
     <div className="rounded-2xl border border-[#E5E7E3] bg-white/96 p-4 shadow-md backdrop-blur-sm">
-      {/* Header Row */}
+      {/* Section A: Official Geological Info (MAGMA Indonesia, PVMBG) */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#1F261E]">Status Resmi MAGMA</h3>
+          <h3 className="text-sm font-bold text-[#1F261E]">Info Geologis Resmi</h3>
           <p className="text-xs font-medium text-neutral-600">MAGMA Indonesia, PVMBG</p>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-[#F3DF7C] px-2.5 py-1 text-xs font-bold tracking-wide text-[#1F261E] uppercase">
-            {loading ? 'Memuat...' : zoneLabel || 'Di Luar Zona'}
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide uppercase ${
+              zoneLabel
+                ? 'bg-[#F3DF7C] text-[#1F261E]'
+                : 'bg-[#ECEEE9] text-neutral-600'
+            }`}
+          >
+            {loading ? 'Memuat...' : zoneLabel || 'Di Luar Peta Zona'}
           </span>
           {onRefresh && (
             <button
@@ -64,8 +79,8 @@ export default function MagmaStatusCards({ zoneEntry, loading = false, onRefresh
         </div>
       </div>
 
-      {/* 3-Segment PVMBG Susceptibility Indicator */}
-      <div className="mt-3.5">
+      {/* 3-Segment Official PVMBG Susceptibility Indicator */}
+      <div className="mt-3">
         <div className="grid grid-cols-3 gap-1.5">
           <div
             className={`h-2 rounded-full transition-colors ${
@@ -104,22 +119,22 @@ export default function MagmaStatusCards({ zoneEntry, loading = false, onRefresh
         </div>
       </div>
 
-      {/* Stale Cache Banner if expired */}
       {isStale && (
-        <div className="mt-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+        <div className="mt-2.5 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
           <span>Data lama (memakai simpanan terakhir)</span>
         </div>
       )}
 
-      {/* Official Zone Info or Null Explanation */}
+      {/* Official Zone Description */}
       <div className="mt-3 border-t border-[#ECEEE9] pt-2.5 text-xs leading-relaxed text-neutral-600">
         {gm ? (
           <>
-            <p className="font-medium text-neutral-700">
-              Zona kerentanan (peta), bukan kondisi saat ini.
+            <p className="font-semibold text-neutral-800">
+              Zona Kerentanan Gerakan Tanah (Peta PVMBG)
             </p>
-            {gm.wilayah && <p className="mt-0.5">Wilayah: {gm.wilayah}</p>}
+            {gm.keterangan && <p className="mt-0.5">{gm.keterangan}</p>}
+            {gm.wilayah && <p className="mt-0.5 text-neutral-500">Wilayah: {gm.wilayah}</p>}
           </>
         ) : (
           <p>
@@ -128,13 +143,49 @@ export default function MagmaStatusCards({ zoneEntry, loading = false, onRefresh
               : 'Titik ini di luar zona yang terpetakan pada data MAGMA.'}
           </p>
         )}
-
-        <p className="mt-2 flex items-center gap-1 text-neutral-500">
-          <Clock className="h-3.5 w-3.5 shrink-0" />
-          <span>Diambil: {formattedTime}</span>
-        </p>
-        <p className="mt-1 text-[11px] text-neutral-400">Bukan kanal peringatan resmi PVMBG</p>
       </div>
+
+      {/* Section B: Block Agricultural Details & Factual Field Condition */}
+      {block && (
+        <div className="mt-3 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-3 text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-[#1F261E]">
+            <Layers className="h-3.5 w-3.5 text-[#263024]" />
+            <span className="truncate">{block.name}</span>
+          </div>
+          <p className="mt-1 text-neutral-600">
+            Lahan: <strong>{block.land_type || 'Pertanian Lereng'}</strong> &bull; &plusmn;{' '}
+            {block.area_ha || 1.0} Ha
+          </p>
+
+          {fieldSummary && (
+            <div className="mt-2 flex items-start gap-1.5 border-t border-[#E5E7E3] pt-2 text-neutral-700">
+              <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#263024]" />
+              <div>
+                <p>
+                  Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
+                  {fieldSummary.findingsCount > 0
+                    ? ` • ${fieldSummary.findingsCount} temuan tercatat`
+                    : ' • Belum ada temuan'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-neutral-400">
+                  Catatan pengguna, belum diverifikasi, bukan status resmi.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Timestamp & Mandatory Disclaimer */}
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-neutral-500">
+        <span className="flex items-center gap-1">
+          <Clock className="h-3 w-3 shrink-0" />
+          {formattedTime}
+        </span>
+      </div>
+      <p className="mt-1 text-[11px] text-neutral-400">
+        Bukan kanal peringatan resmi PVMBG
+      </p>
     </div>
   );
 }

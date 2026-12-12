@@ -6,6 +6,7 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
+import { buildRegionBundle } from '../data/regionPresets.js';
 import {
   fetchMagmaReports,
   fetchMagmaZone,
@@ -333,53 +334,45 @@ export function WorkspaceProvider({ children }) {
   }
 
   /**
-   * Relocate active farm area or create a new block in a different region
-   * (e.g. moving from Lembang to Wonosobo).
+   * Switch entire farm region (updates ALL blocks to verified agricultural slopes
+   * in that region + updates Kartu Kebun local contacts + refreshes MAGMA zones),
+   * OR add a single new block in that location.
    */
   async function relocateArea(location, mode = 'move') {
-    const lat = Number(location.lat);
-    const lng = Number(location.lng);
-    const d = 0.0022;
-    const defaultPolygon = [
-      [Number((lat + d).toFixed(5)), Number((lng - d).toFixed(5))],
-      [Number((lat + d).toFixed(5)), Number((lng + d).toFixed(5))],
-      [Number((lat - d).toFixed(5)), Number((lng + d).toFixed(5))],
-      [Number((lat - d).toFixed(5)), Number((lng - d).toFixed(5))],
-    ];
+    const bundle = buildRegionBundle(location);
 
-    const shortPlace = (location.district || location.city || location.name || 'Lokasi Baru')
-      .replace(/^Kec\.\s*/i, '')
-      .split(',')[0]
-      .trim();
+    if (mode === 'add_new') {
+      const firstBlock = bundle.blocks[0];
+      await saveBlock({
+        ...firstBlock,
+        name: `Blok ${String.fromCharCode(65 + blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || location.shortName || 'Lahan Baru'}`,
+      });
+      return;
+    }
 
-    // Update Kartu Kebun area metadata
+    // Mode 'move': switch entire region cleanly so all blocks & local contacts match!
     const updatedCard = {
       ...farmCard,
-      district_name: location.district || farmCard.district_name,
-      city_name: location.city || farmCard.city_name,
-      province_name: location.province || farmCard.province_name,
+      ...bundle.farmCardPatch,
     };
     await saveFarmCard(updatedCard);
 
-    if (mode === 'add_new') {
-      await saveBlock({
-        name: `Blok ${String.fromCharCode(65 + blocks.length)} (${shortPlace})`,
-        owner_name: '',
-        land_type: 'Terasering',
-        lat,
-        lng,
-        area_ha: 1.2,
-        polygon: defaultPolygon,
-      });
-    } else if (selectedBlock) {
-      const baseTitle = selectedBlock.name.split('(')[0].trim();
-      await saveBlock({
-        ...selectedBlock,
-        name: `${baseTitle} (${shortPlace})`,
-        lat,
-        lng,
-        polygon: defaultPolygon,
-      });
+    const newBlocks = bundle.blocks;
+    setBlocks(newBlocks);
+    setSelectedBlockId(newBlocks[0].id);
+    await localStore.set('blocks', newBlocks);
+
+    // Clear old zone cache for replaced blocks and fetch fresh MAGMA zones for all new blocks
+    setZoneByBlock({});
+    await localStore.set('zoneByBlock', {});
+
+    if (isOnline) {
+      newBlocks.forEach((b) => loadZoneForBlock(b));
+      loadMagmaReports();
+    }
+
+    if (isAuthenticated && token && isOnline) {
+      Promise.all(newBlocks.map((b) => syncBlock(token, b))).catch(() => {});
     }
   }
 

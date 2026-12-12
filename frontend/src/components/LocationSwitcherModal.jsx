@@ -2,57 +2,18 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, MapPin, Crosshair, Loader2, ArrowRightLeft, Plus } from 'lucide-react';
 import { searchIndonesiaLocations } from '../services/api.js';
+import { REGION_PRESETS } from '../data/regionPresets.js';
 
-const QUICK_AREAS = [
-  {
-    name: 'Lembang, Bandung Barat',
-    district: 'Kec. Lembang',
-    city: 'Kab. Bandung Barat',
-    province: 'Jawa Barat',
-    lat: -6.8115,
-    lng: 107.6175,
-  },
-  {
-    name: 'Wonosobo, Jawa Tengah',
-    district: 'Kec. Wonosobo',
-    city: 'Kab. Wonosobo',
-    province: 'Jawa Tengah',
-    lat: -7.3632,
-    lng: 109.9001,
-  },
-  {
-    name: 'Dieng, Wonosobo',
-    district: 'Kec. Kejajar (Dieng)',
-    city: 'Kab. Wonosobo',
-    province: 'Jawa Tengah',
-    lat: -7.2055,
-    lng: 109.9073,
-  },
-  {
-    name: 'Pangalengan, Bandung',
-    district: 'Kec. Pangalengan',
-    city: 'Kab. Bandung',
-    province: 'Jawa Barat',
-    lat: -7.1765,
-    lng: 107.5812,
-  },
-  {
-    name: 'Argosari, Lumajang',
-    district: 'Kec. Senduro (Argosari)',
-    city: 'Kab. Lumajang',
-    province: 'Jawa Timur',
-    lat: -8.0328,
-    lng: 112.9922,
-  },
-  {
-    name: 'Batu, Jawa Timur',
-    district: 'Kec. Bumiaji',
-    city: 'Kota Batu',
-    province: 'Jawa Timur',
-    lat: -7.8671,
-    lng: 112.5239,
-  },
-];
+const QUICK_AREAS = REGION_PRESETS.map((p) => ({
+  key: p.key,
+  shortName: p.shortName,
+  name: p.name,
+  district: p.district,
+  city: p.city,
+  province: p.province,
+  lat: p.lat,
+  lng: p.lng,
+}));
 
 export default function LocationSwitcherModal({ open, onClose, currentAreaLabel, onSelectLocation }) {
   const [query, setQuery] = useState('');
@@ -246,7 +207,8 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                     Lokasi dipilih: {picked.district || picked.city || picked.name}
                   </p>
                   <p className="mt-0.5 text-xs text-neutral-600">
-                    Pilih cara menerapkan lokasi baru ini:
+                    <strong>Pindah Wilayah</strong> akan memperbarui seluruh daftar blok pertanian
+                    dan kontak setempat (BPBD, PPL, desa) ke daerah baru.
                   </p>
                   <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <button
@@ -255,7 +217,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                       className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-3 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065] sm:text-sm"
                     >
                       <ArrowRightLeft className="h-4 w-4" />
-                      <span>Pindah Lahan ke Sini</span>
+                      <span>Pindah Wilayah ke Sini</span>
                     </button>
                     <button
                       type="button"
@@ -263,7 +225,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                       className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#1A2218] sm:text-sm"
                     >
                       <Plus className="h-4 w-4" />
-                      <span>Tambah Blok Baru</span>
+                      <span>Tambah 1 Blok Saja</span>
                     </button>
                   </div>
                 </div>
