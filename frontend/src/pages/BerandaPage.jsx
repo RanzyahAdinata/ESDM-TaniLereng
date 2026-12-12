@@ -782,40 +782,42 @@ function SidebarContent({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => setSelectedBlockId(block.id)}
-                className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border p-3.5 text-left transition-all ${
+                className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#263024] bg-[#FAFBF8] shadow-sm ring-1 ring-[#263024]/80'
+                    ? 'border-[#263024] bg-[#FAFBF8] shadow-xs ring-1 ring-[#263024]/70'
                     : 'border-[#E5E7E3] bg-white hover:border-neutral-400 hover:bg-[#FCFDFB]'
                 }`}
               >
                 {isSelected && (
-                  <span className="absolute top-3 bottom-3 left-0 w-1 rounded-r-full bg-[#6B855D]" />
+                  <span className="absolute top-2.5 bottom-2.5 left-0 w-1 rounded-r-full bg-[#6B855D]" />
                 )}
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold tracking-wide text-[#6B855D] uppercase">
-                    {codeTitle}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                    <span className="shrink-0 font-extrabold tracking-wide text-[#6B855D] uppercase">
+                      {codeTitle}
+                    </span>
+                    <span className="text-neutral-300">&bull;</span>
+                    <span className="truncate font-medium text-neutral-500">
+                      {block.land_type || 'Pertanian Lereng'}
+                    </span>
+                  </div>
                   {zLabel && (
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
                     >
                       {zLabel}
                     </span>
                   )}
                 </div>
 
-                <p className="mt-1 text-[15px] font-bold leading-snug text-[#1F261E]">
+                <p className="mt-1 text-sm font-bold leading-snug text-[#1F261E]">
                   {areaSubtitle || block.name}
                 </p>
 
-                <p className="mt-0.5 text-xs font-medium text-neutral-600">
-                  {block.land_type || 'Pertanian Lereng'}
-                </p>
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#ECEEE9] pt-2 text-xs text-neutral-600">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
                   {overdue ? (
-                    <span className="rounded-full bg-[#FAF2C3] px-2.5 py-0.5 font-semibold text-[#1F261E]">
+                    <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 text-[11px] font-semibold text-[#1F261E]">
                       Belum dicek &gt; 7 hari
                     </span>
                   ) : (
@@ -824,7 +826,7 @@ function SidebarContent({
                     </span>
                   )}
                   <span className="text-neutral-300">&bull;</span>
-                  <span className="font-medium">{blockNotesCount} Catatan</span>
+                  <span>{blockNotesCount} Catatan</span>
                 </div>
               </motion.button>
             );
