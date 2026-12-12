@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus, Crosshair, Layers, Pencil, ClipboardCheck } from 'lucide-react';
+import { Plus, Minus, Crosshair, Layers, Pencil, ClipboardCheck, Undo2, Trash2, Check } from 'lucide-react';
 import { extractZoneLabel, getZoneTheme } from './MagmaStatusCards.jsx';
 import SlopeTerrain3D from './SlopeTerrain3D.jsx';
 
@@ -18,6 +18,11 @@ export default function SlopeMap({
   drawingMode = false,
   draftPolygon = [],
   onMapClickAddPoint,
+  onMovePoint,
+  onRemovePoint,
+  onUndoPoint,
+  onClearPoints,
+  onFinishDrawing,
   className = 'h-full w-full',
   controlsPositionClass = 'left-4 bottom-4',
   popoverDirection = 'up',
@@ -235,7 +240,21 @@ export default function SlopeMap({
     }
   }, [selectedBlockId, selectedBlockObj?.lat, selectedBlockObj?.lng, fbLat, fbLng, drawingMode]);
 
-  // Render Draft Polygon Vertices during Edit/Draw Mode
+  // Disable doubleClickZoom while drawing so double-clicking a vertex deletes it cleanly without zooming
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (drawingMode) {
+      map.doubleClickZoom.disable();
+    } else {
+      map.doubleClickZoom.enable();
+    }
+    return () => {
+      map.doubleClickZoom.enable();
+    };
+  }, [drawingMode]);
+
+  // Render Interactive Draggable Draft Polygon Vertices during Edit/Draw Mode
   useEffect(() => {
     const group = draftLayerRef.current;
     if (!group) return;
@@ -243,26 +262,71 @@ export default function SlopeMap({
 
     if (!drawingMode || !Array.isArray(draftPolygon) || draftPolygon.length === 0) return;
 
-    if (draftPolygon.length >= 2) {
-      L.polygon(draftPolygon, {
+    const workingPts = draftPolygon.map((p) => [...p]);
+    let polyLayer = null;
+
+    if (workingPts.length >= 2) {
+      polyLayer = L.polygon(workingPts, {
         color: '#1F261E',
         weight: 2.2,
-        dashArray: draftPolygon.length < 3 ? '5,5' : undefined,
-        fillColor: '#FFFFFF',
-        fillOpacity: 0.45,
+        dashArray: workingPts.length < 3 ? '5,5' : undefined,
+        fillColor: '#F3DF7C',
+        fillOpacity: 0.28,
+        interactive: false,
       }).addTo(group);
     }
 
-    draftPolygon.forEach((pt) => {
+    workingPts.forEach((pt, idx) => {
       const vertexIcon = L.divIcon({
         className: 'vertex-handle',
-        html: `<div style="width:12px;height:12px;border-radius:3px;background:#F3DF7C;border:2px solid #1F261E;"></div>`,
-        iconSize: [12, 12],
-        iconAnchor: [6, 6],
+        html: `<div style="width:20px;height:20px;border-radius:6px;background:#F3DF7C;border:2px solid #1F261E;box-shadow:0 2px 6px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#1F261E;cursor:grab;">${idx + 1}</div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
       });
-      L.marker(pt, { icon: vertexIcon, interactive: false }).addTo(group);
+
+      const marker = L.marker(pt, {
+        icon: vertexIcon,
+        draggable: true,
+        bubblingMouseEvents: false,
+      }).addTo(group);
+
+      marker.bindTooltip(`Titik ${idx + 1} • Geser untuk pindah • Klik 2× untuk hapus`, {
+        direction: 'top',
+        offset: [0, -10],
+      });
+
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+      });
+
+      marker.on('drag', (e) => {
+        const { lat, lng } = e.target.getLatLng();
+        workingPts[idx] = [Number(lat.toFixed(5)), Number(lng.toFixed(5))];
+        if (polyLayer) {
+          polyLayer.setLatLngs(workingPts);
+        }
+      });
+
+      marker.on('dragend', (e) => {
+        const { lat, lng } = e.target.getLatLng();
+        if (onMovePoint) {
+          onMovePoint(idx, [Number(lat.toFixed(5)), Number(lng.toFixed(5))]);
+        }
+      });
+
+      marker.on('dblclick', (e) => {
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        if (onRemovePoint) onRemovePoint(idx);
+      });
+
+      marker.on('contextmenu', (e) => {
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        if (onRemovePoint) onRemovePoint(idx);
+      });
     });
-  }, [drawingMode, draftPolygon]);
+  }, [drawingMode, draftPolygon, onMovePoint, onRemovePoint]);
 
   function handleZoomIn() {
     mapRef.current?.zoomIn();
@@ -379,13 +443,59 @@ export default function SlopeMap({
         )}
       </AnimatePresence>
 
-      {/* Drawing Helper Banner */}
+      {/* Interactive Floating Drawing Toolbar (Undo, Reset, Selesai + Drag/Double-Click Hint) */}
       {drawingMode && (
-        <div className="pointer-events-none absolute top-4 left-1/2 z-[400] -translate-x-1/2 rounded-full bg-[#263024]/95 px-4 py-2 text-xs font-semibold text-[#F3DF7C] shadow-lg backdrop-blur-xs">
-          <span className="inline-flex items-center gap-1.5">
-            <Pencil className="h-3.5 w-3.5" />
-            Ketuk peta untuk menandai titik batas area blok ({draftPolygon.length} titik)
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="pointer-events-auto absolute top-3 left-1/2 z-[420] flex max-w-[94%] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#263024]/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md sm:top-4 sm:flex-nowrap sm:rounded-full sm:px-4"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3DF7C]">
+            <Pencil className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden md:inline">
+              Ketuk peta tambah titik &bull; Geser titik &bull; Klik 2&times; hapus (
+              {draftPolygon.length})
+            </span>
+            <span className="md:hidden">
+              Ketuk tambah &bull; Geser &bull; 2&times; hapus ({draftPolygon.length})
+            </span>
           </span>
+
+          <div className="flex items-center gap-1.5 border-l border-white/15 pl-2">
+            {onUndoPoint && (
+              <button
+                type="button"
+                disabled={draftPolygon.length === 0}
+                onClick={onUndoPoint}
+                title="Batalkan titik terakhir"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-white/22 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                <span>Undo</span>
+              </button>
+            )}
+            {onClearPoints && (
+              <button
+                type="button"
+                disabled={draftPolygon.length === 0}
+                onClick={onClearPoints}
+                title="Hapus semua titik"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-red-500/80 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Reset</span>
+              </button>
+            )}
+            {onFinishDrawing && (
+              <button
+                type="button"
+                onClick={onFinishDrawing}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1 text-[11px] font-extrabold text-[#1F261E] transition-colors hover:bg-[#EAD260]"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>Selesai</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

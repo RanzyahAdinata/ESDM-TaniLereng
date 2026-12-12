@@ -105,8 +105,20 @@ export default function PetaPage() {
     setDraftPolygon((prev) => [...prev, latlng]);
   }
 
+  function handleMovePoint(idx, latlng) {
+    setDraftPolygon((prev) => prev.map((pt, i) => (i === idx ? latlng : pt)));
+  }
+
+  function handleRemovePoint(idx) {
+    setDraftPolygon((prev) => prev.filter((_, i) => i !== idx));
+  }
+
   function handleUndoPoint() {
     setDraftPolygon((prev) => prev.slice(0, -1));
+  }
+
+  function handleClearPoints() {
+    setDraftPolygon([]);
   }
 
   function handleCancel() {
@@ -276,13 +288,21 @@ export default function PetaPage() {
             <button
               type="button"
               onClick={handleUndoPoint}
-              title="Hapus titik terakhir"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 text-neutral-700 hover:bg-neutral-100"
+              title="Batalkan titik terakhir"
+              className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-bold text-neutral-700 hover:bg-neutral-100"
             >
-              <Undo2 className="h-4 w-4" />
+              <Undo2 className="h-3.5 w-3.5" />
+              <span>Undo</span>
             </button>
           )}
         </div>
+
+        {drawingMode && (
+          <p className="rounded-xl bg-[#EEF2EB] px-3 py-2 text-[11px] leading-snug text-[#263024]">
+            <strong>Tips:</strong> Geser kotak nomor di peta untuk menyesuaikan posisi sudut, atau{' '}
+            <strong>klik 2&times;</strong> pada titik untuk menghapusnya.
+          </p>
+        )}
 
         <p className="text-xs text-neutral-500">
           Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
@@ -433,6 +453,11 @@ export default function PetaPage() {
               drawingMode={drawingMode}
               draftPolygon={draftPolygon}
               onMapClickAddPoint={handleAddPoint}
+              onMovePoint={handleMovePoint}
+              onRemovePoint={handleRemovePoint}
+              onUndoPoint={handleUndoPoint}
+              onClearPoints={handleClearPoints}
+              onFinishDrawing={() => setDrawingMode(false)}
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
