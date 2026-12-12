@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_BLOCKS,
   DEFAULT_CHECKS,
@@ -241,32 +241,44 @@ export function WorkspaceProvider({ children }) {
     [isOnline]
   );
 
-  // 4. Fetch Official MAGMA PVMBG Reports
-  const loadMagmaReports = useCallback(async () => {
-    if (!isOnline) return;
-    setMagmaLoading(true);
-    try {
-      const res = await fetchMagmaReports({
-        provinceId: farmCard?.province_id || '',
-        cityId: farmCard?.city_id || '',
-      });
-      const rawList =
-        res?.data?.data || res?.data?.reports || (Array.isArray(res?.data) ? res.data : []);
-      const items = Array.isArray(rawList) ? rawList : [];
-      const meta = res?.meta || {
-        sumber: 'MAGMA Indonesia, PVMBG',
-        diambil_pada: new Date().toISOString(),
-        kedaluwarsa: false,
-      };
-      setReports(items);
-      setReportsMeta(meta);
-      await localStore.set('reportsCache', { items, meta });
-    } catch {
-      // Keep cached reports on failure
-    } finally {
-      setMagmaLoading(false);
-    }
-  }, [isOnline, farmCard?.province_id, farmCard?.city_id]);
+  // 4. Fetch Official MAGMA PVMBG Ground-Movement Reports (with regional -> provincial -> Indonesia fallback)
+  const lastReportsRegionRef = useRef('');
+  const loadMagmaReports = useCallback(
+    async ({ overrideCard = null, refresh = false } = {}) => {
+      if (!isOnline) return;
+      const targetCard = overrideCard || farmCard;
+      const regionKey = `${targetCard?.province_id || ''}|${targetCard?.city_id || ''}|${targetCard?.province_name || ''}|${targetCard?.city_name || ''}`;
+      lastReportsRegionRef.current = regionKey;
+      setMagmaLoading(true);
+      try {
+        const res = await fetchMagmaReports({
+          provinceId: targetCard?.province_id || '',
+          cityId: targetCard?.city_id || '',
+          provinceName: targetCard?.province_name || '',
+          cityName: targetCard?.city_name || '',
+          refresh,
+        });
+        const rawList =
+          res?.data?.data || res?.data?.reports || (Array.isArray(res?.data) ? res.data : []);
+        const items = Array.isArray(rawList) ? rawList : [];
+        const meta = {
+          sumber: 'MAGMA Indonesia, PVMBG',
+          diambil_pada: new Date().toISOString(),
+          kedaluwarsa: false,
+          ...(res?.meta || {}),
+          region_key: regionKey,
+        };
+        setReports(items);
+        setReportsMeta(meta);
+        await localStore.set('reportsCache', { items, meta });
+      } catch {
+        // Keep cached reports on failure
+      } finally {
+        setMagmaLoading(false);
+      }
+    },
+    [isOnline, farmCard]
+  );
 
   // 3b. Fetch Open-Meteo Rainfall data for a block (cached offline in IndexedDB + real-time refresh)
   const loadWeatherForBlock = useCallback(
@@ -315,12 +327,27 @@ export function WorkspaceProvider({ children }) {
     }
   }, [ready, isOnline, selectedBlockId, blocks, weatherByBlock, loadWeatherForBlock]);
 
+  // Auto-load official PVMBG reports when online and region changes or reports are empty
   useEffect(() => {
     if (!ready || !isOnline) return;
-    if (reports.length === 0 && !reportsMeta) {
+    const regionKey = `${farmCard?.province_id || ''}|${farmCard?.city_id || ''}|${farmCard?.province_name || ''}|${farmCard?.city_name || ''}`;
+    const needsFetch =
+      (reports.length === 0 && lastReportsRegionRef.current !== regionKey) ||
+      (reportsMeta?.region_key && reportsMeta.region_key !== regionKey && lastReportsRegionRef.current !== regionKey);
+    if (needsFetch) {
       loadMagmaReports();
     }
-  }, [ready, isOnline, reports.length, reportsMeta, loadMagmaReports]);
+  }, [
+    ready,
+    isOnline,
+    farmCard?.province_id,
+    farmCard?.city_id,
+    farmCard?.province_name,
+    farmCard?.city_name,
+    reports.length,
+    reportsMeta?.region_key,
+    loadMagmaReports,
+  ]);
 
   // --- Mutations (Offline-first: save to IndexedDB first, then sync to Supabase) ---
 
@@ -552,7 +579,7 @@ export function WorkspaceProvider({ children }) {
         loadZoneForBlock(regionPoint);
         loadWeatherForBlock(regionPoint);
       }
-      loadMagmaReports();
+      loadMagmaReports({ overrideCard: updatedCard });
     }
 
     if (isAuthenticated && token && isOnline && newBlocks.length > 0) {

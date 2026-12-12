@@ -88,11 +88,21 @@ export function fetchMagmaZone(lat, lng, { refresh = false } = {}) {
   return apiGet(`/zona?${qs}`);
 }
 
-export function fetchMagmaReports({ provinceId = '', cityId = '', page = 1 } = {}) {
+export function fetchMagmaReports({
+  provinceId = '',
+  cityId = '',
+  provinceName = '',
+  cityName = '',
+  page = 1,
+  refresh = false,
+} = {}) {
   const params = new URLSearchParams();
   if (provinceId) params.set('province_id', provinceId);
   if (cityId) params.set('city_id', cityId);
+  if (provinceName) params.set('province_name', provinceName);
+  if (cityName) params.set('city_name', cityName);
   if (page > 1) params.set('page', String(page));
+  if (refresh) params.set('refresh', '1');
   const qs = params.toString();
   return apiGet(`/laporan${qs ? `?${qs}` : ''}`);
 }

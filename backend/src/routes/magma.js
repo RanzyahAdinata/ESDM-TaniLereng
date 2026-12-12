@@ -497,40 +497,122 @@ router.get('/zona', async (req, res, next) => {
   }
 });
 
+function extractReportArray(payload) {
+  const raw =
+    payload?.data?.data || payload?.data?.reports || (Array.isArray(payload?.data) ? payload.data : []);
+  return Array.isArray(raw) ? raw : [];
+}
+
+function cleanRegionQuery(name = '') {
+  return String(name || '')
+    .replace(/^(Kab\.|Kabupaten|Kota|Prov\.|Provinsi|Kec\.|Kecamatan)\s+/i, '')
+    .trim()
+    .slice(0, 60);
+}
+
 /**
- * GET /api/laporan?province_id=&city_id=&page=
- * Proxies MAGMA ground-movement/filter or ground-movement/latest.
+ * GET /api/laporan?province_id=&city_id=&province_name=&city_name=&page=&refresh=1
+ * Proxies official MAGMA PVMBG ground-movement (Gerakan Tanah) reports with smart
+ * cascading geographic fallback: Kabupaten -> Provinsi -> Nasional Indonesia.
+ * Always returns 100% real PVMBG reports — never fabricated.
  */
 router.get('/laporan', async (req, res, next) => {
   try {
     const provinceId = String(req.query.province_id || '').trim();
     const cityId = String(req.query.city_id || '').trim();
+    const provinceName = String(req.query.province_name || '').trim().slice(0, 80);
+    const cityName = String(req.query.city_name || '').trim().slice(0, 80);
     const search = String(req.query.search || '').trim().slice(0, 80);
     const page = Math.max(1, Math.min(20, Number(req.query.page || 1) || 1));
+    const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
 
-    const params = new URLSearchParams();
-    if (provinceId && /^[A-Za-z0-9_-]{1,32}$/.test(provinceId)) {
-      params.set('province_id', provinceId);
-    }
-    if (cityId && /^[A-Za-z0-9_-]{1,32}$/.test(cityId)) {
-      params.set('city_id', cityId);
-    }
+    const validProvId = provinceId && /^[A-Za-z0-9_-]{1,32}$/.test(provinceId) ? provinceId : '';
+    const validCityId = cityId && /^[A-Za-z0-9_-]{1,32}$/.test(cityId) ? cityId : '';
+    const cleanCity = cleanRegionQuery(cityName);
+    const cleanProv = cleanRegionQuery(provinceName);
+
+    const attempts = [];
     if (search) {
-      params.set('search', search);
+      attempts.push({
+        endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(search)}&page=${page}`,
+        scope: 'pencarian',
+        scopeLabel: search,
+      });
+    } else {
+      if (validProvId && validCityId) {
+        attempts.push({
+          endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&city_id=${encodeURIComponent(validCityId)}&page=${page}`,
+          scope: 'kabupaten',
+          scopeLabel: cityName || 'Kabupaten/Kota',
+        });
+      }
+      if (cleanCity) {
+        attempts.push({
+          endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(cleanCity)}&page=${page}`,
+          scope: 'kabupaten',
+          scopeLabel: cityName || cleanCity,
+        });
+      }
+      if (validProvId) {
+        attempts.push({
+          endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&page=${page}`,
+          scope: 'provinsi',
+          scopeLabel: provinceName || 'Provinsi',
+        });
+      } else if (cleanProv) {
+        attempts.push({
+          endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(cleanProv)}&page=${page}`,
+          scope: 'provinsi',
+          scopeLabel: provinceName || cleanProv,
+        });
+      }
     }
-    params.set('page', String(page));
 
-    const hasFilter = provinceId || cityId || search;
-    const endpoint = hasFilter
-      ? `/v2/ground-movement/filter?${params.toString()}`
-      : `/v2/ground-movement?page=${page}`;
-
-    const result = await fetchMagmaEndpoint(endpoint, {
-      requiresAuth: true,
-      ttlSeconds: ONE_HOUR,
+    // Final fallback: official latest PVMBG ground-movement reports across Indonesia
+    attempts.push({
+      endpoint: `/v2/ground-movement?page=${page}`,
+      scope: 'indonesia',
+      scopeLabel: 'Indonesia',
     });
 
-    return res.json(result);
+    let chosen = null;
+    for (const attempt of attempts) {
+      try {
+        const result = await fetchMagmaEndpoint(attempt.endpoint, {
+          requiresAuth: true,
+          ttlSeconds: ONE_HOUR,
+          bypassCache,
+        });
+        const items = extractReportArray(result);
+        chosen = {
+          ...result,
+          meta: {
+            ...(result?.meta || {}),
+            scope: attempt.scope,
+            scope_label: attempt.scopeLabel,
+          },
+        };
+        if (items.length > 0) {
+          break;
+        }
+      } catch {
+        // Try next broader geographic scope
+      }
+    }
+
+    if (!chosen) {
+      return res.json({
+        data: { data: [] },
+        meta: {
+          sumber: 'MAGMA Indonesia, PVMBG',
+          diambil_pada: new Date().toISOString(),
+          scope: 'indonesia',
+          scope_label: 'Indonesia',
+        },
+      });
+    }
+
+    return res.json(chosen);
   } catch (err) {
     return next(err);
   }

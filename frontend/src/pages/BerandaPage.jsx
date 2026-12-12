@@ -464,7 +464,7 @@ export default function BerandaPage() {
             >
               <CollapsibleWidget
                 icon={FileText}
-                title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
+                title={`Laporan PVMBG (${reportsMeta?.scope_label || farmCard.city_name || 'Indonesia'})`}
                 entranceDelay={0.18}
                 badge={
                   <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
@@ -476,7 +476,7 @@ export default function BerandaPage() {
                 headerRight={
                   <button
                     type="button"
-                    onClick={loadMagmaReports}
+                    onClick={() => loadMagmaReports({ refresh: true })}
                     title="Muat ulang laporan MAGMA"
                     className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1]"
                   >
@@ -700,7 +700,7 @@ export default function BerandaPage() {
 
             <CollapsibleWidget
               icon={FileText}
-              title={`Laporan PVMBG (${farmCard.city_name || 'Indonesia'})`}
+              title={`Laporan PVMBG (${reportsMeta?.scope_label || farmCard.city_name || 'Indonesia'})`}
               badge={
                 <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                   {reports.length} Kejadian
@@ -708,19 +708,32 @@ export default function BerandaPage() {
               }
               isOpen={reportsWidgetOpen}
               onToggle={() => setReportsWidgetOpen((prev) => !prev)}
+              headerRight={
+                <button
+                  type="button"
+                  onClick={() => loadMagmaReports({ refresh: true })}
+                  title="Muat ulang laporan MAGMA"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1]"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
+                </button>
+              }
             >
               <div className="divide-y divide-[#ECEEE9]">
                 {displayedReports.length === 0 ? (
                   <p className="py-2 text-xs text-neutral-500">Belum ada laporan PVMBG termuat.</p>
                 ) : (
-                  displayedReports.map((rep, idx) => (
+                  displayedReports.slice(0, 3).map((rep, idx) => (
                     <div key={rep.id || idx} className="flex items-center justify-between py-2.5 text-xs">
                       <div className="min-w-0 pr-3">
                         <p className="truncate font-semibold text-[#1F261E]">
                           {rep.title || rep.judul || 'Laporan Gerakan Tanah PVMBG'}
                         </p>
-                        <p className="text-[11px] text-neutral-500">
-                          {rep.date || rep.tanggal || ''}
+                        <p className="truncate text-[11px] text-neutral-500">
+                          {[rep.kecamatan, rep.kabupaten_kota, rep.provinsi]
+                            .filter(Boolean)
+                            .join(', ') || 'PVMBG'}{' '}
+                          • {(rep.local_datetime || rep.date || rep.tanggal || '').slice(0, 10)}
                         </p>
                       </div>
                       <button
