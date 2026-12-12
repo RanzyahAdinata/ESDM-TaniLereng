@@ -29,6 +29,7 @@ import FarmCardModal from '../components/FarmCardModal.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { fetchMagmaReportDetail } from '../services/api.js';
+import { getActualCalendarInfo } from '../utils/calendarUtils.js';
 
 function daysSince(isoDate) {
   if (!isoDate) return null;
@@ -94,8 +95,9 @@ export default function BerandaPage() {
     }
   }
 
-  // Weekly progress for selected block in current month
-  const currentMonthKey = new Date().toISOString().slice(0, 7);
+  // Dynamic actual calendar & weekly progress for selected block
+  const cal = useMemo(() => getActualCalendarInfo(), []);
+  const currentMonthKey = cal.monthKey;
   const selectedBlockChecks = useMemo(
     () =>
       checks.filter(
@@ -362,28 +364,45 @@ export default function BerandaPage() {
                 isOpen={calendarWidgetOpen}
                 onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
               >
+                <div className="mb-2.5 flex items-center justify-between text-[11px] text-neutral-500">
+                  <span className="font-semibold text-[#1F261E]">{cal.todayFull}</span>
+                  <span className="rounded-full bg-[#F3F5F1] px-2 py-0.5 font-semibold text-[#263024]">
+                    Pekan {cal.currentWeek}
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-4 gap-2 text-center">
-                  {[1, 2, 3, 4].map((wk) => {
-                    const done = completedWeeks.has(wk);
+                  {cal.weeks.map((w) => {
+                    const done = completedWeeks.has(w.week);
+                    const isCurrent = w.week === cal.currentWeek;
                     return (
                       <motion.button
-                        key={wk}
+                        key={w.week}
                         type="button"
                         whileHover={{ scale: 1.06 }}
                         whileTap={{ scale: 0.94 }}
-                        onClick={() => navigate(`/cek-lahan?week=${wk}`)}
+                        onClick={() => navigate(`/cek-lahan?week=${w.week}`)}
                         className="flex cursor-pointer flex-col items-center gap-1"
                       >
-                        <span className="text-[11px] text-neutral-500">Pekan {wk}</span>
+                        <span
+                          className={`text-[10px] ${
+                            isCurrent ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
+                          }`}
+                        >
+                          {isCurrent ? 'Pekan Ini' : `Pekan ${w.week}`}
+                        </span>
                         <span
                           className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
                             done
                               ? 'bg-[#263024] text-white'
-                              : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
+                              : isCurrent
+                                ? 'border-2 border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
+                                : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
                           }`}
                         >
-                          {done ? <Check className="h-4 w-4" /> : wk}
+                          {done ? <Check className="h-4 w-4" /> : w.week}
                         </span>
+                        <span className="text-[10px] text-neutral-400">{w.rangeCompact}</span>
                       </motion.button>
                     );
                   })}

@@ -6,6 +6,7 @@ import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { DEFAULT_CHECKLIST_ITEMS } from '../services/localStore.js';
+import { getActualCalendarInfo } from '../utils/calendarUtils.js';
 
 export default function CekLahanPage() {
   const navigate = useNavigate();
@@ -19,18 +20,20 @@ export default function CekLahanPage() {
     saveCheck,
   } = useWorkspace();
 
-  const initialWeek = Number(searchParams.get('week')) || 1;
+  const cal = useMemo(() => getActualCalendarInfo(), []);
+  const initialWeek = Number(searchParams.get('week')) || cal.currentWeek;
   const initialMode = searchParams.get('mode') || 'rutin';
 
   const [selectedWeek, setSelectedWeek] = useState(
-    initialWeek >= 1 && initialWeek <= 4 ? initialWeek : 1
+    initialWeek >= 1 && initialWeek <= 4 ? initialWeek : cal.currentWeek
   );
   const [checkMode, setCheckMode] = useState(
     ['rutin', 'hujan_lebat', 'tanda_baru'].includes(initialMode) ? initialMode : 'rutin'
   );
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
-  const monthKey = new Date().toISOString().slice(0, 7);
+  const monthKey = cal.monthKey;
+  const selectedWeekInfo = cal.weeks.find((w) => w.week === selectedWeek) || cal.weeks[0];
 
   // Find existing check record for this block + mode + week
   const activeCheckRecord = useMemo(() => {
@@ -123,34 +126,49 @@ export default function CekLahanPage() {
               </select>
 
               <div className="mt-4 flex items-center justify-between text-xs">
-                <span className="text-neutral-500">Pekan 1 s.d. 4</span>
+                <div>
+                  <span className="font-semibold text-[#1F261E]">{cal.monthYearLabel}</span>
+                  <span className="block text-[11px] text-neutral-500">{cal.todayFull}</span>
+                </div>
                 <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
                   {completedWeeks.size}/4 Selesai
                 </span>
               </div>
 
               <div className="mt-2.5 grid grid-cols-4 gap-2">
-                {[1, 2, 3, 4].map((wk) => {
-                  const isActive = checkMode === 'rutin' && selectedWeek === wk;
-                  const isDone = completedWeeks.has(wk);
+                {cal.weeks.map((w) => {
+                  const isActive = checkMode === 'rutin' && selectedWeek === w.week;
+                  const isDone = completedWeeks.has(w.week);
+                  const isCurrent = w.week === cal.currentWeek;
                   return (
                     <button
-                      key={wk}
+                      key={w.week}
                       type="button"
                       onClick={() => {
                         setCheckMode('rutin');
-                        setSelectedWeek(wk);
+                        setSelectedWeek(w.week);
                       }}
-                      className={`flex h-10 cursor-pointer items-center justify-center gap-1 rounded-xl text-xs font-bold transition-all ${
+                      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl py-2 text-xs font-bold transition-all ${
                         isActive
                           ? 'bg-[#263024] text-white shadow-xs'
                           : isDone
                             ? 'border border-[#263024]/30 bg-[#F3F5F1] text-[#1F261E]'
-                            : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
+                            : isCurrent
+                              ? 'border-2 border-[#263024] bg-[#F3DF7C]/70 text-[#1F261E]'
+                              : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
                       }`}
                     >
-                      {isDone && <Check className="h-3.5 w-3.5" />}
-                      <span>P{wk}</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        {isDone && <Check className="h-3 w-3" />}
+                        <span>P{w.week}</span>
+                      </span>
+                      <span
+                        className={`mt-0.5 text-[10px] font-medium ${
+                          isActive ? 'text-[#F3DF7C]' : 'text-neutral-500'
+                        }`}
+                      >
+                        {w.rangeCompact}
+                      </span>
                     </button>
                   );
                 })}
@@ -228,10 +246,10 @@ export default function CekLahanPage() {
                   </h1>
                   <p className="mt-0.5 text-xs text-neutral-500">
                     {checkMode === 'rutin'
-                      ? `Pemeriksaan Rutin Pekan ${selectedWeek} — tersimpan otomatis secara luring`
+                      ? `Pemeriksaan Rutin Pekan ${selectedWeek} (${selectedWeekInfo.rangeShort} ${cal.year}) — tersimpan otomatis secara luring`
                       : checkMode === 'hujan_lebat'
-                        ? 'Mode Pemeriksaan Tambahan: Habis hujan lebat'
-                        : 'Mode Pemeriksaan Tambahan: Ada tanda baru'}
+                        ? `Mode Pemeriksaan Tambahan: Habis hujan lebat (${cal.todayFull})`
+                        : `Mode Pemeriksaan Tambahan: Ada tanda baru (${cal.todayFull})`}
                   </p>
                 </div>
                 <span className="rounded-full border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-1.5 text-xs font-bold text-[#1F261E]">
