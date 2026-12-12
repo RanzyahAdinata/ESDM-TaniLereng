@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
+import AttributionBadge from '../components/AttributionBadge.jsx';
 
 const floatingParticles = [
   { id: 1, size: 9, top: '18%', left: '46%', delay: 0, duration: 5.5, color: 'bg-[#EAE08D]/65' },
@@ -201,11 +202,9 @@ export default function LandingPage() {
         />
       </motion.div>
 
-      {/* Subtle Mandatory Attribution Caption Integrated Cleanly on the Soil Edge */}
-      <div className="pointer-events-auto absolute right-0 bottom-1.5 left-0 z-30 px-4 text-center md:left-6 md:right-auto md:text-left lg:left-10">
-        <p className="text-[10px] font-medium text-amber-50/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] sm:text-[11px]">
-          Sumber data: MAGMA Indonesia, PVMBG &bull; Bukan kanal peringatan resmi PVMBG
-        </p>
+      {/* Refined Mandatory Attribution Pill Tucked Neatly at Bottom-Left */}
+      <div className="pointer-events-auto absolute right-0 bottom-3 left-0 z-30 flex justify-center px-4 md:right-auto md:bottom-4 md:left-6 md:justify-start md:px-0 lg:bottom-5 lg:left-10">
+        <AttributionBadge variant="overlay" />
       </div>
     </PageTransition>
   );

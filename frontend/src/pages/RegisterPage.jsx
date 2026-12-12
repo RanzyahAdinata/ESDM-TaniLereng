@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
 import TermsModal from '../components/TermsModal.jsx';
+import AttributionBadge from '../components/AttributionBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function RegisterPage() {
@@ -363,10 +364,10 @@ export default function RegisterPage() {
           </form>
         </motion.div>
 
-        {/* Subtle Hackathon Attribution */}
-        <p className="mt-6 text-center text-[11px] text-neutral-400">
-          Sumber data kebencanaan: MAGMA Indonesia, PVMBG &bull; Bukan kanal peringatan resmi PVMBG
-        </p>
+        {/* Refined Hackathon Attribution Pill Below Card */}
+        <div className="mt-6 flex justify-center">
+          <AttributionBadge variant="subtle" />
+        </div>
       </div>
 
       <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
