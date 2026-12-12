@@ -93,3 +93,20 @@
 .animate-top-bar {
   animation: topBarSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* Exact A4 PDF styling for Ringkasan Fakta Kondisi Lahan */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fafbf8 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

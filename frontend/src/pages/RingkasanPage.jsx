@@ -49,6 +49,14 @@ export default function RingkasanPage() {
     year: 'numeric',
   });
 
+  const todayFullPdf = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const pdfDocNumber = `NO. ${String(new Date().getDate()).padStart(2, '0')}`;
+
   // Combine real Cek Lahan results + real Catatan Observasi + real MAGMA Zone per block
   const rows = useMemo(() => {
     return scopedBlocks.map((b) => {
@@ -187,7 +195,8 @@ export default function RingkasanPage() {
 
   return (
     <AppShell>
-      <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+      {/* Interactive Web View (hidden during print/PDF export) */}
+      <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 print:hidden">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Column: Cakupan Ringkasan + Bagikan & Cetak (hidden on print) */}
           <div className="space-y-4 lg:col-span-4 xl:col-span-3 print:hidden">
@@ -407,6 +416,228 @@ export default function RingkasanPage() {
           </div>
         </div>
       </PageTransition>
+
+      {/* Dedicated A4 PDF Print Layout (exact template design with live user & PVMBG data) */}
+      <section
+        aria-label="Format Cetak PDF Ringkasan Fakta Kondisi Lahan"
+        className="relative hidden min-h-[297mm] w-full flex-col justify-between overflow-hidden bg-[#FAFBF8] px-[16mm] pt-[12mm] pb-[14mm] text-[#1F261E] print:flex"
+      >
+        {/* Main Content above bottom sage hill waves */}
+        <div className="relative z-10">
+          {/* Top Document Bar */}
+          <div className="flex items-center justify-between text-[11px] font-semibold">
+            <p className="text-[#1F261E]">
+              Tani<span className="text-[#6B855D]">Lereng</span>{' '}
+              <span className="font-normal text-neutral-600">
+                &ndash; Jujur di Data, Sigap di Lereng
+              </span>
+            </p>
+            <span className="font-bold tracking-wider text-[#1F261E]">{pdfDocNumber}</span>
+          </div>
+
+          {/* Brand Icon + Main Heading */}
+          <div className="mt-6">
+            <img
+              src="/assets/favicon.png"
+              alt="Logo TaniLereng"
+              className="h-12 w-12 object-contain"
+            />
+            <h1 className="mt-4 text-[26px] font-black tracking-tight text-[#1F261E]">
+              RINGKASAN FAKTA KONDISI LAHAN
+            </h1>
+          </div>
+
+          {/* 2-Column Metadata Header */}
+          <div className="mt-5 grid grid-cols-12 gap-6 text-[12.5px] leading-relaxed">
+            <div className="col-span-6 space-y-2">
+              <p>
+                <strong className="text-[#1F261E]">Tanggal:</strong>{' '}
+                <span className="text-neutral-700">{todayFullPdf}</span>
+              </p>
+              <div>
+                <p className="font-bold text-[#1F261E]">Lokasi:</p>
+                <p className="mt-0.5 text-neutral-700">
+                  {farmCard.group_name || 'Kelompok Tani Lereng'}
+                </p>
+                <p className="text-neutral-700">
+                  {[farmCard.district_name, farmCard.city_name, farmCard.province_name]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              </div>
+            </div>
+
+            <div className="col-span-6 space-y-2">
+              <p>
+                <strong className="text-[#1F261E]">Sumber Resmi:</strong>{' '}
+                <span className="text-neutral-700">MAGMA Indonesia, PVMBG</span>
+              </p>
+              <p>
+                <strong className="text-[#1F261E]">Diambil:</strong>{' '}
+                <span className="text-neutral-700">{fetchedTime}</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {primaryWeather && (
+                  <span className="rounded-lg border border-sky-500/80 bg-white px-3 py-1 text-[10.5px] font-bold tracking-wide text-sky-700 uppercase">
+                    HUJAN 24J: {primaryWeather.last24hMm}mm (Open-Meteo)
+                  </span>
+                )}
+                <span
+                  className={`rounded-lg border px-3 py-1 text-[10.5px] font-bold tracking-wide uppercase ${
+                    primaryZoneLabel.toLowerCase().includes('tinggi')
+                      ? 'border-red-400 bg-red-50 text-red-800'
+                      : primaryZoneLabel.toLowerCase().includes('menengah')
+                        ? 'border-amber-400 bg-amber-50 text-amber-800'
+                        : 'border-emerald-400 bg-emerald-50 text-emerald-800'
+                  }`}
+                >
+                  {primaryZoneLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Factual Table with Sage Green Header */}
+          <div className="mt-7 overflow-hidden rounded-2xl border border-[#D8DFD4] bg-white">
+            <table className="w-full border-collapse text-left text-[12px]">
+              <thead>
+                <tr className="bg-[#BCCBB5] text-[#1F261E]">
+                  <th className="w-[44%] px-4 py-3 font-bold">Blok &amp; Zona PVMBG</th>
+                  <th className="w-[24%] px-4 py-3 font-bold">Cek Terakhir</th>
+                  <th className="w-[32%] px-4 py-3 font-bold">Ringkasan Fakta</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ECEEE9]">
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-6 text-center text-neutral-500">
+                      Belum ada blok lahan pertanian yang terdaftar pada wilayah ini.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((r) => (
+                    <tr key={r.block.id} className="align-top">
+                      <td className="px-4 py-3.5">
+                        <p className="font-bold text-[#1F261E]">
+                          {r.block.name}
+                          {r.block.owner_name ? ` (${r.block.owner_name})` : ''}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] text-neutral-500">
+                            {r.block.land_type || 'Pertanian Lereng'}
+                          </span>
+                          {r.zoneLabel && (
+                            <span
+                              className={`rounded-md border px-2.5 py-0.5 text-[9.5px] font-bold uppercase ${
+                                r.zoneLabel.toLowerCase().includes('tinggi')
+                                  ? 'border-red-300 bg-red-50 text-red-800'
+                                  : r.zoneLabel.toLowerCase().includes('menengah')
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                    : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                              }`}
+                            >
+                              {r.zoneLabel}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <p className="font-bold text-[#1F261E]">{r.lastCheckDate}</p>
+                        <p className="mt-0.5 text-[11px] text-neutral-500">
+                          {r.checkedPoints > 0
+                            ? `${r.checkedPoints}/${r.totalCheckPoints} poin (${r.checkTypeLabel})`
+                            : 'Belum Diperiksa'}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-start gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-[#1F261E]">{r.notesCount} Catatan</p>
+                            {r.latestNote ? (
+                              <p className="mt-0.5 text-[11px] leading-snug text-neutral-600">
+                                <strong>{r.latestNote.tags?.[0] || 'Temuan'}:</strong>{' '}
+                                {r.latestNote.note_text}
+                              </p>
+                            ) : r.checkFindings.length > 0 ? (
+                              <p className="mt-0.5 text-[11px] leading-snug text-neutral-600">
+                                Temuan: {r.checkFindings.join(', ')}
+                              </p>
+                            ) : r.checkedPoints > 0 ? (
+                              <p className="mt-0.5 text-[11px] text-neutral-500">
+                                Tidak ditemukan tanda saat dicek
+                              </p>
+                            ) : null}
+                          </div>
+                          {includeThumbnails && r.latestNote?.photo_data_url && (
+                            <img
+                              src={r.latestNote.photo_data_url}
+                              alt="Foto temuan"
+                              className="h-11 w-11 shrink-0 rounded-lg border border-[#E5E7E3] object-cover"
+                            />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Bottom 2-Column Info Cards (Kartu Kebun + Mandatory Disclaimer) */}
+          <div className="mt-5 grid grid-cols-2 gap-4 text-[11px] leading-relaxed">
+            {includeContacts && (
+              <div className="rounded-2xl border border-[#D8DFD4] bg-white/95 px-4 py-3.5">
+                <p className="font-bold text-[#1F261E]">
+                  Kartu Kebun (Diisi pengelola setempat)
+                </p>
+                <p className="mt-1.5 text-neutral-600">
+                  BPBD: {farmCard.bpbd_contact || '-'} | PPL: {farmCard.ppl_contact || '-'} | Titik
+                  Kumpul: {farmCard.assembly_point || '-'}
+                </p>
+              </div>
+            )}
+
+            <div
+              className={`rounded-2xl border border-[#D8DFD4] bg-white/95 px-4 py-3.5 ${
+                includeContacts ? '' : 'col-span-2'
+              }`}
+            >
+              <p className="text-neutral-600">
+                Catatan pengguna, belum diverifikasi, bukan status resmi. Sumber data resmi:{' '}
+                <strong className="text-[#1F261E]">MAGMA Indonesia, PVMBG</strong>. Bukan kanal
+                peringatan resmi PVMBG.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Decorative Layered Sage Hills (matches reference PDF design) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 794 210"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[56mm] w-full"
+        >
+          {/* Darker sage left hill */}
+          <path
+            d="M0,42 C145,28 290,95 445,180 L445,210 L0,210 Z"
+            fill="#6B855D"
+          />
+          {/* Lighter sage sweeping right wave */}
+          <path
+            d="M28,210 C190,115 390,118 560,126 C665,131 735,96 794,42 L794,210 Z"
+            fill="#BDCBB6"
+          />
+        </svg>
+
+        {/* Bottom-Right Page Indicator */}
+        <div className="relative z-10 mt-10 flex justify-end">
+          <span className="text-[10.5px] font-semibold text-white">Page 1 of 1</span>
+        </div>
+      </section>
     </AppShell>
   );
 }

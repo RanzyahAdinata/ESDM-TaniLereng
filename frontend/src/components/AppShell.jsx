@@ -193,7 +193,7 @@ export default function AppShell({ children, fullBleed = false }) {
       </header>
 
       {/* Main Content */}
-      <div className={`flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6'}`}>{children}</div>
+      <div className={`flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</div>
 
       {/* Standard Footer for non-full-bleed pages */}
       {!fullBleed && (
