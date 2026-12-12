@@ -506,9 +506,11 @@ export default function BerandaPage() {
           <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
             <CollapsibleWidget
               icon={Mountain}
-              title="Info Geologis Resmi"
+              title="Info Geologis"
               badge={
-                <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
+                >
                   {activeZoneLabel || 'Di Luar Peta'}
                 </span>
               }
@@ -535,7 +537,7 @@ export default function BerandaPage() {
 
             <CollapsibleWidget
               icon={Calendar}
-              title="Kalender Cek Pekanan"
+              title="Cek Pekanan"
               badge={
                 <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                   {completedWeeks.size}/4 Selesai
@@ -544,6 +546,12 @@ export default function BerandaPage() {
               isOpen={calendarWidgetOpen}
               onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
             >
+              <div className="mb-2.5 flex items-center justify-between text-xs text-neutral-600">
+                <span className="font-semibold text-[#1F261E]">{cal.todayFull}</span>
+                <span className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 font-semibold text-[#263024]">
+                  Pekan {cal.currentWeek}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

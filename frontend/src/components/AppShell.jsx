@@ -91,7 +91,7 @@ export default function AppShell({ children, fullBleed = false }) {
             <img
               src="/assets/logo-tanilereng.png"
               alt="TaniLereng"
-              className="h-8 w-auto object-contain sm:h-9"
+              className="h-7 w-auto object-contain sm:h-9"
             />
           </Link>
 
@@ -126,14 +126,14 @@ export default function AppShell({ children, fullBleed = false }) {
           </nav>
 
           {/* Right: Online/Offline Status, Panduan/Tentang, User */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <div
               title={
                 isOnline
                   ? 'Terhubung ke internet (data MAGMA & sinkronisasi aktif)'
                   : 'Mode luring — menggunakan data tersimpan di perangkat'
               }
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold sm:px-3 sm:text-xs ${
                 isOnline
                   ? 'border-[#E2E5DF] bg-white text-[#263024]'
                   : 'border-amber-300 bg-amber-50 text-amber-900'
@@ -150,7 +150,7 @@ export default function AppShell({ children, fullBleed = false }) {
             <button
               type="button"
               onClick={() => setLargeText((prev) => !prev)}
-              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors ${
+              className={`inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors sm:h-9 sm:px-3 ${
                 largeText
                   ? 'border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
                   : 'border-[#E2E5DF] bg-white text-[#263024] hover:bg-[#F3F5F1]'
@@ -163,7 +163,7 @@ export default function AppShell({ children, fullBleed = false }) {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-3 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1]"
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-2.5 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:px-3"
               title="Panduan Penggunaan & Tentang TaniLereng"
             >
               <HelpCircle className="h-4 w-4" />
@@ -175,7 +175,7 @@ export default function AppShell({ children, fullBleed = false }) {
                 type="button"
                 onClick={handleLogout}
                 title={`Keluar (${user?.fullName || 'Akun'})`}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-3 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100"
+                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 sm:h-9 sm:px-3"
               >
                 <span className="hidden max-w-[100px] truncate lg:inline">{user?.fullName}</span>
                 <LogOut className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ export default function AppShell({ children, fullBleed = false }) {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center rounded-full bg-[#263024] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
+                className="inline-flex h-8.5 items-center rounded-full bg-[#263024] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A] sm:h-9 sm:px-3.5"
               >
                 Masuk
               </Link>
@@ -218,7 +218,7 @@ export default function AppShell({ children, fullBleed = false }) {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-[11px] font-semibold leading-tight transition-colors ${
                   isActive ? 'text-[#263024]' : 'text-neutral-600'
                 }`}
               >

@@ -462,7 +462,7 @@ export default function PetaPage() {
 
         {/* Full-Bleed Map + Left-Docked Floating Drawer */}
         <section className="relative flex-1 bg-[#E7ECE5]">
-          <div className="relative isolate h-[460px] w-full pb-16 lg:h-full lg:pb-0">
+          <div className="relative isolate h-[420px] w-full sm:h-[480px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
@@ -599,6 +599,37 @@ export default function PetaPage() {
                 />
               </CollapsibleWidget>
             </div>
+          </div>
+
+          {/* Mobile/Tablet Stacked Info Geologis Below Map */}
+          <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
+            <CollapsibleWidget
+              icon={Mountain}
+              title="Info Geologis"
+              badge={
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
+                >
+                  {activeZoneLabel || 'Di Luar Peta'}
+                </span>
+              }
+              isOpen={geoWidgetOpen}
+              onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+            >
+              <MagmaStatusCards
+                embedded
+                zoneEntry={selectedZone}
+                weatherEntry={selectedWeather}
+                block={selectedBlock}
+                farmCard={farmCard}
+                blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
+                blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
+                onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+              />
+            </CollapsibleWidget>
+            <p className="text-center text-[11px] text-neutral-400">
+              Sumber data resmi: MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
+            </p>
           </div>
         </section>
       </PageTransition>
