@@ -70,9 +70,9 @@ export default function AppShell({ children, fullBleed = false }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8F9F7] text-[#1F261E]">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-[#F8F9F7] text-[#1F261E]">
       {/* Top Bar (matches all 5 UI reference screens) */}
-      <header className="sticky top-0 z-[800] border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-[800] w-full border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
         {/* Non-intrusive 2.5px live refresh progress bar */}
         <AnimatePresence>
           {magmaLoading && (
@@ -88,13 +88,13 @@ export default function AppShell({ children, fullBleed = false }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="relative mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
           {/* Left: TaniLereng Logo */}
           <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">
             <img
               src="/assets/logo-tanilereng.png"
               alt="TaniLereng"
-              className="h-7 w-auto object-contain sm:h-9"
+              className="h-6 w-auto object-contain sm:h-9"
             />
           </Link>
 
@@ -129,23 +129,23 @@ export default function AppShell({ children, fullBleed = false }) {
           </nav>
 
           {/* Right: Online/Offline Status, Panduan/Tentang, User */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <div
               title={
                 isOnline
                   ? 'Terhubung ke internet (data MAGMA & sinkronisasi aktif)'
                   : 'Mode luring — menggunakan data tersimpan di perangkat'
               }
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold sm:px-3 sm:text-xs ${
+              className={`inline-flex h-8 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 isOnline
                   ? 'border-[#E2E5DF] bg-white text-[#263024]'
                   : 'border-amber-300 bg-amber-50 text-amber-900'
               }`}
             >
               {isOnline ? (
-                <span className="h-2 w-2 rounded-xs bg-[#F3DF7C] ring-1 ring-[#263024]/50" />
+                <span className="h-2 w-2 shrink-0 rounded-xs bg-[#F3DF7C] ring-1 ring-[#263024]/50" />
               ) : (
-                <WifiOff className="h-3.5 w-3.5 text-amber-700" />
+                <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-700" />
               )}
               <span>{isOnline ? 'Online' : 'Luring'}</span>
             </div>
@@ -153,7 +153,7 @@ export default function AppShell({ children, fullBleed = false }) {
             <button
               type="button"
               onClick={() => setLargeText((prev) => !prev)}
-              className={`inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors sm:h-9 sm:px-3 ${
+              className={`inline-flex h-8 cursor-pointer items-center justify-center rounded-full border px-2 text-[11px] font-bold transition-colors sm:h-9 sm:px-3 sm:text-xs ${
                 largeText
                   ? 'border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
                   : 'border-[#E2E5DF] bg-white text-[#263024] hover:bg-[#F3F5F1]'
@@ -166,10 +166,10 @@ export default function AppShell({ children, fullBleed = false }) {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-2.5 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:px-3"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:w-auto sm:px-3"
               title="Panduan Penggunaan & Tentang TaniLereng"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Panduan</span>
             </button>
 
@@ -178,7 +178,7 @@ export default function AppShell({ children, fullBleed = false }) {
                 type="button"
                 onClick={() => setProfileOpen(true)}
                 title={`Pengaturan Profil (${user?.fullName || 'Akun'})`}
-                className="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-full border border-[#E2E5DF] bg-white py-1 pr-2.5 pl-1 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:pr-3"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E2E5DF] bg-white p-0.5 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1] lg:h-9 lg:w-auto lg:py-1 lg:pr-3 lg:pl-1"
               >
                 {user?.avatarUrl ? (
                   <img
@@ -196,7 +196,7 @@ export default function AppShell({ children, fullBleed = false }) {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex h-8.5 items-center rounded-full bg-[#263024] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A] sm:h-9 sm:px-3.5"
+                className="inline-flex h-8 items-center rounded-full bg-[#263024] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1B231A] sm:h-9 sm:px-3.5 sm:text-xs"
               >
                 Masuk
               </Link>
@@ -206,7 +206,7 @@ export default function AppShell({ children, fullBleed = false }) {
       </header>
 
       {/* Main Content */}
-      <div className={`flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</div>
+      <div className={`min-w-0 w-full flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6 print:pb-0'}`}>{children}</div>
 
       {/* Standard Footer for non-full-bleed pages */}
       {!fullBleed && (

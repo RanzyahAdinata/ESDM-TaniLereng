@@ -471,9 +471,9 @@ export default function PetaPage() {
 
   return (
     <AppShell fullBleed>
-      <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)]">
+      <PageTransition className="flex w-full max-w-full min-w-0 flex-col overflow-x-clip lg:h-[calc(100vh-64px)]">
         {/* Full-Bleed Map FIRST on Mobile + Left-Docked Floating Drawer on Desktop */}
-        <section className="relative flex-1 bg-[#E7ECE5]">
+        <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5]">
           <div className="relative isolate h-[340px] w-full sm:h-[420px] lg:h-full">
             <SlopeMap
               blocks={blocks}
