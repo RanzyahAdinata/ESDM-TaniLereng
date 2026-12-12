@@ -492,7 +492,7 @@ export default function MagmaStatusCards({
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[10.5px] font-extrabold tracking-wide text-[#1F261E] uppercase">
-                    Faktor Geologis Blok
+                    Faktor Geologis Lahan
                   </span>
                   <span className="text-[10px] font-semibold text-neutral-500">
                     PVMBG &bull; Lahan
