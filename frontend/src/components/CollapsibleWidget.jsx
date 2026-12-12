@@ -20,7 +20,7 @@ export default function CollapsibleWidget({
     <motion.div
       layout
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className={`overflow-hidden rounded-2xl border border-[#E5E7E3] bg-white/95 shadow-md backdrop-blur-md ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-[#E5E7E3] bg-white/95 shadow-md backdrop-blur-md ${className}`}
     >
       {/* Always-visible Compact Header Bar */}
       <div className="flex items-center justify-between gap-2 px-4 py-3">
@@ -59,10 +59,18 @@ export default function CollapsibleWidget({
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             className="min-h-0 flex-1 overflow-y-auto sidebar-scroll"
           >
-            <div className="border-t border-[#ECEEE9] px-4 pt-3 pb-3.5">{children}</div>
+            <div className="border-t border-[#ECEEE9] px-4 pt-3 pb-6">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Subtle thin bottom scroll-fade blur when expanded */}
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-7 rounded-b-2xl bg-gradient-to-t from-white/95 via-white/50 to-transparent backdrop-blur-[0.75px]"
+        />
+      )}
     </motion.div>
   );
 }
