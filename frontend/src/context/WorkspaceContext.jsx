@@ -314,7 +314,7 @@ export function WorkspaceProvider({ children }) {
     const noteObj = {
       ...noteInput,
       id,
-      sync_status: isAuthenticated && isOnline ? 'Menyinkronkan...' : 'Tersimpan di HP',
+      sync_status: isAuthenticated && isOnline ? 'Menyinkronkan...' : 'Tersimpan',
       created_at: noteInput.created_at || new Date().toISOString(),
     };
 
@@ -335,7 +335,7 @@ export function WorkspaceProvider({ children }) {
       } catch {
         setNotes((prev) => {
           const next = prev.map((n) =>
-            n.id === id ? { ...n, sync_status: 'Tersimpan di HP' } : n
+            n.id === id ? { ...n, sync_status: 'Tersimpan' } : n
           );
           localStore.set('notes', next);
           return next;

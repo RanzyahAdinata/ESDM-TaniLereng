@@ -448,7 +448,9 @@ export default function CatatanPage() {
 
                             <div className="flex items-center gap-1.5">
                               <span className="rounded-full border border-[#E2E5DF] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600">
-                                {note.sync_status || 'Tersimpan di HP'}
+                                {!note.sync_status || note.sync_status === 'Tersimpan di HP'
+                                  ? 'Tersimpan'
+                                  : note.sync_status}
                               </span>
                               <button
                                 type="button"

@@ -155,7 +155,7 @@ export const DEFAULT_NOTES = [
     lng: 107.5812,
     accuracy_m: 12,
     photo_data_url: '',
-    sync_status: 'Tersimpan di HP',
+    sync_status: 'Tersimpan',
     created_at: '2026-12-12T07:15:00.000Z',
   },
   {
@@ -170,7 +170,7 @@ export const DEFAULT_NOTES = [
     lng: 107.5888,
     accuracy_m: 18,
     photo_data_url: '',
-    sync_status: 'Tersimpan di HP',
+    sync_status: 'Tersimpan',
     created_at: '2026-12-10T14:20:00.000Z',
   },
 ];
