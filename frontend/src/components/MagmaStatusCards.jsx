@@ -160,80 +160,79 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
   const baseLevel =
     segment === 'sangat_rendah' ? 1 : segment === 'rendah' ? 2 : segment === 'menengah' ? 3 : 4;
 
-  // 1. Kemiringan Lereng (concise)
+  // 1. Kemiringan Lereng (relevan secara geologis PVMBG, singkat & tidak terpotong)
   const slopeBySeg = {
-    sangat_rendah: 'Datar–landai (< 5°–15°)',
-    rendah: 'Landai (5°–15°)',
-    menengah: 'Agak curam (15°–30°)',
-    tinggi: 'Curam (> 30°)',
+    sangat_rendah: '< 5°–15° • datar–landai',
+    rendah: '5°–15° • landai, cek tepi tebing',
+    menengah: '15°–30° • agak curam, peka erosi',
+    tinggi: '> 30° • curam, rawan tergelincir',
   };
-  const areaSuffix = areaHa > 0 ? ` • ±${areaHa} Ha` : '';
 
-  // 2. Karakter Tanah (concise, tailored to actual block land_type)
+  // 2. Karakter Tanah & Daya Ikat Akar (relevan dengan tanaman aktual blok)
   let soilText =
     segment === 'tinggi'
-      ? 'Pelapukan tebal & mudah jenuh'
+      ? 'Pelapukan tebal • cepat jenuh air'
       : segment === 'menengah'
-        ? 'Pelapukan sedang–tebal'
+        ? 'Pelapukan sedang • mudah tergerus'
         : segment === 'sangat_rendah'
-          ? 'Tanah kompak, vegetasi rapat'
-          : 'Pelapukan tipis, relatif padat';
+          ? 'Batuan/tanah kompak • rapat'
+          : 'Pelapukan tipis • relatif padat';
 
   if (landType.includes('kentang')) {
-    soilText = 'Tanah kentang gembur (peka erosi)';
+    soilText = 'Gembur berbedengan • akar dangkal';
   } else if (landType.includes('sayur') || landType.includes('hortikultura')) {
-    soilText = 'Tanah sayur sering diolah (gembur)';
+    soilText = 'Gembur sering diolah • akar dangkal';
   } else if (landType.includes('palawija') || landType.includes('jagung')) {
-    soilText = 'Tanah palawija musiman (perlu mulsa)';
+    soilText = 'Olahan musiman • perlu penahan erosi';
   } else if (landType.includes('teh') || landType.includes('kopi') || landType.includes('perkebunan')) {
-    soilText = 'Akar tanaman tahunan mengikat tanah';
+    soilText = 'Akar dalam • menahan lapisan atas';
   } else if (landType.includes('sawah')) {
-    soilText = 'Petak sawah berair di pematang';
+    soilText = 'Petak berair • beban di pematang';
   }
 
-  // 3. Pemicu Hujan Aktual (live Open-Meteo data)
+  // 3. Kejenuhan & Pemicu Hujan Aktual (Open-Meteo real-time)
   let rainText =
     segment === 'tinggi'
-      ? 'Sensitif hujan deras & erosi'
+      ? 'Sangat sensitif hujan lebat'
       : segment === 'menengah'
         ? 'Aktif saat hujan di atas normal'
-        : 'Terbatas di tebing sungai/jalan';
+        : 'Terkendali bila parit lancar';
   let rainLevel = baseLevel;
 
   if (rain24h != null) {
     if (rain24h >= 20) {
-      rainText = `${rain24h} mm/24j (lebat • cek parit)`;
+      rainText = `${rain24h} mm/24j • tanah jenuh air`;
       rainLevel = 4;
     } else if (rain24h >= 8) {
-      rainText = `${rain24h} mm/24j${todayProb != null ? ` • ${todayProb}%` : ''} (waspada)`;
+      rainText = `${rain24h} mm/24j • tanah mulai lembap`;
       rainLevel = Math.max(baseLevel, 3);
     } else if (rain24h > 0) {
-      rainText = `${rain24h} mm/24j${todayProb != null ? ` • ${todayProb}%` : ''} (ringan)`;
+      rainText = `${rain24h} mm/24j • hujan ringan`;
       rainLevel = Math.min(baseLevel, 2);
     } else {
-      rainText = `0 mm/24j (kering saat ini)`;
+      rainText = '0 mm/24j • permukaan kering';
       rainLevel = 1;
     }
   }
 
-  // 4. Riwayat & Kondisi Lapangan (concise)
+  // 4. Potensi & Kondisi Lapangan (PVMBG + temuan aktual blok)
   let historyText =
     segment === 'tinggi'
-      ? 'Sering terjadi / longsoran lama aktif'
+      ? 'Longsoran baru/lama mudah aktif'
       : segment === 'menengah'
-        ? 'Potensi di lembah & longsoran lama'
+        ? 'Rawan di tebing & bekas longsoran'
         : segment === 'sangat_rendah'
-          ? 'Hampir tanpa jejak longsoran'
-          : 'Jarang, skala kecil lokal';
+          ? 'Hampir tanpa jejak pergerakan'
+          : 'Longsor kecil di tebing/saluran';
   let historyLevel = baseLevel;
 
   if (findingsCount > 0 || notesCount > 0) {
-    historyText = `${notesCount} catatan${findingsCount > 0 ? ` • ${findingsCount} temuan` : ''} di blok ini`;
+    historyText = `${notesCount} catatan${findingsCount > 0 ? ` • ${findingsCount} temuan` : ''} lapangan`;
     historyLevel = Math.min(4, Math.max(baseLevel, findingsCount > 0 ? 3 : 2));
   } else if (rawDesc.includes('longsoran lama') || rawDesc.includes('aktif kembali')) {
-    historyText = 'Potensi longsoran lama aktif saat hujan';
+    historyText = 'Longsoran lama bisa aktif saat hujan';
   } else if (rawDesc.includes('lembah') || rawDesc.includes('tebing')) {
-    historyText = 'Potensi di lembah sungai & tebing jalan';
+    historyText = 'Peka di lembah sungai & tebing jalan';
   }
 
   return [
@@ -241,7 +240,7 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
       key: 'slope',
       icon: Mountain,
       label: 'Lereng',
-      value: `${slopeBySeg[segment]}${areaSuffix}`,
+      value: slopeBySeg[segment],
       level: baseLevel,
       iconTone: 'text-[#263024]',
     },
@@ -264,7 +263,7 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
     {
       key: 'history',
       icon: Activity,
-      label: 'Riwayat',
+      label: 'Potensi',
       value: historyText,
       level: historyLevel,
       iconTone:
@@ -549,12 +548,12 @@ export default function MagmaStatusCards({
                         key={factor.key}
                         className="flex items-center justify-between gap-2 py-1.5 first:pt-0.5 last:pb-0.5"
                       >
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <Icon className={`h-3.5 w-3.5 shrink-0 ${factor.iconTone}`} />
+                        <div className="flex min-w-0 items-start gap-1.5">
+                          <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${factor.iconTone}`} />
                           <span className="shrink-0 text-[11px] font-bold text-neutral-600">
                             {factor.label}:
                           </span>
-                          <span className="truncate text-[11.5px] font-semibold text-[#1F261E]">
+                          <span className="text-[11.5px] font-semibold leading-snug text-[#1F261E]">
                             {factor.value}
                           </span>
                         </div>
