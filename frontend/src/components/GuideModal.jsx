@@ -10,11 +10,64 @@ import {
   ShieldAlert,
   ArrowRight,
   Lightbulb,
+  MapPin,
+  Camera,
+  Image as ImageIcon,
+  Printer,
+  MessageCircle,
+  Check,
+  Plus,
+  MousePointerClick,
 } from 'lucide-react';
 
+function CalloutPin({ n, className = '' }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#263024] text-[10.5px] font-extrabold text-[#F3DF7C] ring-2 ring-white shadow-sm ${className}`}
+    >
+      {n}
+    </span>
+  );
+}
+
+function MiniAppFrame({ activeMenu, children }) {
+  const menus = ['Beranda', 'Atur Lahan', 'Cek Lahan', 'Catatan', 'Ringkasan'];
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#DCE1D8] bg-[#F5F7F3] shadow-2xs select-none">
+      {/* Mini App Top Bar */}
+      <div className="flex items-center justify-between gap-1 border-b border-[#E3E7E0] bg-white px-2.5 py-1.5">
+        <div className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-[#6B855D]" />
+          <span className="text-[8.5px] font-extrabold tracking-tight text-[#263024]">
+            TaniLereng
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5 rounded-full bg-[#263024] px-1 py-0.5">
+          {menus.map((m) => {
+            const isActive = activeMenu.includes(m);
+            return (
+              <span
+                key={m}
+                className={`rounded-full px-1.5 py-0.5 text-[7px] font-bold ${
+                  isActive ? 'bg-[#F3DF7C] text-[#1F261E]' : 'text-white/70'
+                }`}
+              >
+                {m}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      {/* Mini Screen Body */}
+      <div className="p-2.5">{children}</div>
+    </div>
+  );
+}
+
 /**
- * Clean Editorial Digital Flipbook Guide for TaniLereng.
- * Warm storybook illustrations + plain everyday Indonesian + 3D page-turn across center spine.
+ * Annotated Visual Walkthroughs:
+ * Numbered pins (1, 2, 3) on each mini-screen match steps 1, 2, 3 on the right page
+ * so non-technical users immediately know WHERE to click.
  */
 const BOOK_CHAPTERS = [
   {
@@ -23,16 +76,81 @@ const BOOK_CHAPTERS = [
     menuLabel: 'Menu Beranda',
     route: '/beranda',
     routeLabel: 'Buka Beranda',
-    image: '/assets/guide-1.jpg',
-    imageAlt: 'Ilustrasi petani mengecek peta zona tanah dan cuaca kebun',
-    caption: 'Warna zona tanah (Hijau: Rendah, Kuning: Menengah, Merah: Tinggi) & info hujan.',
+    caption: 'Cocokkan angka 1, 2, 3 pada tampilan Beranda di atas dengan langkah di kanan.',
     title: 'Lihat Kondisi & Cuaca Kebun',
     steps: [
-      'Pilih nama blok kebun Anda di daftar sebelah kiri.',
-      'Lihat warna zona tanah PVMBG (Hijau, Kuning, atau Merah) dan curah hujan hari ini.',
-      'Catat nomor BPBD & Penyuluh di bagian Kontak Setempat untuk koordinasi cepat.',
+      'Klik nama blok kebun Anda di daftar sebelah kiri (atau klik titik di peta untuk lihat 3D).',
+      'Lihat warna zona tanah PVMBG (Hijau, Kuning, Merah) & curah hujan di sisi kanan.',
+      'Cek nomor BPBD & Penyuluh di bagian Kontak Setempat untuk koordinasi cepat.',
     ],
-    tip: 'Ingin pindah ke wilayah lain? Klik tombol "Pindah" di pojok kiri atas.',
+    tip: 'Ingin pindah ke wilayah lain? Klik tombol "Pindah Wilayah" di kiri atas.',
+    mockup: (
+      <MiniAppFrame activeMenu={['Beranda']}>
+        <div className="grid grid-cols-12 gap-2">
+          {/* Mini Left Sidebar */}
+          <div className="col-span-5 space-y-1.5">
+            <div className="rounded-lg border border-[#DCE2D8] bg-white p-1.5">
+              <p className="text-[7px] font-bold text-neutral-400 uppercase">Wilayah Aktif</p>
+              <p className="truncate text-[8.5px] font-extrabold text-[#1F261E]">Kec. Lembang</p>
+              <div className="mt-1 rounded bg-[#263024] py-0.5 text-center text-[7px] font-bold text-[#F3DF7C]">
+                Pindah Wilayah
+              </div>
+            </div>
+
+            {/* Highlighted Block Card with Pin 1 */}
+            <div className="relative rounded-lg border-2 border-[#263024] bg-[#FAFBF8] p-1.5">
+              <CalloutPin n={1} className="absolute -top-2 -right-2" />
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[7.5px] font-extrabold text-[#6B855D]">BLOK A</span>
+                <span className="rounded-full bg-[#F3DF7C] px-1.5 py-0.5 text-[6.5px] font-bold text-[#1F261E]">
+                  MENENGAH
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[8px] font-bold text-[#1F261E]">Kebun Sayur</p>
+            </div>
+
+            {/* Kontak Setempat with Pin 3 */}
+            <div className="relative rounded-lg border border-[#DCE2D8] bg-white p-1.5">
+              <CalloutPin n={3} className="absolute -top-2 -right-2" />
+              <p className="text-[7.5px] font-extrabold text-[#1F261E]">Kontak Setempat</p>
+              <p className="text-[7px] text-neutral-500">BPBD &bull; PPL &bull; Titik Kumpul</p>
+            </div>
+          </div>
+
+          {/* Mini Map + Right Info Widget */}
+          <div className="col-span-7 flex flex-col gap-1.5">
+            {/* Info Geologis with Pin 2 */}
+            <div className="relative rounded-lg border-2 border-[#6B855D] bg-white p-2">
+              <CalloutPin n={2} className="absolute -top-2 -right-2" />
+              <div className="flex items-center justify-between">
+                <span className="text-[8px] font-extrabold text-[#1F261E]">Info Geologis</span>
+                <span className="rounded-full bg-[#F3DF7C] px-1.5 py-0.5 text-[6.5px] font-bold text-[#1F261E]">
+                  MENENGAH
+                </span>
+              </div>
+              <div className="mt-1.5 flex gap-1">
+                <span className="h-1.5 flex-1 rounded-full bg-emerald-500/40" />
+                <span className="h-1.5 flex-1 rounded-full bg-amber-400" />
+                <span className="h-1.5 flex-1 rounded-full bg-red-500/30" />
+              </div>
+              <div className="mt-1.5 rounded bg-sky-50 px-1.5 py-1 text-[7px] font-semibold text-sky-900">
+                Hujan 24j: 12.5 mm &bull; Saran BNPB
+              </div>
+            </div>
+
+            {/* Mini Map Preview */}
+            <div className="relative flex flex-1 items-center justify-center rounded-lg border border-[#D4DDD0] bg-[#E6EFE2] p-2">
+              <div className="relative flex h-12 w-20 items-center justify-center rounded border-2 border-amber-600 bg-amber-300/35">
+                <span className="h-2.5 w-2.5 rounded-[3px] border border-[#1F261E] bg-[#FACC15]" />
+              </div>
+              <span className="absolute right-1.5 bottom-1 rounded bg-white/90 px-1.5 py-0.5 text-[6.5px] font-bold text-[#263024]">
+                Klik titik = 3D
+              </span>
+            </div>
+          </div>
+        </div>
+      </MiniAppFrame>
+    ),
   },
   {
     id: 2,
@@ -40,16 +158,90 @@ const BOOK_CHAPTERS = [
     menuLabel: 'Menu Atur Lahan',
     route: '/peta',
     routeLabel: 'Buka Atur Lahan',
-    image: '/assets/guide-2.jpg',
-    imageAlt: 'Ilustrasi menandai batas sudut kebun lereng di atas peta',
-    caption: 'Ketuk 3–4 sudut batas kebun di atas peta untuk membuat blok lahan.',
+    caption: 'Klik "+ Tambah Blok", ketuk sudut kebun di peta, lalu klik Simpan.',
     title: 'Tandai Batas Kebun di Peta',
     steps: [
-      'Buka menu Atur Lahan, lalu klik tombol "+ Tambah Blok".',
+      'Buka menu Atur Lahan, lalu klik tombol "+ Tambah Blok" di panel kiri.',
       'Ketuk 3 sampai 4 titik sudut kebun Anda langsung di atas peta.',
-      'Isi nama blok dan jenis tanaman, lalu klik Simpan.',
+      'Isi nama blok & jenis tanaman pada form di kiri, lalu klik "Simpan".',
     ],
-    tip: 'Zona tanah PVMBG dan curah hujan otomatis menyesuaikan titik kebun yang Anda tandai.',
+    tip: 'Zona tanah PVMBG dan curah hujan otomatis menyesuaikan lokasi kebun yang Anda tandai.',
+    mockup: (
+      <MiniAppFrame activeMenu={['Atur Lahan']}>
+        <div className="grid grid-cols-12 gap-2">
+          {/* Left Panel */}
+          <div className="col-span-5 space-y-1.5">
+            <div className="relative rounded-lg border border-[#DCE2D8] bg-white p-1.5">
+              <CalloutPin n={1} className="absolute -top-2 -right-2" />
+              <div className="flex items-center justify-center gap-1 rounded-md bg-[#263024] py-1 text-[7.5px] font-bold text-[#F3DF7C]">
+                <Plus className="h-2.5 w-2.5" />
+                <span>Tambah Blok</span>
+              </div>
+            </div>
+
+            <div className="relative space-y-1 rounded-lg border-2 border-[#6B855D] bg-white p-1.5">
+              <CalloutPin n={3} className="absolute -right-2 -bottom-2" />
+              <p className="text-[7px] font-bold text-neutral-500">Nama Blok</p>
+              <div className="rounded border border-[#D8DFD4] bg-[#FAFBF9] px-1.5 py-1 text-[7.5px] font-semibold text-[#1F261E]">
+                Blok A — Kentang
+              </div>
+              <p className="text-[7px] font-bold text-neutral-500">Jenis Lahan</p>
+              <div className="rounded border border-[#D8DFD4] bg-[#FAFBF9] px-1.5 py-1 text-[7.5px] text-neutral-600">
+                Terasering Kentang
+              </div>
+              <div className="mt-1 rounded-md bg-[#F3DF7C] py-1 text-center text-[7.5px] font-extrabold text-[#1F261E]">
+                Simpan Blok
+              </div>
+            </div>
+          </div>
+
+          {/* Right Map Canvas with Pin 2 */}
+          <div className="relative col-span-7 flex flex-col justify-between rounded-lg border-2 border-[#263024] bg-[#E6EFE2] p-2">
+            <CalloutPin n={2} className="absolute -top-2 -right-2" />
+            <span className="self-center rounded-full bg-[#263024] px-2 py-0.5 text-[7px] font-bold text-[#F3DF7C]">
+              Ketuk peta untuk menandai batas
+            </span>
+
+            <div className="relative mx-auto my-2 h-20 w-28">
+              <svg viewBox="0 0 120 80" className="h-full w-full" fill="none">
+                <polygon
+                  points="20,16 96,12 108,64 26,68"
+                  fill="#6B855D"
+                  fillOpacity="0.28"
+                  stroke="#263024"
+                  strokeWidth="2"
+                  strokeDasharray="4 3"
+                />
+                {[
+                  [20, 16],
+                  [96, 12],
+                  [108, 64],
+                  [26, 68],
+                ].map(([cx, cy], idx) => (
+                  <circle
+                    key={idx}
+                    cx={cx}
+                    cy={cy}
+                    r="4.5"
+                    fill="#F3DF7C"
+                    stroke="#263024"
+                    strokeWidth="1.5"
+                  />
+                ))}
+              </svg>
+              <MousePointerClick className="absolute right-1 bottom-1 h-4 w-4 text-[#263024]" />
+            </div>
+
+            <div className="flex items-center justify-between text-[7px] font-semibold text-[#263024]">
+              <span className="inline-flex items-center gap-0.5">
+                <MapPin className="h-2.5 w-2.5" /> 4 titik terpasang
+              </span>
+              <span>± 1.5 Ha</span>
+            </div>
+          </div>
+        </div>
+      </MiniAppFrame>
+    ),
   },
   {
     id: 3,
@@ -57,16 +249,80 @@ const BOOK_CHAPTERS = [
     menuLabel: 'Menu Cek Lahan',
     route: '/cek-lahan',
     routeLabel: 'Buka Cek Lahan',
-    image: '/assets/guide-3.jpg',
-    imageAlt: 'Ilustrasi petani memeriksa saluran air, tanah, dan pohon di lereng kebun',
-    caption: 'Cek 5 tanda alam: parit, retakan tanah, air keruh, pohon miring, dan tebing atas.',
+    caption: 'Pilih pekan, ketuk kondisi tiap tanda alam, lalu klik Submit Daftar Periksa.',
     title: 'Cek 5 Tanda Setiap Pekan',
     steps: [
-      'Lakukan pemeriksaan seminggu sekali, terutama setelah hujan deras.',
-      'Pilih "Tidak ditemukan" atau "Ada temuan" pada 5 poin tanda alam.',
-      'Klik "Submit Daftar Periksa" agar jadwal pekan ini tercatat selesai (✓).',
+      'Pilih blok dan pekan yang sedang berjalan di sisi kiri.',
+      'Ketuk "Tidak ditemukan" atau "Ada temuan" pada 5 tanda alam di kebun.',
+      'Klik tombol kuning "Submit Daftar Periksa" agar pekan ini tercatat selesai (✓).',
     ],
-    tip: 'Jadwal cek otomatis berganti saat masuk pekan dan bulan baru.',
+    tip: 'Pengecekan otomatis mulai dari awal saat berganti pekan dan bulan baru.',
+    mockup: (
+      <MiniAppFrame activeMenu={['Cek Lahan']}>
+        <div className="grid grid-cols-12 gap-2">
+          {/* Left Schedule Card with Pin 1 */}
+          <div className="relative col-span-4 space-y-1.5 rounded-lg border-2 border-[#6B855D] bg-white p-1.5">
+            <CalloutPin n={1} className="absolute -top-2 -right-2" />
+            <p className="text-[7.5px] font-extrabold text-[#1F261E]">Jadwal Pekan</p>
+            <div className="grid grid-cols-2 gap-1">
+              <span className="rounded bg-[#F3F5F1] py-1 text-center text-[7px] font-bold text-neutral-500">
+                P1
+              </span>
+              <span className="rounded bg-[#263024] py-1 text-center text-[7px] font-bold text-[#F3DF7C]">
+                P2 ✓
+              </span>
+              <span className="rounded bg-[#F3F5F1] py-1 text-center text-[7px] font-bold text-neutral-500">
+                P3
+              </span>
+              <span className="rounded bg-[#F3F5F1] py-1 text-center text-[7px] font-bold text-neutral-500">
+                P4
+              </span>
+            </div>
+            <div className="rounded bg-[#263024] py-1 text-center text-[6.5px] font-bold text-white">
+              Habis hujan lebat
+            </div>
+          </div>
+
+          {/* Right Checklist Rows with Pin 2 & Pin 3 */}
+          <div className="col-span-8 space-y-1.5">
+            <div className="relative space-y-1 rounded-lg border-2 border-[#263024] bg-white p-1.5">
+              <CalloutPin n={2} className="absolute -top-2 -right-2" />
+              {[
+                { label: '1. Parit / saluran air', status: 'clear' },
+                { label: '2. Retakan tanah baru', status: 'finding' },
+                { label: '3. Rembesan air keruh', status: 'clear' },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between gap-1 rounded border border-[#ECEEE9] bg-[#FAFBF9] px-1.5 py-1"
+                >
+                  <span className="truncate text-[7.5px] font-bold text-[#1F261E]">
+                    {row.label}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[6.5px] font-bold ${
+                      row.status === 'finding'
+                        ? 'bg-[#F3DF7C] text-[#1F261E]'
+                        : 'bg-[#263024] text-white'
+                    }`}
+                  >
+                    {row.status === 'finding' ? 'Ada temuan' : 'Tidak ada ✓'}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="relative">
+              <CalloutPin n={3} className="absolute -top-2 -right-1.5" />
+              <div className="flex items-center justify-center gap-1 rounded-lg bg-[#F3DF7C] py-1.5 text-[8px] font-extrabold text-[#1F261E]">
+                <Check className="h-3 w-3" />
+                <span>Submit Daftar Periksa</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </MiniAppFrame>
+    ),
   },
   {
     id: 4,
@@ -74,16 +330,63 @@ const BOOK_CHAPTERS = [
     menuLabel: 'Catatan & Ringkasan',
     route: '/catatan',
     routeLabel: 'Buka Catatan',
-    image: '/assets/guide-4.jpg',
-    imageAlt: 'Ilustrasi petani memfoto kondisi lahan dan mengirim laporan ke penyuluh desa',
-    caption: 'Foto temuan tetap tersimpan walau tanpa sinyal, lalu siap dikirim ke WA atau PDF.',
+    caption: 'Ambil foto & simpan di Catatan (bisa tanpa sinyal), lalu kirim via Ringkasan.',
     title: 'Foto Temuan & Kirim ke Desa',
     steps: [
-      'Jika melihat retakan atau parit tersumbat, langsung ambil foto di menu Catatan.',
-      'Tidak ada sinyal di kebun? Tenang, foto tetap tersimpan otomatis di perangkat Anda.',
-      'Buka menu Ringkasan untuk mengirim laporan ke WhatsApp atau mencetak PDF untuk desa.',
+      'Buka menu Catatan, lalu ambil foto temuan lewat tombol Kamera atau Galeri.',
+      'Tulis keterangan singkat lalu klik "Simpan" (tetap tersimpan meski tanpa sinyal).',
+      'Buka menu Ringkasan untuk kirim laporan ke WhatsApp atau cetak PDF ke desa.',
     ],
-    tip: 'Saran mitigasi di Beranda otomatis membaca foto dan catatan lapangan terbaru Anda.',
+    tip: 'Saran mitigasi di Beranda otomatis membaca foto & catatan lapangan terbaru Anda.',
+    mockup: (
+      <MiniAppFrame activeMenu={['Catatan', 'Ringkasan']}>
+        <div className="grid grid-cols-12 gap-2">
+          {/* Left: Catatan Form with Pin 1 & 2 */}
+          <div className="col-span-6 space-y-1.5 rounded-lg border border-[#DCE2D8] bg-white p-2">
+            <p className="text-[8px] font-extrabold text-[#1F261E]">Menu Catatan</p>
+            <div className="relative grid grid-cols-2 gap-1">
+              <CalloutPin n={1} className="absolute -top-2.5 -right-2" />
+              <span className="inline-flex items-center justify-center gap-0.5 rounded-md border border-[#263024] bg-[#FAFBF8] py-1 text-[7px] font-bold text-[#263024]">
+                <Camera className="h-2.5 w-2.5" /> Kamera
+              </span>
+              <span className="inline-flex items-center justify-center gap-0.5 rounded-md border border-[#DCE2D8] bg-white py-1 text-[7px] font-bold text-neutral-600">
+                <ImageIcon className="h-2.5 w-2.5" /> Galeri
+              </span>
+            </div>
+            <div className="rounded border border-[#E5E7E3] bg-[#FAFBF9] px-1.5 py-1 text-[7px] text-neutral-500">
+              Parit sisi barat tersumbat lumpur...
+            </div>
+            <div className="relative">
+              <CalloutPin n={2} className="absolute -top-2 -right-1.5" />
+              <div className="rounded-md bg-[#F3DF7C] py-1 text-center text-[7.5px] font-extrabold text-[#1F261E]">
+                Simpan Catatan
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Ringkasan Export with Pin 3 */}
+          <div className="relative col-span-6 flex flex-col justify-between rounded-lg border-2 border-[#6B855D] bg-white p-2">
+            <CalloutPin n={3} className="absolute -top-2 -right-2" />
+            <div>
+              <p className="text-[8px] font-extrabold text-[#1F261E]">Menu Ringkasan</p>
+              <p className="mt-0.5 text-[7px] leading-snug text-neutral-500">
+                Laporan siap dibagikan ke penyuluh (PPL) &amp; perangkat desa.
+              </p>
+            </div>
+            <div className="mt-2 space-y-1">
+              <div className="flex items-center justify-center gap-1 rounded-md bg-[#2E7D2B] py-1 text-[7.5px] font-bold text-white">
+                <MessageCircle className="h-2.5 w-2.5" />
+                <span>Kirim ke WhatsApp</span>
+              </div>
+              <div className="flex items-center justify-center gap-1 rounded-md border border-[#263024] bg-white py-1 text-[7.5px] font-bold text-[#263024]">
+                <Printer className="h-2.5 w-2.5" />
+                <span>Cetak / Unduh PDF</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </MiniAppFrame>
+    ),
   },
 ];
 
@@ -91,7 +394,7 @@ export default function GuideModal({ open, onClose }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState('panduan');
   const [pageIdx, setPageIdx] = useState(0);
-  const [flipping, setFlipping] = useState(null); // { dir: 1 | -1, id: number }
+  const [flipping, setFlipping] = useState(null);
 
   const chapter = BOOK_CHAPTERS[pageIdx];
   const isFirst = pageIdx === 0;
@@ -145,7 +448,7 @@ export default function GuideModal({ open, onClose }) {
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#E3E6E0] bg-[#F7F6F1] shadow-2xl"
           >
-            {/* Clean Header (No redundant subtitle) */}
+            {/* Clean Header */}
             <div className="flex items-center justify-between border-b border-[#E7E5DC] bg-white px-5 py-3.5 sm:px-6">
               <div className="flex items-center gap-3">
                 <img
@@ -207,9 +510,9 @@ export default function GuideModal({ open, onClose }) {
             <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
               {tab === 'panduan' ? (
                 <div className="space-y-4">
-                  {/* SLEEK EDITORIAL DIGITAL OPEN BOOK (Thin refined edges, no bulky dark bezel) */}
+                  {/* SLEEK EDITORIAL DIGITAL OPEN BOOK */}
                   <div className="relative mx-auto" style={{ perspective: '1600px' }}>
-                    {/* Delicate 2-layer stacked paper base underneath the open book */}
+                    {/* Subtle stacked paper layers */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-x-3 -bottom-1.5 h-3 rounded-b-2xl border border-t-0 border-[#DDD9CC] bg-[#EFECE2]"
@@ -219,12 +522,12 @@ export default function GuideModal({ open, onClose }) {
                       className="pointer-events-none absolute inset-x-1.5 -bottom-0.5 h-3 rounded-b-2xl border border-t-0 border-[#E3DFD3] bg-[#F6F4EC]"
                     />
 
-                    {/* Main Two-Page Open Spread */}
+                    {/* Two-Page Open Spread */}
                     <div
                       className="relative grid grid-cols-1 overflow-hidden rounded-2xl border border-[#DFDBD0] bg-[#FFFDF9] shadow-[0_14px_34px_-14px_rgba(31,38,30,0.18)] md:grid-cols-2"
                       style={{ transformStyle: 'preserve-3d' }}
                     >
-                      {/* Realistic soft center spine crease (Desktop 2-Page Spread) */}
+                      {/* Center Spine Crease */}
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-10 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#263024]/[0.08] to-transparent md:block"
@@ -234,21 +537,15 @@ export default function GuideModal({ open, onClose }) {
                         className="pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-[1px] -translate-x-1/2 bg-[#263024]/12 md:block"
                       />
 
-                      {/* LEFT PAGE: Clean Editorial Illustration */}
+                      {/* LEFT PAGE: Annotated Mini-App Walkthrough (1, 2, 3 Callouts) */}
                       <div className="relative flex flex-col justify-between border-b border-[#ECE8DC] bg-gradient-to-br from-[#FFFDF9] to-[#FAF7EE] p-4 sm:p-5 md:min-h-[345px] md:border-r md:border-b-0">
                         <div>
                           <div className="mb-3 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                             <span>{chapter.chapterCode}</span>
-                            <span>{chapter.menuLabel}</span>
+                            <span>Tampilan Aplikasi</span>
                           </div>
 
-                          <div className="overflow-hidden rounded-xl border border-[#E7E3D7] bg-[#F5F2E8] shadow-2xs">
-                            <img
-                              src={chapter.image}
-                              alt={chapter.imageAlt}
-                              className="aspect-[4/3] w-full object-cover"
-                            />
-                          </div>
+                          {chapter.mockup}
 
                           <p className="mt-3 text-center text-xs leading-relaxed text-neutral-600">
                             {chapter.caption}
@@ -261,7 +558,7 @@ export default function GuideModal({ open, onClose }) {
                         </div>
                       </div>
 
-                      {/* RIGHT PAGE: Crisp, Easy-to-Read Steps */}
+                      {/* RIGHT PAGE: Matching 1-2-3 Instructions */}
                       <div className="relative flex flex-col justify-between bg-gradient-to-bl from-[#FFFDF9] to-[#FAF7EE] p-4 sm:p-5 md:min-h-[345px]">
                         <div>
                           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B855D]">
@@ -306,7 +603,7 @@ export default function GuideModal({ open, onClose }) {
                         </div>
                       </div>
 
-                      {/* 3D TURNING PAGE LEAF ANIMATION */}
+                      {/* 3D Turning Page Leaf */}
                       <AnimatePresence>
                         {flipping && (
                           <motion.div
