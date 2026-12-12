@@ -214,7 +214,7 @@ export default function RegisterPage() {
                     name="farmLocation"
                     value={form.farmLocation}
                     onChange={(e) => updateField('farmLocation', e.target.value)}
-                    placeholder="cth: Lembang, Bandung Barat"
+                    placeholder="cth: Lembang, Bandung"
                     className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
                   />
                 </div>
