@@ -15,8 +15,9 @@ export default function SlopeMap({
   draftPolygon = [],
   onMapClickAddPoint,
   className = 'h-full w-full',
-  controlsPositionClass = 'right-4 bottom-4',
+  controlsPositionClass = 'left-4 bottom-4',
   popoverDirection = 'up',
+  popoverAlign = 'left',
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -243,7 +244,7 @@ export default function SlopeMap({
       {/* Floating Dark-Olive Map Controls Bar */}
       <div
         className={`absolute z-[400] flex flex-col gap-2 ${
-          popoverDirection === 'down' ? 'items-start' : 'items-end'
+          popoverAlign === 'left' ? 'items-start' : 'items-end'
         } ${controlsPositionClass}`}
       >
         {popoverDirection === 'up' && layerMenuOpen && (

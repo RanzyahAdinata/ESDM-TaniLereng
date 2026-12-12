@@ -206,8 +206,15 @@ export default function BerandaPage() {
               zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
               onSelectBlock={setSelectedBlockId}
-              popoverDirection="down"
-              controlsPositionClass="right-4 bottom-4 lg:top-4 lg:bottom-auto lg:left-[156px] lg:right-auto"
+              popoverDirection="up"
+              popoverAlign="left"
+              controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
+                reportsWidgetOpen
+                  ? displayedReports.length > 0
+                    ? 'lg:bottom-[198px]'
+                    : 'lg:bottom-[122px]'
+                  : 'lg:bottom-[72px]'
+              }`}
             />
 
             {/* Attached Center-Right Sidebar Pull-Tab Handle (Google Maps style) */}
