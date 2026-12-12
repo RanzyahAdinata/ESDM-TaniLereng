@@ -345,19 +345,12 @@ export default function MagmaStatusCards({
                   <div>
                     <p>
                       {fieldSummary ? (
-                        fieldSummary.checkedPoints === 0 && blockFindings.length === 0 ? (
-                          <>
-                            Cek lapangan: <strong>Belum dicek</strong> &bull; Belum ada temuan
-                          </>
-                        ) : (
-                          <>
-                            Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
-                            {blockFindings.length === 0 ? ' • Tidak ada temuan' : ''}
-                          </>
-                        )
+                        <>
+                          Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
+                        </>
                       ) : (
                         <>
-                          Temuan lapangan: <strong>{blockFindings.length} catatan</strong>
+                          Catatan lapangan: <strong>{blockFindings.length}</strong>
                         </>
                       )}
                     </p>
@@ -374,8 +367,8 @@ export default function MagmaStatusCards({
                 )}
               </div>
 
-              {/* Compact Finding Preview Cards (max 1 shown by default, rest folded behind "Semua") */}
-              {visibleFindings.length > 0 && (
+              {/* Compact Catatan Preview Cards (max 1 shown by default) OR Clean Empty State */}
+              {visibleFindings.length > 0 ? (
                 <div className="mt-2 space-y-1.5">
                   {visibleFindings.map((item) => (
                     <div
@@ -406,6 +399,20 @@ export default function MagmaStatusCards({
                       </button>
                     </div>
                   ))}
+                </div>
+              ) : (
+                <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-dashed border-[#D5DDD0] bg-white/85 px-3 py-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3F5F1] text-[#6B855D]">
+                    <ImageIcon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#1F261E]">
+                      Belum ada catatan temuan
+                    </p>
+                    <p className="text-[11px] text-neutral-500">
+                      Foto &amp; temuan di menu Catatan akan tampil di sini.
+                    </p>
+                  </div>
                 </div>
               )}
 
