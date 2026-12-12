@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
 import AuthBackdrop from '../components/AuthBackdrop.jsx';
 import TermsModal from '../components/TermsModal.jsx';
@@ -39,17 +39,6 @@ export default function LoginPage() {
     <PageTransition className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
       <AuthBackdrop />
 
-      {/* Back to Landing Pill (Top-Left) */}
-      <div className="fixed top-4 left-4 z-20 sm:top-6 sm:left-6">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#1F261E] shadow-xs backdrop-blur-md transition-colors hover:bg-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Beranda</span>
-        </Link>
-      </div>
-
       <div className="relative z-10 flex w-full max-w-[460px] flex-col items-center">
         {/* Centered TaniLereng Logo */}
         <motion.div
@@ -74,9 +63,6 @@ export default function LoginPage() {
           transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
           className="w-full overflow-hidden rounded-[28px] border border-white/85 bg-white/94 shadow-[0_24px_60px_-18px_rgba(28,42,26,0.22)] ring-1 ring-[#263024]/8 backdrop-blur-xl"
         >
-          {/* Subtle Signature Top Accent Strip */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#6B855D] via-[#89A579] to-[#F4D03F]" />
-
           <div className="px-6 py-8 sm:px-10 sm:py-9">
             <div className="text-center">
               <h1 className="text-3xl font-extrabold tracking-tight text-[#1F261E] sm:text-[32px]">
