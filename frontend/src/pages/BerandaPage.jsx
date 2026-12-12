@@ -489,7 +489,8 @@ export default function BerandaPage() {
                     <p className="py-1.5 text-xs text-neutral-500">Memuat laporan resmi PVMBG...</p>
                   ) : displayedReports.length === 0 ? (
                     <p className="py-1.5 text-xs text-neutral-500">
-                      Belum ada laporan terbaru termuat. Tekan ikon muat ulang saat daring.
+                      Belum ada laporan gerakan tanah PVMBG di sekitar{' '}
+                      {farmCard.city_name || farmCard.province_name || 'wilayah ini'}.
                     </p>
                   ) : (
                     displayedReports.slice(0, 2).map((rep, idx) => (
@@ -505,6 +506,7 @@ export default function BerandaPage() {
                             {[rep.kecamatan, rep.kabupaten_kota, rep.provinsi]
                               .filter(Boolean)
                               .join(', ') || 'PVMBG'}
+                            {rep.distance_km != null ? ` • ~${rep.distance_km} km` : ''}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-3">
@@ -721,7 +723,10 @@ export default function BerandaPage() {
             >
               <div className="divide-y divide-[#ECEEE9]">
                 {displayedReports.length === 0 ? (
-                  <p className="py-2 text-xs text-neutral-500">Belum ada laporan PVMBG termuat.</p>
+                  <p className="py-2 text-xs text-neutral-500">
+                    Belum ada laporan gerakan tanah PVMBG di sekitar{' '}
+                    {farmCard.city_name || farmCard.province_name || 'wilayah ini'}.
+                  </p>
                 ) : (
                   displayedReports.slice(0, 3).map((rep, idx) => (
                     <div key={rep.id || idx} className="flex items-center justify-between py-2.5 text-xs">
@@ -732,8 +737,9 @@ export default function BerandaPage() {
                         <p className="truncate text-[11px] text-neutral-500">
                           {[rep.kecamatan, rep.kabupaten_kota, rep.provinsi]
                             .filter(Boolean)
-                            .join(', ') || 'PVMBG'}{' '}
-                          • {(rep.local_datetime || rep.date || rep.tanggal || '').slice(0, 10)}
+                            .join(', ') || 'PVMBG'}
+                          {rep.distance_km != null ? ` • ~${rep.distance_km} km` : ''} •{' '}
+                          {(rep.local_datetime || rep.date || rep.tanggal || '').slice(0, 10)}
                         </p>
                       </div>
                       <button

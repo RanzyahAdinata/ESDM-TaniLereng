@@ -256,6 +256,8 @@ export function WorkspaceProvider({ children }) {
           cityId: targetCard?.city_id || '',
           provinceName: targetCard?.province_name || '',
           cityName: targetCard?.city_name || '',
+          lat: targetCard?.center_lat ?? null,
+          lng: targetCard?.center_lng ?? null,
           refresh,
         });
         const rawList =

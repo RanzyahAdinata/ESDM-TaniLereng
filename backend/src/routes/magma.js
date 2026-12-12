@@ -525,11 +525,66 @@ function cleanRegionQuery(name = '') {
     .slice(0, 60);
 }
 
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function isValidIndonesiaCoord(lat, lng) {
+  const la = Number(lat);
+  const ln = Number(lng);
+  return Number.isFinite(la) && Number.isFinite(ln) && la !== 0 && ln !== 0 && la >= -11.5 && la <= 6.5 && ln >= 94.5 && ln <= 141.5;
+}
+
+function enrichAndFilterLocalReports(items, { refLat, refLng, mustMatchTerm = '', maxKm = 180 }) {
+  const term = mustMatchTerm.toLowerCase().trim();
+  const hasRef = isValidIndonesiaCoord(refLat, refLng);
+
+  const enriched = items
+    .map((rep) => {
+      const rLat = Number(rep?.latitude);
+      const rLng = Number(rep?.longitude);
+      const distKm =
+        hasRef && isValidIndonesiaCoord(rLat, rLng)
+          ? Math.round(haversineKm(refLat, refLng, rLat, rLng))
+          : null;
+      return distKm != null ? { ...rep, distance_km: distKm } : rep;
+    })
+    .filter((rep) => {
+      // If report has valid coordinates and is farther than maxKm from the selected farm, exclude it
+      if (rep.distance_km != null && rep.distance_km > maxKm) {
+        return false;
+      }
+      // If a geographic term is required and coordinates are missing, confirm text mentions the region
+      if (term && rep.distance_km == null) {
+        const hay = `${rep.judul || ''} ${rep.title || ''} ${rep.kabupaten_kota || ''} ${rep.provinsi || ''} ${rep.kecamatan || ''}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+
+  // Sort nearest first when coordinates exist, keeping newest first for ties
+  enriched.sort((a, b) => {
+    const da = a.distance_km ?? 99999;
+    const db = b.distance_km ?? 99999;
+    if (da !== db) return da - db;
+    return String(b.local_datetime || '').localeCompare(String(a.local_datetime || ''));
+  });
+
+  return enriched;
+}
+
 /**
- * GET /api/laporan?province_id=&city_id=&province_name=&city_name=&page=&refresh=1
- * Proxies official MAGMA PVMBG ground-movement (Gerakan Tanah) reports with smart
- * cascading geographic fallback: Kabupaten -> Provinsi -> Nasional Indonesia.
- * Always returns 100% real PVMBG reports — never fabricated.
+ * GET /api/laporan?province_id=&city_id=&province_name=&city_name=&lat=&lng=&page=&refresh=1
+ * Proxies official MAGMA PVMBG ground-movement (Gerakan Tanah) reports strictly
+ * scoped to the selected farm's Kabupaten/Kota or nearby surrounding Province
+ * (never mixes unrelated disasters from distant islands).
  */
 router.get('/laporan', async (req, res, next) => {
   try {
@@ -538,6 +593,8 @@ router.get('/laporan', async (req, res, next) => {
     const provinceName = String(req.query.province_name || '').trim().slice(0, 80);
     const cityName = String(req.query.city_name || '').trim().slice(0, 80);
     const search = String(req.query.search || '').trim().slice(0, 80);
+    const refLat = req.query.lat != null ? Number(req.query.lat) : NaN;
+    const refLng = req.query.lng != null ? Number(req.query.lng) : NaN;
     const page = Math.max(1, Math.min(20, Number(req.query.page || 1) || 1));
     const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
 
@@ -545,6 +602,7 @@ router.get('/laporan', async (req, res, next) => {
     const validCityId = cityId && /^[A-Za-z0-9_-]{1,32}$/.test(cityId) ? cityId : '';
     const cleanCity = cleanRegionQuery(cityName);
     const cleanProv = cleanRegionQuery(provinceName);
+    const hasRegionFilter = Boolean(validProvId || validCityId || cleanCity || cleanProv || search);
 
     const attempts = [];
     if (search) {
@@ -552,43 +610,58 @@ router.get('/laporan', async (req, res, next) => {
         endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(search)}&page=${page}`,
         scope: 'pencarian',
         scopeLabel: search,
+        mustMatchTerm: '',
+        maxKm: 250,
       });
-    } else {
+    } else if (hasRegionFilter) {
+      // 1. Exact Kabupaten/Kota by official ID
       if (validProvId && validCityId) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&city_id=${encodeURIComponent(validCityId)}&page=${page}`,
           scope: 'kabupaten',
           scopeLabel: cityName || 'Kabupaten/Kota',
+          mustMatchTerm: '',
+          maxKm: 120,
         });
       }
+      // 2. Exact Kabupaten/Kota by name
       if (cleanCity) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(cleanCity)}&page=${page}`,
           scope: 'kabupaten',
           scopeLabel: cityName || cleanCity,
+          mustMatchTerm: cleanCity,
+          maxKm: 120,
         });
       }
+      // 3. Nearby surrounding area in the SAME Province (closest first, max 160 km)
       if (validProvId) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&page=${page}`,
-          scope: 'provinsi',
-          scopeLabel: provinceName || 'Provinsi',
+          scope: 'sekitar',
+          scopeLabel: `Sekitar ${cityName || provinceName}`,
+          mustMatchTerm: '',
+          maxKm: 160,
         });
       } else if (cleanProv) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(cleanProv)}&page=${page}`,
-          scope: 'provinsi',
-          scopeLabel: provinceName || cleanProv,
+          scope: 'sekitar',
+          scopeLabel: `Sekitar ${cityName || provinceName}`,
+          mustMatchTerm: cleanProv,
+          maxKm: 160,
         });
       }
+    } else {
+      // Only when no region filter is supplied at all
+      attempts.push({
+        endpoint: `/v2/ground-movement?page=${page}`,
+        scope: 'indonesia',
+        scopeLabel: 'Indonesia',
+        mustMatchTerm: '',
+        maxKm: 5000,
+      });
     }
-
-    // Final fallback: official latest PVMBG ground-movement reports across Indonesia
-    attempts.push({
-      endpoint: `/v2/ground-movement?page=${page}`,
-      scope: 'indonesia',
-      scopeLabel: 'Indonesia',
-    });
 
     let chosen = null;
     for (const attempt of attempts) {
@@ -598,20 +671,30 @@ router.get('/laporan', async (req, res, next) => {
           ttlSeconds: ONE_HOUR,
           bypassCache,
         });
-        const items = extractReportArray(result);
-        chosen = {
-          ...result,
-          meta: {
-            ...(result?.meta || {}),
-            scope: attempt.scope,
-            scope_label: attempt.scopeLabel,
-          },
-        };
-        if (items.length > 0) {
+        const rawItems = extractReportArray(result);
+        const filteredItems = hasRegionFilter
+          ? enrichAndFilterLocalReports(rawItems, {
+              refLat,
+              refLng,
+              mustMatchTerm: attempt.mustMatchTerm,
+              maxKm: attempt.maxKm,
+            })
+          : rawItems;
+
+        if (filteredItems.length > 0) {
+          chosen = {
+            ...result,
+            data: { data: filteredItems },
+            meta: {
+              ...(result?.meta || {}),
+              scope: attempt.scope,
+              scope_label: attempt.scopeLabel,
+            },
+          };
           break;
         }
       } catch {
-        // Try next broader geographic scope
+        // Try next local scope
       }
     }
 
@@ -621,8 +704,8 @@ router.get('/laporan', async (req, res, next) => {
         meta: {
           sumber: 'MAGMA Indonesia, PVMBG',
           diambil_pada: new Date().toISOString(),
-          scope: 'indonesia',
-          scope_label: 'Indonesia',
+          scope: 'kabupaten',
+          scope_label: cityName || provinceName || 'Wilayah Terpilih',
         },
       });
     }

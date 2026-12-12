@@ -93,6 +93,8 @@ export function fetchMagmaReports({
   cityId = '',
   provinceName = '',
   cityName = '',
+  lat = null,
+  lng = null,
   page = 1,
   refresh = false,
 } = {}) {
@@ -101,6 +103,8 @@ export function fetchMagmaReports({
   if (cityId) params.set('city_id', cityId);
   if (provinceName) params.set('province_name', provinceName);
   if (cityName) params.set('city_name', cityName);
+  if (lat != null && Number.isFinite(Number(lat))) params.set('lat', String(lat));
+  if (lng != null && Number.isFinite(Number(lng))) params.set('lng', String(lng));
   if (page > 1) params.set('page', String(page));
   if (refresh) params.set('refresh', '1');
   const qs = params.toString();
