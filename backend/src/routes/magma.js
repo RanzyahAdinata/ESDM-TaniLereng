@@ -281,18 +281,29 @@ router.get('/lokasi/balik', async (req, res) => {
 });
 
 const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
-async function queryOverpassFarmlands(lat, lng, radiusM = 5000) {
-  const query = `[out:json][timeout:9];
+async function queryOverpassFarmlands(lat, lng, deltaDeg = 0.045) {
+  const s = (lat - deltaDeg).toFixed(5);
+  const w = (lng - deltaDeg).toFixed(5);
+  const n = (lat + deltaDeg).toFixed(5);
+  const e = (lng + deltaDeg).toFixed(5);
+  const bbox = `${s},${w},${n},${e}`;
+
+  // Indexed exact-tag bbox query (10x faster and lighter than regex + around:)
+  const query = `[out:json][timeout:8];
 (
-  way["landuse"~"^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture|allotments|farmyard)$"](around:${radiusM},${lat},${lng});
-  relation["landuse"~"^(farmland|orchard|vineyard)$"](around:${radiusM},${lat},${lng});
-  way["crop"](around:${radiusM},${lat},${lng});
+  way["landuse"="farmland"](${bbox});
+  way["landuse"="orchard"](${bbox});
+  way["landuse"="vineyard"](${bbox});
+  way["landuse"="allotments"](${bbox});
+  way["landuse"="plant_nursery"](${bbox});
+  way["crop"](${bbox});
+  relation["landuse"="farmland"](${bbox});
 );
-out body geom 45;`;
+out body geom 60;`;
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
     try {
@@ -300,14 +311,16 @@ out body geom 45;`;
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          'User-Agent':
-            'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
+          Accept: 'application/json',
+          'User-Agent': 'TaniLerengApp/1.0',
         },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(9500),
+        signal: AbortSignal.timeout(9000),
       });
 
       if (!response.ok) continue;
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('json')) continue;
       const json = await response.json();
       if (Array.isArray(json?.elements)) {
         return json.elements;
@@ -336,8 +349,8 @@ function extractGeometryFromElement(el) {
 /**
  * GET /api/lokasi/lahan?lat=&lng=
  * Queries OpenStreetMap Overpass API (ODbL, open source) for ACTUAL mapped
- * agricultural parcels around the selected coordinates (auto-expands 5km -> 12km
- * with multi-mirror fallback so Sumatra, Sulawesi, Bali, and rural regions resolve reliably).
+ * agricultural parcels around the selected coordinates (auto-expands ~5km -> ~12km
+ * bbox with fast exact-tag queries so all regions across Indonesia resolve reliably).
  */
 router.get('/lokasi/lahan', async (req, res) => {
   const parsed = latLngSchema.safeParse({ lat: req.query.lat, lng: req.query.lng });
@@ -346,17 +359,17 @@ router.get('/lokasi/lahan', async (req, res) => {
   }
 
   const { lat, lng } = parsed.data;
-  const cacheKey = `osm:farmland:v2:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cacheKey = `osm:farmland:v3:${lat.toFixed(3)},${lng.toFixed(3)}`;
   const cached = cacheService.get(cacheKey);
   if (cached) {
     return res.json({ parcels: cached.data, source: 'openstreetmap-overpass-cache' });
   }
 
   try {
-    let elements = await queryOverpassFarmlands(lat, lng, 5000);
-    // If urban/administrative center has no mapped farmland within 5 km, expand to 12 km
+    let elements = await queryOverpassFarmlands(lat, lng, 0.045);
+    // If center has no mapped farmland within ~5 km, expand to ~12 km
     if (elements.length === 0) {
-      elements = await queryOverpassFarmlands(lat, lng, 12000);
+      elements = await queryOverpassFarmlands(lat, lng, 0.11);
     }
 
     const candidates = [];
@@ -390,11 +403,11 @@ router.get('/lokasi/lahan', async (req, res) => {
       });
     }
 
-    // Sort closest actual farmlands first, deduplicate overlapping (<150m), keep up to 20 actual parcels
+    // Sort closest actual farmlands first, deduplicate overlapping (<150m), keep up to 25 actual parcels
     candidates.sort((a, b) => a._distSq - b._distSq);
     const parcels = [];
     for (const item of candidates) {
-      if (parcels.length >= 20) break;
+      if (parcels.length >= 25) break;
       const tooClose = parcels.some(
         (existing) =>
           Math.abs(existing.lat - item.lat) < 0.0014 && Math.abs(existing.lng - item.lng) < 0.0014
@@ -404,7 +417,9 @@ router.get('/lokasi/lahan', async (req, res) => {
       parcels.push(clean);
     }
 
-    cacheService.set(cacheKey, parcels, ONE_DAY);
+    if (parcels.length > 0) {
+      cacheService.set(cacheKey, parcels, ONE_DAY);
+    }
     return res.json({ parcels, source: 'openstreetmap-overpass' });
   } catch {
     return res.json({ parcels: [], source: 'openstreetmap-overpass' });
