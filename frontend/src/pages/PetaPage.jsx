@@ -164,23 +164,33 @@ export default function PetaPage() {
         </motion.button>
       </div>
 
-      {/* Quick Pindah Wilayah Bar */}
-      <button
-        type="button"
-        onClick={() => setLocationModalOpen(true)}
-        className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-[#D9DDD7] bg-[#F8F9F7] px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFEFE9]"
-      >
-        <div className="min-w-0">
-          <span className="block text-[11px] font-medium text-neutral-500">
-            Pindah Wilayah (cth: Lembang → Wonosobo)
-          </span>
-          <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-[#1F261E]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
-            {farmCard.district_name}, {farmCard.city_name}
-          </span>
+      {/* Executive Active Region Card */}
+      <div className="rounded-2xl border border-[#DCE2D8] bg-gradient-to-b from-[#F9FBF8] to-[#F3F6F1] p-3.5 shadow-2xs">
+        <div className="flex items-start gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6B855D]/15 text-[#4E6642]">
+            <MapPin className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
+              Wilayah Lahan Aktif
+            </p>
+            <p className="mt-0.5 text-sm font-extrabold leading-snug text-[#1F261E]">
+              {farmCard.district_name || 'Pilih Wilayah'}
+            </p>
+            <p className="text-xs font-medium text-neutral-600">
+              {[farmCard.city_name, farmCard.province_name].filter(Boolean).join(', ')}
+            </p>
+          </div>
         </div>
-        <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#263024]" />
-      </button>
+        <button
+          type="button"
+          onClick={() => setLocationModalOpen(true)}
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] py-2 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
+        >
+          <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
+          <span>Pindah Wilayah Lahan</span>
+        </button>
+      </div>
 
       {/* Pengaturan Area Form */}
       <form

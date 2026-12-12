@@ -714,32 +714,37 @@ function SidebarContent({
 }) {
   return (
     <div className="space-y-4">
-      {/* Wilayah Aktif Card — Full Readable Area Name + Pindah Button */}
-      <div className="rounded-2xl border border-[#E2E6DF] bg-[#F7F9F5] p-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-neutral-500">Wilayah Lahan Aktif</p>
-            <p className="mt-1 flex items-start gap-1.5 text-[15px] font-extrabold leading-snug text-[#1F261E]">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#6B855D]" />
-              <span>{farmCard.district_name || 'Pilih Wilayah'}</span>
+      {/* Wilayah Aktif Card — Executive, Balanced & Easy-to-Tap */}
+      <div className="rounded-2xl border border-[#DCE2D8] bg-gradient-to-b from-[#F9FBF8] to-[#F3F6F1] p-4 shadow-2xs">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6B855D]/15 text-[#4E6642]">
+            <MapPin className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
+              Wilayah Lahan Aktif
             </p>
-            {farmCard.city_name && (
-              <p className="mt-0.5 pl-5.5 text-xs font-medium text-neutral-600">
-                {farmCard.city_name}
+            <p className="mt-0.5 text-[15px] font-extrabold leading-snug text-[#1F261E]">
+              {farmCard.district_name || 'Pilih Wilayah'}
+            </p>
+            {(farmCard.city_name || farmCard.province_name) && (
+              <p className="mt-0.5 text-xs font-medium text-neutral-600">
+                {[farmCard.city_name, farmCard.province_name].filter(Boolean).join(', ')}
               </p>
             )}
           </div>
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={onOpenLocation}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1B231A]"
-          >
-            <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
-            Pindah
-          </motion.button>
         </div>
+
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.985 }}
+          onClick={onOpenLocation}
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1B231A]"
+        >
+          <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
+          <span>Pindah Wilayah Lahan</span>
+        </motion.button>
       </div>
 
       {/* Daftar Lahan / Blok — Zero Cut-off Text, Crisp Hierarchy */}
