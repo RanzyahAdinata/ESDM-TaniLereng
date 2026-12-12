@@ -60,8 +60,9 @@ export function fetchCurrentUser(token) {
 
 // --- MAGMA Indonesia Official Data (via Backend Proxy) ---
 
-export function fetchMagmaZone(lat, lng) {
-  return apiGet(`/zona?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+export function fetchMagmaZone(lat, lng, { refresh = false } = {}) {
+  const qs = `lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}${refresh ? '&refresh=1' : ''}`;
+  return apiGet(`/zona?${qs}`);
 }
 
 export function fetchMagmaReports({ provinceId = '', cityId = '', page = 1 } = {}) {
@@ -89,8 +90,9 @@ export function fetchNearbyFarmlands(lat, lng) {
   return apiGet(`/lokasi/lahan?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
 }
 
-export function fetchRainfallForecast(lat, lng) {
-  return apiGet(`/cuaca?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+export function fetchRainfallForecast(lat, lng, { refresh = false } = {}) {
+  const qs = `lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}${refresh ? '&refresh=1' : ''}`;
+  return apiGet(`/cuaca?${qs}`);
 }
 
 // --- Authenticated Workspace Sync (Supabase via Backend) ---

@@ -154,14 +154,15 @@ export async function getMagmaToken({ forceRefresh = false } = {}) {
  */
 export async function fetchMagmaEndpoint(
   endpointPath,
-  { requiresAuth = true, ttlSeconds = 3600 } = {}
+  { requiresAuth = true, ttlSeconds = 3600, bypassCache = false } = {}
 ) {
   const normalizedPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
   const cacheKey = `magma:${normalizedPath}`;
 
-  // 1. Check fast in-memory cache
+  // 1. Check fast in-memory cache (respects explicit refresh if cache is >10s old)
   const memCached = cacheService.get(cacheKey);
-  if (memCached) {
+  const memAgeMs = memCached ? Date.now() - new Date(memCached.fetchedAt).getTime() : Infinity;
+  if (memCached && (!bypassCache || memAgeMs < 10000)) {
     return {
       data: memCached.data,
       meta: {
@@ -175,9 +176,9 @@ export async function fetchMagmaEndpoint(
     };
   }
 
-  // 2. Check persistent Supabase cache
+  // 2. Check persistent Supabase cache (skip when user explicitly requested real-time refresh)
   const dbCached = await readPersistentCache(cacheKey);
-  if (dbCached && !dbCached.isExpired) {
+  if (!bypassCache && dbCached && !dbCached.isExpired) {
     cacheService.set(cacheKey, dbCached.data, dbCached.ttlSeconds);
     return {
       data: dbCached.data,

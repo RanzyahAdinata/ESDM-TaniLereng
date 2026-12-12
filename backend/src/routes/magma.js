@@ -445,12 +445,14 @@ router.get('/zona', async (req, res, next) => {
 
     const lat = parsed.data.lat.toFixed(4);
     const lng = parsed.data.lng.toFixed(4);
+    const bypassCache = req.query.refresh === '1';
 
     const result = await fetchMagmaEndpoint(
       `/public/geohazard/my-location?lat=${lat}&lng=${lng}`,
       {
         requiresAuth: false,
         ttlSeconds: SEVEN_DAYS,
+        bypassCache,
       }
     );
 
@@ -632,8 +634,10 @@ router.get('/cuaca', async (req, res, next) => {
     const lng = parsed.data.lng.toFixed(3);
     const cacheKey = `weather:${lat},${lng}`;
 
+    const bypassCache = req.query.refresh === '1';
     const cached = cacheService.get(cacheKey);
-    if (cached) {
+    const cachedAgeMs = cached ? Date.now() - new Date(cached.fetchedAt).getTime() : Infinity;
+    if (cached && (!bypassCache || cachedAgeMs < 10000)) {
       return res.json({
         data: cached.data,
         meta: {

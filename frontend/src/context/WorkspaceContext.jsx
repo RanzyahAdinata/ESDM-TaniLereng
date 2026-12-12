@@ -133,12 +133,13 @@ export function WorkspaceProvider({ children }) {
     };
   }, [ready, isAuthenticated, token, isOnline]);
 
-  // 3. Fetch Official MAGMA Zone for selected block (with offline cache fallback)
+  // 3. Fetch Official MAGMA Zone for selected block (with offline cache fallback + real-time refresh)
   const loadZoneForBlock = useCallback(
-    async (block) => {
+    async (block, { refresh = false } = {}) => {
       if (!block || !isOnline) return;
+      if (refresh) setMagmaLoading(true);
       try {
-        const res = await fetchMagmaZone(block.lat, block.lng);
+        const res = await fetchMagmaZone(block.lat, block.lng, { refresh });
         const gm = res?.data?.ground_movement ?? res?.data?.data?.ground_movement ?? null;
         const entry = {
           ground_movement: gm,
@@ -156,6 +157,8 @@ export function WorkspaceProvider({ children }) {
         });
       } catch {
         // Keep previously cached zone in IndexedDB
+      } finally {
+        if (refresh) setMagmaLoading(false);
       }
     },
     [isOnline]
@@ -188,12 +191,12 @@ export function WorkspaceProvider({ children }) {
     }
   }, [isOnline, farmCard?.province_id, farmCard?.city_id]);
 
-  // 3b. Fetch Open-Meteo Rainfall data for a block (cached offline in IndexedDB)
+  // 3b. Fetch Open-Meteo Rainfall data for a block (cached offline in IndexedDB + real-time refresh)
   const loadWeatherForBlock = useCallback(
-    async (block) => {
+    async (block, { refresh = false } = {}) => {
       if (!block || !isOnline) return;
       try {
-        const res = await fetchRainfallForecast(block.lat, block.lng);
+        const res = await fetchRainfallForecast(block.lat, block.lng, { refresh });
         if (!res?.data) return;
         setWeatherByBlock((prev) => {
           const next = { ...prev, [block.id]: res };

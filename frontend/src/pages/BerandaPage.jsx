@@ -134,6 +134,19 @@ export default function BerandaPage() {
     return { checkedPoints, findingsCount };
   }, [selectedBlockChecks, cal.currentWeek]);
 
+  async function handleRefreshGeo() {
+    const target =
+      selectedBlock ||
+      (farmCard.center_lat != null && farmCard.center_lng != null
+        ? { id: '__region__', lat: farmCard.center_lat, lng: farmCard.center_lng }
+        : null);
+    if (!target) return;
+    await Promise.all([
+      loadZoneForBlock(target, { refresh: true }),
+      loadWeatherForBlock(target, { refresh: true }),
+    ]);
+  }
+
   async function handleOpenReportDetail(report) {
     setActiveReport(report);
     const id = report?.id || report?.crs_id || report?.uuid;
@@ -313,16 +326,12 @@ export default function BerandaPage() {
                   headerRight={
                     <motion.button
                       type="button"
+                      disabled={magmaLoading}
                       whileTap={{ rotate: 180, scale: 0.9 }}
                       transition={{ duration: 0.3 }}
-                      onClick={() => {
-                        if (selectedBlock) {
-                          loadZoneForBlock(selectedBlock);
-                          loadWeatherForBlock(selectedBlock);
-                        }
-                      }}
-                      title="Perbarui data resmi MAGMA"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
+                      onClick={handleRefreshGeo}
+                      title="Perbarui data resmi MAGMA & curah hujan secara real-time"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024] disabled:opacity-60"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
                     </motion.button>
@@ -337,12 +346,7 @@ export default function BerandaPage() {
                     blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
                     blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
                     fieldSummary={selectedFieldSummary}
-                    onRefresh={() => {
-                      if (selectedBlock) {
-                        loadZoneForBlock(selectedBlock);
-                        loadWeatherForBlock(selectedBlock);
-                      }
-                    }}
+                    onRefresh={handleRefreshGeo}
                   />
                 </CollapsibleWidget>
               </div>
@@ -533,12 +537,7 @@ export default function BerandaPage() {
                 blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
                 blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
                 fieldSummary={selectedFieldSummary}
-                onRefresh={() => {
-                  if (selectedBlock) {
-                    loadZoneForBlock(selectedBlock);
-                    loadWeatherForBlock(selectedBlock);
-                  }
-                }}
+                onRefresh={handleRefreshGeo}
               />
             </CollapsibleWidget>
 
