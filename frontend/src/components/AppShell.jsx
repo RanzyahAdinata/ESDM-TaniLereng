@@ -1,0 +1,199 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  LayoutDashboard,
+  Map as MapIcon,
+  ClipboardCheck,
+  NotebookPen,
+  FileSpreadsheet,
+  HelpCircle,
+  LogOut,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useWorkspace } from '../context/WorkspaceContext.jsx';
+import GuideModal from './GuideModal.jsx';
+
+const NAV_ITEMS = [
+  { path: '/beranda', label: 'Beranda', icon: LayoutDashboard },
+  { path: '/peta', label: 'Peta', icon: MapIcon },
+  { path: '/cek-lahan', label: 'Cek Lahan', icon: ClipboardCheck },
+  { path: '/catatan', label: 'Catatan', icon: NotebookPen },
+  { path: '/ringkasan', label: 'Ringkasan', icon: FileSpreadsheet },
+];
+
+const ONBOARDING_SEEN_KEY = 'tanilereng_onboarding_seen_v1';
+
+export default function AppShell({ children, fullBleed = false }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
+  const { isOnline } = useWorkspace();
+
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  // Show gentle quick guide automatically once for brand-new users
+  useEffect(() => {
+    if (!localStorage.getItem(ONBOARDING_SEEN_KEY)) {
+      const timer = setTimeout(() => {
+        setGuideOpen(true);
+        localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  function handleLogout() {
+    logout();
+    navigate('/login');
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F8F9F7] text-[#1F261E]">
+      {/* Top Bar (matches all 5 UI reference screens) */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: TaniLereng Logo */}
+          <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">
+            <img
+              src="/assets/logo-tanilereng.png"
+              alt="TaniLereng"
+              className="h-8 w-auto object-contain sm:h-9"
+            />
+          </Link>
+
+          {/* Center: Dark Olive Pill Navigation (Desktop / Tablet) */}
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden items-center gap-1 rounded-full bg-[#263024] p-1.5 shadow-xs md:flex"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                location.pathname === item.path ||
+                (item.path === '/beranda' && location.pathname === '/dashboard');
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors lg:px-5 lg:text-sm ${
+                    isActive ? 'text-[#1F261E]' : 'text-neutral-200 hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeNavPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#F3DF7C]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right: Online/Offline Status, Panduan/Tentang, User */}
+          <div className="flex items-center gap-2">
+            <div
+              title={
+                isOnline
+                  ? 'Terhubung ke internet (data MAGMA & sinkronisasi aktif)'
+                  : 'Mode luring — menggunakan data tersimpan di perangkat'
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                isOnline
+                  ? 'border-[#E2E5DF] bg-white text-[#263024]'
+                  : 'border-amber-300 bg-amber-50 text-amber-900'
+              }`}
+            >
+              {isOnline ? (
+                <span className="h-2 w-2 rounded-xs bg-[#F3DF7C] ring-1 ring-[#263024]/50" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5 text-amber-700" />
+              )}
+              <span>{isOnline ? 'Online' : 'Luring'}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-3 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1]"
+              title="Panduan Penggunaan & Tentang TaniLereng"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden sm:inline">Panduan</span>
+            </button>
+
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={`Keluar (${user?.fullName || 'Akun'})`}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-3 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100"
+              >
+                <span className="hidden max-w-[100px] truncate lg:inline">{user?.fullName}</span>
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex h-9 items-center rounded-full bg-[#263024] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
+              >
+                Masuk
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <div className={`flex-1 ${fullBleed ? '' : 'pb-20 md:pb-6'}`}>{children}</div>
+
+      {/* Standard Footer for non-full-bleed pages */}
+      {!fullBleed && (
+        <footer className="hidden border-t border-[#E5E7E3] bg-white py-3 text-center text-xs text-neutral-500 md:block print:hidden">
+          Sumber data resmi: <strong>MAGMA Indonesia, PVMBG</strong> | Bukan kanal peringatan resmi
+          PVMBG.
+        </footer>
+      )}
+
+      {/* Mobile Bottom Navigation Bar (5 Tabs, min 48px touch target) */}
+      <nav
+        aria-label="Navigasi bawah mobile"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E7E3] bg-white/95 backdrop-blur md:hidden print:hidden"
+      >
+        <div className="grid grid-cols-5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              location.pathname === item.path ||
+              (item.path === '/beranda' && location.pathname === '/dashboard');
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+                  isActive ? 'text-[#263024]' : 'text-neutral-500'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                    isActive ? 'bg-[#F3DF7C] text-[#1F261E]' : 'bg-transparent'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Onboarding Guide & About Modal */}
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+    </div>
+  );
+}

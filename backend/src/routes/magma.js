@@ -1,0 +1,246 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { fetchMagmaEndpoint, MAGMA_API_BASE } from '../services/magmaService.js';
+
+const router = Router();
+
+const SEVEN_DAYS = 7 * 24 * 3600;
+const ONE_DAY = 24 * 3600;
+const ONE_HOUR = 3600;
+
+// Strict Indonesia bounding box validation
+const latLngSchema = z.object({
+  lat: z.coerce.number().min(-11.5, 'Latitude di luar wilayah Indonesia').max(6.5),
+  lng: z.coerce.number().min(94.5, 'Longitude di luar wilayah Indonesia').max(141.5),
+});
+
+/**
+ * GET /api/wilayah/provinsi
+ */
+router.get('/wilayah/provinsi', async (_req, res, next) => {
+  try {
+    const result = await fetchMagmaEndpoint('/v2/area/provinces', {
+      requiresAuth: true,
+      ttlSeconds: SEVEN_DAYS,
+    });
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/wilayah/kabupaten?provinsi_id=...
+ */
+router.get('/wilayah/kabupaten', async (req, res, next) => {
+  try {
+    const provinceId = String(req.query.provinsi_id || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(provinceId)) {
+      return res.status(400).json({ error: 'Parameter provinsi_id tidak valid.' });
+    }
+    const result = await fetchMagmaEndpoint(`/v2/area/provinces/${provinceId}/cities`, {
+      requiresAuth: true,
+      ttlSeconds: SEVEN_DAYS,
+    });
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/wilayah/kecamatan?kabupaten_id=...
+ */
+router.get('/wilayah/kecamatan', async (req, res, next) => {
+  try {
+    const cityId = String(req.query.kabupaten_id || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(cityId)) {
+      return res.status(400).json({ error: 'Parameter kabupaten_id tidak valid.' });
+    }
+    const result = await fetchMagmaEndpoint(`/v2/area/cities/${cityId}/districts`, {
+      requiresAuth: true,
+      ttlSeconds: SEVEN_DAYS,
+    });
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/zona?lat=&lng=
+ * Proxies GET /api/public/geohazard/my-location with 4-decimal rounding & 7-day cache.
+ */
+router.get('/zona', async (req, res, next) => {
+  try {
+    const parsed = latLngSchema.safeParse({
+      lat: req.query.lat,
+      lng: req.query.lng,
+    });
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Koordinat tidak valid.' });
+    }
+
+    const lat = parsed.data.lat.toFixed(4);
+    const lng = parsed.data.lng.toFixed(4);
+
+    const result = await fetchMagmaEndpoint(
+      `/public/geohazard/my-location?lat=${lat}&lng=${lng}`,
+      {
+        requiresAuth: false,
+        ttlSeconds: SEVEN_DAYS,
+      }
+    );
+
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/laporan?province_id=&city_id=&page=
+ * Proxies MAGMA ground-movement/filter or ground-movement/latest.
+ */
+router.get('/laporan', async (req, res, next) => {
+  try {
+    const provinceId = String(req.query.province_id || '').trim();
+    const cityId = String(req.query.city_id || '').trim();
+    const search = String(req.query.search || '').trim().slice(0, 80);
+    const page = Math.max(1, Math.min(20, Number(req.query.page || 1) || 1));
+
+    const params = new URLSearchParams();
+    if (provinceId && /^[A-Za-z0-9_-]{1,32}$/.test(provinceId)) {
+      params.set('province_id', provinceId);
+    }
+    if (cityId && /^[A-Za-z0-9_-]{1,32}$/.test(cityId)) {
+      params.set('city_id', cityId);
+    }
+    if (search) {
+      params.set('search', search);
+    }
+    params.set('page', String(page));
+
+    const hasFilter = provinceId || cityId || search || page > 1;
+    const endpoint = hasFilter
+      ? `/v2/ground-movement/filter?${params.toString()}`
+      : '/v2/ground-movement/latest';
+
+    const result = await fetchMagmaEndpoint(endpoint, {
+      requiresAuth: true,
+      ttlSeconds: ONE_HOUR,
+    });
+
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/laporan/:id
+ * Proxies official PVMBG ground-movement report detail (24h cache).
+ */
+router.get('/laporan/:id', async (req, res, next) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+      return res.status(400).json({ error: 'ID laporan tidak valid.' });
+    }
+
+    const result = await fetchMagmaEndpoint(`/v2/ground-movement/${id}`, {
+      requiresAuth: true,
+      ttlSeconds: ONE_DAY,
+    });
+
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * GET /api/wms
+ * Strict allowlisted WMS proxy to MAGMA Indonesia (workspace `pmbgi` only).
+ * Prevents SSRF / open proxy abuse (Hackathon Security Checklist).
+ */
+const ALLOWED_WMS_REQUESTS = new Set(['GetMap', 'GetLegendGraphic', 'GetFeatureInfo']);
+const ALLOWED_WMS_PARAMS = [
+  'service',
+  'version',
+  'request',
+  'layers',
+  'layer',
+  'styles',
+  'format',
+  'transparent',
+  'width',
+  'height',
+  'srs',
+  'crs',
+  'bbox',
+  'query_layers',
+  'info_format',
+  'x',
+  'y',
+  'i',
+  'j',
+];
+
+function isAllowedLayer(layerName) {
+  if (!layerName) return false;
+  const clean = layerName.replace(/^pmbgi:/, '');
+  if (clean === 'zkgt_indonesia') return true;
+  if (/^prakiraan_202\d_(?:[1-9]|1[0-2])$/.test(clean)) return true;
+  return false;
+}
+
+router.get('/wms', async (req, res, next) => {
+  try {
+    const queryLower = {};
+    for (const [k, v] of Object.entries(req.query)) {
+      queryLower[k.toLowerCase()] = String(v);
+    }
+
+    const wmsRequest = queryLower.request || 'GetMap';
+    if (!ALLOWED_WMS_REQUESTS.has(wmsRequest)) {
+      return res.status(400).json({ error: 'Parameter WMS request tidak diizinkan.' });
+    }
+
+    const targetLayer = queryLower.layers || queryLower.layer || '';
+    if (!isAllowedLayer(targetLayer)) {
+      return res.status(400).json({ error: 'Layer WMS tidak masuk daftar putih.' });
+    }
+
+    const upstreamParams = new URLSearchParams();
+    upstreamParams.set('workspace', 'pmbgi');
+    for (const key of ALLOWED_WMS_PARAMS) {
+      if (queryLower[key] !== undefined) {
+        upstreamParams.set(key, queryLower[key]);
+      }
+    }
+
+    const upstreamUrl = `${MAGMA_API_BASE}/public/geohazard/map-layer/wms?${upstreamParams.toString()}`;
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'TaniLereng-Hackathon2026/1.0',
+      },
+    });
+
+    if (!upstreamRes.ok) {
+      return res.status(upstreamRes.status).json({ error: 'Gagal memuat layer WMS MAGMA.' });
+    }
+
+    const contentType = upstreamRes.headers.get('content-type') || 'image/png';
+    const buffer = Buffer.from(await upstreamRes.arrayBuffer());
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(buffer);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+export default router;

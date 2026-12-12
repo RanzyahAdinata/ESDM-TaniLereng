@@ -57,3 +57,66 @@ export function fetchCurrentUser(token) {
     },
   });
 }
+
+// --- MAGMA Indonesia Official Data (via Backend Proxy) ---
+
+export function fetchMagmaZone(lat, lng) {
+  return apiGet(`/zona?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+}
+
+export function fetchMagmaReports({ provinceId = '', cityId = '', page = 1 } = {}) {
+  const params = new URLSearchParams();
+  if (provinceId) params.set('province_id', provinceId);
+  if (cityId) params.set('city_id', cityId);
+  if (page > 1) params.set('page', String(page));
+  const qs = params.toString();
+  return apiGet(`/laporan${qs ? `?${qs}` : ''}`);
+}
+
+export function fetchMagmaReportDetail(id) {
+  return apiGet(`/laporan/${encodeURIComponent(id)}`);
+}
+
+// --- Authenticated Workspace Sync (Supabase via Backend) ---
+
+function authHeaders(token) {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function fetchWorkspace(token) {
+  return apiGet('/workspace', { headers: authHeaders(token) });
+}
+
+export function syncFarmCard(token, payload) {
+  return request('/workspace/farm-card', {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function syncBlock(token, payload) {
+  return apiPost('/workspace/blocks', payload, { headers: authHeaders(token) });
+}
+
+export function removeRemoteBlock(token, id) {
+  return request(`/workspace/blocks/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}
+
+export function syncCheck(token, payload) {
+  return apiPost('/workspace/checks', payload, { headers: authHeaders(token) });
+}
+
+export function syncNote(token, payload) {
+  return apiPost('/workspace/notes', payload, { headers: authHeaders(token) });
+}
+
+export function removeRemoteNote(token, id) {
+  return request(`/workspace/notes/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}

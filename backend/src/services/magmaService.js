@@ -1,53 +1,120 @@
 import { env, isMagmaConfigured } from '../config/env.js';
+import { getSupabaseClient } from '../config/supabase.js';
 import { cacheService } from './cacheService.js';
 
 /**
- * MAGMA Indonesia API (PVMBG) Server-Side Client
+ * MAGMA Indonesia OPEN API v2 (Public) — Server-Side Client
  *
- * Strictly enforces MAGMA API Hackathon 2026 rules:
- * 1. All MAGMA API calls run ONLY on the backend (never exposed to browser).
- * 2. Bearer token is reused; login is guarded to max 1 request per hour.
- * 3. Responses are cached with timestamps; raw official status/activity
- *    values are NEVER altered or reinterpreted.
- * 4. Every response includes mandatory PVMBG attribution & disclaimer metadata.
+ * Strictly enforces MAGMA API Hackathon 2026 & TaniLereng-Spesifikasi.md:
+ * 1. All MAGMA calls run ONLY on backend (never browser).
+ * 2. Login endpoint: POST /api/login/stakeholder (max 1 successful login/hr).
+ *    Token is persisted in Supabase `magma_cache` + memory so serverless cold
+ *    starts NEVER burn the login rate limit.
+ * 3. Mandatory caching (in-memory + Supabase persistent cache) with `diambil_pada`
+ *    timestamp and `kedaluwarsa` flag.
+ * 4. Official status/zone/report data is returned verbatim — NEVER altered or scored.
  */
 
+export const MAGMA_ORIGIN = 'https://magma.esdm.go.id';
+export const MAGMA_API_BASE = `${MAGMA_ORIGIN}/api`;
+
 export const MAGMA_ATTRIBUTION = {
+  sumber: 'MAGMA Indonesia, PVMBG',
   source: 'MAGMA Indonesia, PVMBG',
   disclaimer:
     'Aplikasi ini bukan merupakan kanal peringatan resmi PVMBG. Untuk informasi resmi, kunjungi https://magma.esdm.go.id.',
 };
 
-let cachedBearerToken = env.magmaBearerToken || null;
-let lastLoginAttemptAt = 0;
+const TOKEN_CACHE_KEY = 'magma:bearer_token';
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+let memoryBearerToken = env.magmaBearerToken || null;
+let lastLoginAttemptAt = 0;
+
 /**
- * Obtains or reuses the MAGMA Bearer Token.
- * Guards login endpoint to at most 1 call per hour per credential.
- * Note: Update the login path/payload to match the official Postman docs
- * (https://documenter.getpostman.com/view/8106830/2sBY4Mu1rW) once endpoints are wired.
+ * Read from persistent Supabase magma_cache table.
  */
-export async function getMagmaToken({ loginEndpoint = '/v1/auth/login' } = {}) {
-  if (cachedBearerToken) {
-    return cachedBearerToken;
+async function readPersistentCache(cacheKey) {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+
+  try {
+    const { data, error } = await supabase
+      .from('magma_cache')
+      .select('payload, fetched_at, ttl_seconds')
+      .eq('cache_key', cacheKey)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    const fetchedMs = new Date(data.fetched_at).getTime();
+    const isExpired = Date.now() > fetchedMs + data.ttl_seconds * 1000;
+
+    return {
+      data: data.payload,
+      fetchedAt: data.fetched_at,
+      ttlSeconds: data.ttl_seconds,
+      isExpired,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Write to persistent Supabase magma_cache table.
+ */
+async function writePersistentCache(cacheKey, payload, ttlSeconds) {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+
+  try {
+    await supabase.from('magma_cache').upsert(
+      {
+        cache_key: cacheKey,
+        payload,
+        fetched_at: new Date().toISOString(),
+        ttl_seconds: ttlSeconds,
+      },
+      { onConflict: 'cache_key' }
+    );
+  } catch {
+    // Non-fatal: in-memory cache still works
+  }
+}
+
+/**
+ * Obtains or reuses the MAGMA Bearer Token via POST /api/login/stakeholder.
+ * Guards login to at most 1 attempt per hour per credential.
+ */
+export async function getMagmaToken({ forceRefresh = false } = {}) {
+  if (!forceRefresh && memoryBearerToken) {
+    return memoryBearerToken;
+  }
+
+  // Check persistent Supabase token store before attempting login
+  if (!forceRefresh) {
+    const persisted = await readPersistentCache(TOKEN_CACHE_KEY);
+    if (persisted?.data?.token) {
+      memoryBearerToken = persisted.data.token;
+      return memoryBearerToken;
+    }
   }
 
   if (!env.magmaAppId || !env.magmaSecretKey) {
-    throw new Error('MAGMA API credentials are not configured on the server.');
+    throw new Error('Kredensial API MAGMA belum dikonfigurasi pada server.');
   }
 
   const now = Date.now();
   if (now - lastLoginAttemptAt < ONE_HOUR_MS) {
     throw new Error(
-      'MAGMA login rate-limit guard active (max 1 login request per hour). Set MAGMA_BEARER_TOKEN in environment variables to reuse an existing token.'
+      'Penjaga batas login MAGMA aktif (maksimal 1 permintaan login per jam). Gunakan token tersimpan.'
     );
   }
 
   lastLoginAttemptAt = now;
 
-  const url = `${env.magmaApiBaseUrl.replace(/\/$/, '')}${loginEndpoint}`;
-  const response = await fetch(url, {
+  const response = await fetch(`${MAGMA_API_BASE}/login/stakeholder`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -60,69 +127,147 @@ export async function getMagmaToken({ loginEndpoint = '/v1/auth/login' } = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`MAGMA authentication failed with status ${response.status}`);
+    throw new Error(`Autentikasi MAGMA gagal (HTTP ${response.status})`);
   }
 
   const payload = await response.json();
-  const token = payload?.token || payload?.access_token || payload?.data?.token;
+  const token =
+    payload?.token ||
+    payload?.access_token ||
+    payload?.data?.token ||
+    payload?.data?.access_token;
 
   if (!token) {
-    throw new Error('MAGMA authentication response did not include a bearer token.');
+    throw new Error('Respons login MAGMA tidak menyertakan bearer token.');
   }
 
-  cachedBearerToken = token;
-  return cachedBearerToken;
+  memoryBearerToken = token;
+  // Store token persistently for 7 days (valid until competition end)
+  await writePersistentCache(TOKEN_CACHE_KEY, { token }, 7 * 24 * 3600);
+  return memoryBearerToken;
 }
 
 /**
- * Fetches an official MAGMA API endpoint with mandatory server-side caching
- * and attribution metadata.
+ * Fetches an official MAGMA API endpoint with dual-layer caching (memory + Supabase).
+ * If MAGMA API returns 429 or fails temporarily, returns stale cache clearly marked
+ * with `kedaluwarsa: true` (compliant with Hackathon Section 8.4).
  */
-export async function fetchMagmaEndpoint(endpointPath, { ttlSeconds = env.magmaCacheTtlSeconds } = {}) {
-  if (!isMagmaConfigured()) {
-    throw new Error('MAGMA API is not configured.');
-  }
+export async function fetchMagmaEndpoint(
+  endpointPath,
+  { requiresAuth = true, ttlSeconds = 3600 } = {}
+) {
+  const normalizedPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
+  const cacheKey = `magma:${normalizedPath}`;
 
-  const cacheKey = `magma:${endpointPath}`;
-  const cached = cacheService.get(cacheKey);
-
-  if (cached) {
+  // 1. Check fast in-memory cache
+  const memCached = cacheService.get(cacheKey);
+  if (memCached) {
     return {
-      data: cached.data,
+      data: memCached.data,
       meta: {
         ...MAGMA_ATTRIBUTION,
-        fetchedAt: cached.fetchedAt,
+        diambil_pada: memCached.fetchedAt,
+        fetchedAt: memCached.fetchedAt,
+        kedaluwarsa: false,
         cached: true,
-        ttlSeconds: cached.ttlSeconds,
+        ttl_seconds: memCached.ttlSeconds,
       },
     };
   }
 
-  const token = await getMagmaToken();
-  const url = `${env.magmaApiBaseUrl.replace(/\/$/, '')}/${endpointPath.replace(/^\//, '')}`;
-
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`MAGMA API request failed (${response.status})`);
+  // 2. Check persistent Supabase cache
+  const dbCached = await readPersistentCache(cacheKey);
+  if (dbCached && !dbCached.isExpired) {
+    cacheService.set(cacheKey, dbCached.data, dbCached.ttlSeconds);
+    return {
+      data: dbCached.data,
+      meta: {
+        ...MAGMA_ATTRIBUTION,
+        diambil_pada: dbCached.fetchedAt,
+        fetchedAt: dbCached.fetchedAt,
+        kedaluwarsa: false,
+        cached: true,
+        ttl_seconds: dbCached.ttlSeconds,
+      },
+    };
   }
 
-  const data = await response.json();
-  const stored = cacheService.set(cacheKey, data, ttlSeconds);
+  // 3. Fetch fresh from official MAGMA API
+  if (requiresAuth && !isMagmaConfigured()) {
+    throw new Error('API MAGMA belum dikonfigurasi pada server.');
+  }
 
-  return {
-    data: stored.data,
-    meta: {
-      ...MAGMA_ATTRIBUTION,
-      fetchedAt: stored.fetchedAt,
-      cached: false,
-      ttlSeconds: stored.ttlSeconds,
-    },
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'TaniLereng-Hackathon2026/1.0',
   };
+
+  if (requiresAuth) {
+    const token = await getMagmaToken();
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const url = `${MAGMA_API_BASE}${normalizedPath}`;
+
+  try {
+    let response = await fetch(url, { method: 'GET', headers });
+
+    // If 401 on authenticated route, try refreshing token once (guarded by 1/hr limit)
+    if (response.status === 401 && requiresAuth) {
+      const freshToken = await getMagmaToken({ forceRefresh: true });
+      headers.Authorization = `Bearer ${freshToken}`;
+      response = await fetch(url, { method: 'GET', headers });
+    }
+
+    if (!response.ok) {
+      // Serve stale cache if available on 429 or upstream outage
+      if (dbCached) {
+        return {
+          data: dbCached.data,
+          meta: {
+            ...MAGMA_ATTRIBUTION,
+            diambil_pada: dbCached.fetchedAt,
+            fetchedAt: dbCached.fetchedAt,
+            kedaluwarsa: true,
+            cached: true,
+            ttl_seconds: dbCached.ttlSeconds,
+            note: 'Menampilkan data tersimpan (Data lama) karena layanan MAGMA sedang sibuk.',
+          },
+        };
+      }
+      throw new Error(`Permintaan ke MAGMA API gagal (HTTP ${response.status})`);
+    }
+
+    const data = await response.json();
+    const stored = cacheService.set(cacheKey, data, ttlSeconds);
+    await writePersistentCache(cacheKey, data, ttlSeconds);
+
+    return {
+      data: stored.data,
+      meta: {
+        ...MAGMA_ATTRIBUTION,
+        diambil_pada: stored.fetchedAt,
+        fetchedAt: stored.fetchedAt,
+        kedaluwarsa: false,
+        cached: false,
+        ttl_seconds: stored.ttlSeconds,
+      },
+    };
+  } catch (err) {
+    if (dbCached) {
+      return {
+        data: dbCached.data,
+        meta: {
+          ...MAGMA_ATTRIBUTION,
+          diambil_pada: dbCached.fetchedAt,
+          fetchedAt: dbCached.fetchedAt,
+          kedaluwarsa: true,
+          cached: true,
+          ttl_seconds: dbCached.ttlSeconds,
+          note: 'Menampilkan data tersimpan (Data lama).',
+        },
+      };
+    }
+    throw err;
+  }
 }

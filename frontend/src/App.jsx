@@ -1,18 +1,18 @@
-import { useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext.jsx';
-import Navbar from './components/Navbar.jsx';
-import AttributionFooter from './components/AttributionFooter.jsx';
-import PageTransition from './components/PageTransition.jsx';
+import { WorkspaceProvider } from './context/WorkspaceContext.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
-import HomePage from './pages/HomePage.jsx';
+import BerandaPage from './pages/BerandaPage.jsx';
+import PetaPage from './pages/PetaPage.jsx';
+import CekLahanPage from './pages/CekLahanPage.jsx';
+import CatatanPage from './pages/CatatanPage.jsx';
+import RingkasanPage from './pages/RingkasanPage.jsx';
 
 function AnimatedRoutes() {
   const location = useLocation();
-  const [lastUpdated, setLastUpdated] = useState(null);
 
   return (
     <AnimatePresence mode="wait">
@@ -20,16 +20,15 @@ function AnimatedRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/dashboard"
-          element={
-            <PageTransition className="flex min-h-screen flex-col bg-slate-50">
-              <Navbar />
-              <HomePage onTimestampUpdate={setLastUpdated} />
-              <AttributionFooter lastUpdated={lastUpdated} />
-            </PageTransition>
-          }
-        />
+
+        {/* Main 5 TaniLereng App Screens */}
+        <Route path="/beranda" element={<BerandaPage />} />
+        <Route path="/dashboard" element={<Navigate to="/beranda" replace />} />
+        <Route path="/peta" element={<PetaPage />} />
+        <Route path="/cek-lahan" element={<CekLahanPage />} />
+        <Route path="/catatan" element={<CatatanPage />} />
+        <Route path="/ringkasan" element={<RingkasanPage />} />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
@@ -39,9 +38,11 @@ function AnimatedRoutes() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <AnimatedRoutes />
-      </BrowserRouter>
+      <WorkspaceProvider>
+        <BrowserRouter>
+          <AnimatedRoutes />
+        </BrowserRouter>
+      </WorkspaceProvider>
     </AuthProvider>
   );
 }

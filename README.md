@@ -58,6 +58,9 @@ ESDM-TaniLereng/
 | Tailwind CSS | `^4.0.9` | https://tailwindcss.com | MIT |
 | Lucide React | `^0.475.0` | https://lucide.dev | ISC |
 | Framer Motion | `^12.4.7` | https://motion.dev | MIT |
+| Leaflet | `^1.9.4` | https://leafletjs.com | BSD-2-Clause |
+| OpenStreetMap Tiles | Data Peta | https://www.openstreetmap.org | ODbL |
+| idb (IndexedDB) | `^8.0.2` | https://github.com/jakearchibald/idb | ISC |
 | Express.js | `^4.21.2` | https://expressjs.com | MIT |
 | Helmet | `^8.0.0` | https://helmetjs.github.io | MIT |
 | CORS | `^2.8.5` | https://github.com/expressjs/cors | MIT |

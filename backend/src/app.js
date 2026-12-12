@@ -6,14 +6,20 @@ import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
+import magmaRoutes from './routes/magma.js';
+import workspaceRoutes from './routes/workspace.js';
 
 const app = express();
 
 // Trust proxy when deployed behind Vercel
 app.set('trust proxy', 1);
 
-// Security headers
-app.use(helmet());
+// Security headers (allow cross-origin image responses for WMS map tiles)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 // CORS configuration
 const allowedOrigins = env.corsOrigin
@@ -34,9 +40,9 @@ app.use(
   })
 );
 
-// Request body limits (input validation & security compliance)
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+// Request body limits (allows compressed JPEG photo notes up to ~2.5mb)
+app.use(express.json({ limit: '3mb' }));
+app.use(express.urlencoded({ extended: true, limit: '3mb' }));
 
 // Apply rate limiting to all API routes
 app.use('/api', apiRateLimiter);
@@ -44,6 +50,8 @@ app.use('/api', apiRateLimiter);
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api', magmaRoutes);
+app.use('/api/workspace', workspaceRoutes);
 
 // Error handlers
 app.use(notFoundHandler);
