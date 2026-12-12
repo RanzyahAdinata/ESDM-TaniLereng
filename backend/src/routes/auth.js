@@ -67,6 +67,7 @@ const updateProfileSchema = z.object({
         /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
       'Format foto profil harus berupa gambar JPEG, PNG, atau WebP.'
     )
+    .nullable()
     .optional(),
 });
 

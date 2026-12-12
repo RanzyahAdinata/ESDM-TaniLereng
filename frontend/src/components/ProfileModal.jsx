@@ -45,6 +45,7 @@ export default function ProfileModal({ open, onClose, onLogout }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdMsg, setPwdMsg] = useState({ type: '', text: '' });
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   useEffect(() => {
     if (open && user) {
@@ -55,6 +56,10 @@ export default function ProfileModal({ open, onClose, onLogout }) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setConfirmLogoutOpen(false);
+    }
+    if (!open) {
+      setConfirmLogoutOpen(false);
     }
   }, [open, user]);
 
@@ -440,27 +445,85 @@ export default function ProfileModal({ open, onClose, onLogout }) {
             </div>
 
             {/* Footer with Logout shortcut */}
-            <div className="flex items-center justify-between border-t border-[#ECEEE9] bg-[#FAFBF9] px-5 py-3 sm:px-6">
+            <div className="flex items-center justify-between gap-3 border-t border-[#ECEEE9] bg-[#FAFBF9] px-5 py-3.5 sm:px-6">
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  onLogout?.();
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700"
+                onClick={() => setConfirmLogoutOpen(true)}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-red-700 active:scale-[0.99]"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Keluar dari Akun</span>
+                <LogOut className="h-4 w-4" />
+                <span>Keluar Akun</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-xl border border-neutral-300 bg-white px-4 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-700 shadow-2xs transition-colors hover:bg-neutral-100 active:scale-[0.99]"
               >
                 Tutup
               </button>
             </div>
           </motion.div>
+
+          {/* Compact Logout Confirmation Alert */}
+          <AnimatePresence>
+            {confirmLogoutOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmLogoutOpen(false);
+                }}
+                className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94, y: 8 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="logout-confirm-title"
+                  className="w-full max-w-[320px] rounded-2xl border border-[#E5E7E3] bg-white p-5 text-center shadow-2xl"
+                >
+                  <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
+                    <LogOut className="h-5 w-5" />
+                  </div>
+                  <h4
+                    id="logout-confirm-title"
+                    className="text-base font-extrabold text-[#1F261E]"
+                  >
+                    Keluar dari Akun?
+                  </h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                    Apakah Anda yakin ingin keluar dari akun TaniLereng saat ini?
+                  </p>
+                  <div className="mt-4 flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmLogoutOpen(false)}
+                      className="flex-1 cursor-pointer rounded-xl border border-neutral-300 bg-white py-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 sm:text-sm"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmLogoutOpen(false);
+                        onClose();
+                        onLogout?.();
+                      }}
+                      className="flex-1 cursor-pointer rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-red-700 sm:text-sm"
+                    >
+                      Ya, Keluar
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>

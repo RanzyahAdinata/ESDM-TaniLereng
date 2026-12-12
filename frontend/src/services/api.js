@@ -8,13 +8,14 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 async function request(path, options = {}) {
+  const { headers: customHeaders = {}, ...restOptions } = options;
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...restOptions,
     headers: {
       Accept: 'application/json',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
+      ...(restOptions.body ? { 'Content-Type': 'application/json' } : {}),
+      ...customHeaders,
     },
-    ...options,
   });
 
   const data = await response.json().catch(() => ({}));
