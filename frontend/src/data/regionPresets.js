@@ -713,6 +713,9 @@ export function buildRegionBundle(location, realFarmlands = []) {
       isPreset: true,
       farmCardPatch: {
         group_name: matched.groupName,
+        province_id: '',
+        city_id: '',
+        district_id: '',
         district_name: matched.district,
         city_name: matched.city,
         province_name: matched.province,
@@ -729,6 +732,9 @@ export function buildRegionBundle(location, realFarmlands = []) {
     isPreset: false,
     farmCardPatch: {
       group_name: `Kelompok Tani Lereng ${shortPlace}`,
+      province_id: '',
+      city_id: '',
+      district_id: '',
       district_name: location.district || `Kec. ${shortPlace}`,
       city_name: location.city || shortPlace,
       province_name: location.province || '',

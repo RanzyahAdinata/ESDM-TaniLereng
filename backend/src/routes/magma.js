@@ -542,8 +542,71 @@ function isValidIndonesiaCoord(lat, lng) {
   return Number.isFinite(la) && Number.isFinite(ln) && la !== 0 && ln !== 0 && la >= -11.5 && la <= 6.5 && ln >= 94.5 && ln <= 141.5;
 }
 
-function enrichAndFilterLocalReports(items, { refLat, refLng, mustMatchTerm = '', maxKm = 180 }) {
+const PROVINCE_NAME_TO_ID = {
+  aceh: '11',
+  'nanggroe aceh darussalam': '11',
+  'sumatera utara': '12',
+  'sumatera barat': '13',
+  riau: '14',
+  jambi: '15',
+  'sumatera selatan': '16',
+  bengkulu: '17',
+  lampung: '18',
+  'kepulauan bangka belitung': '19',
+  'bangka belitung': '19',
+  'kepulauan riau': '21',
+  'dki jakarta': '31',
+  jakarta: '31',
+  'jawa barat': '32',
+  'west java': '32',
+  'jawa tengah': '33',
+  'central java': '33',
+  'di yogyakarta': '34',
+  'daerah istimewa yogyakarta': '34',
+  yogyakarta: '34',
+  'jawa timur': '35',
+  'east java': '35',
+  banten: '36',
+  bali: '51',
+  'nusa tenggara barat': '52',
+  ntb: '52',
+  'nusa tenggara timur': '53',
+  ntt: '53',
+  'kalimantan barat': '61',
+  'kalimantan tengah': '62',
+  'kalimantan selatan': '63',
+  'kalimantan timur': '64',
+  'kalimantan utara': '65',
+  'sulawesi utara': '71',
+  'sulawesi tengah': '72',
+  'sulawesi selatan': '73',
+  'sulawesi tenggara': '74',
+  gorontalo: '75',
+  'sulawesi barat': '76',
+  maluku: '81',
+  'maluku utara': '82',
+  papua: '91',
+  'papua barat': '92',
+  'papua selatan': '93',
+  'papua tengah': '94',
+  'papua pegunungan': '95',
+  'papua barat daya': '96',
+};
+
+function resolveProvinceId(provinceName = '') {
+  const key = cleanRegionQuery(provinceName).toLowerCase();
+  if (!key) return '';
+  if (PROVINCE_NAME_TO_ID[key]) return PROVINCE_NAME_TO_ID[key];
+  const entry = Object.entries(PROVINCE_NAME_TO_ID).find(([name]) => key.includes(name));
+  return entry ? entry[1] : '';
+}
+
+function enrichAndFilterLocalReports(
+  items,
+  { refLat, refLng, mustMatchTerm = '', requiredProvince = '', maxKm = 180 }
+) {
   const term = mustMatchTerm.toLowerCase().trim();
+  const reqProv = requiredProvince.toLowerCase().trim();
   const hasRef = isValidIndonesiaCoord(refLat, refLng);
 
   const enriched = items
@@ -557,12 +620,17 @@ function enrichAndFilterLocalReports(items, { refLat, refLng, mustMatchTerm = ''
       return distKm != null ? { ...rep, distance_km: distKm } : rep;
     })
     .filter((rep) => {
+      // Strictly reject reports explicitly belonging to a DIFFERENT province
+      if (reqProv && rep.provinsi) {
+        const repProv = String(rep.provinsi).toLowerCase();
+        if (!repProv.includes(reqProv)) return false;
+      }
       // If report has valid coordinates and is farther than maxKm from the selected farm, exclude it
       if (rep.distance_km != null && rep.distance_km > maxKm) {
         return false;
       }
-      // If a geographic term is required and coordinates are missing, confirm text mentions the region
-      if (term && rep.distance_km == null) {
+      // If a geographic term is required, confirm text mentions the region
+      if (term) {
         const hay = `${rep.judul || ''} ${rep.title || ''} ${rep.kabupaten_kota || ''} ${rep.provinsi || ''} ${rep.kecamatan || ''}`.toLowerCase();
         if (!hay.includes(term)) return false;
       }
@@ -584,12 +652,12 @@ function enrichAndFilterLocalReports(items, { refLat, refLng, mustMatchTerm = ''
  * GET /api/laporan?province_id=&city_id=&province_name=&city_name=&lat=&lng=&page=&refresh=1
  * Proxies official MAGMA PVMBG ground-movement (Gerakan Tanah) reports strictly
  * scoped to the selected farm's Kabupaten/Kota or nearby surrounding Province
- * (never mixes unrelated disasters from distant islands).
+ * (never mixes unrelated disasters from another province/island).
  */
 router.get('/laporan', async (req, res, next) => {
   try {
-    const provinceId = String(req.query.province_id || '').trim();
-    const cityId = String(req.query.city_id || '').trim();
+    const rawProvinceId = String(req.query.province_id || '').trim();
+    const rawCityId = String(req.query.city_id || '').trim();
     const provinceName = String(req.query.province_name || '').trim().slice(0, 80);
     const cityName = String(req.query.city_name || '').trim().slice(0, 80);
     const search = String(req.query.search || '').trim().slice(0, 80);
@@ -598,10 +666,24 @@ router.get('/laporan', async (req, res, next) => {
     const page = Math.max(1, Math.min(20, Number(req.query.page || 1) || 1));
     const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
 
-    const validProvId = provinceId && /^[A-Za-z0-9_-]{1,32}$/.test(provinceId) ? provinceId : '';
-    const validCityId = cityId && /^[A-Za-z0-9_-]{1,32}$/.test(cityId) ? cityId : '';
     const cleanCity = cleanRegionQuery(cityName);
     const cleanProv = cleanRegionQuery(provinceName);
+
+    // Derive authoritative BPS province ID from province_name so stale client IDs never leak another province
+    const derivedProvId = resolveProvinceId(provinceName);
+    const validProvId = derivedProvId
+      ? derivedProvId
+      : rawProvinceId && /^[A-Za-z0-9_-]{1,32}$/.test(rawProvinceId)
+        ? rawProvinceId
+        : '';
+    // Only trust city_id if its 2-digit prefix matches the resolved province_id
+    const validCityId =
+      rawCityId &&
+      /^[A-Za-z0-9_-]{1,32}$/.test(rawCityId) &&
+      (!validProvId || rawCityId.startsWith(validProvId))
+        ? rawCityId
+        : '';
+
     const hasRegionFilter = Boolean(validProvId || validCityId || cleanCity || cleanProv || search);
 
     const attempts = [];
@@ -611,16 +693,18 @@ router.get('/laporan', async (req, res, next) => {
         scope: 'pencarian',
         scopeLabel: search,
         mustMatchTerm: '',
+        requiredProvince: '',
         maxKm: 250,
       });
     } else if (hasRegionFilter) {
-      // 1. Exact Kabupaten/Kota by official ID
+      // 1. Exact Kabupaten/Kota by official ID (only when consistent with province)
       if (validProvId && validCityId) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&city_id=${encodeURIComponent(validCityId)}&page=${page}`,
           scope: 'kabupaten',
           scopeLabel: cityName || 'Kabupaten/Kota',
           mustMatchTerm: '',
+          requiredProvince: cleanProv,
           maxKm: 120,
         });
       }
@@ -631,6 +715,7 @@ router.get('/laporan', async (req, res, next) => {
           scope: 'kabupaten',
           scopeLabel: cityName || cleanCity,
           mustMatchTerm: cleanCity,
+          requiredProvince: cleanProv,
           maxKm: 120,
         });
       }
@@ -639,26 +724,28 @@ router.get('/laporan', async (req, res, next) => {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?province_id=${encodeURIComponent(validProvId)}&page=${page}`,
           scope: 'sekitar',
-          scopeLabel: `Sekitar ${cityName || provinceName}`,
+          scopeLabel: provinceName || `Sekitar ${cityName}`,
           mustMatchTerm: '',
+          requiredProvince: cleanProv,
           maxKm: 160,
         });
       } else if (cleanProv) {
         attempts.push({
           endpoint: `/v2/ground-movement/filter?search=${encodeURIComponent(cleanProv)}&page=${page}`,
           scope: 'sekitar',
-          scopeLabel: `Sekitar ${cityName || provinceName}`,
+          scopeLabel: provinceName || `Sekitar ${cityName}`,
           mustMatchTerm: cleanProv,
+          requiredProvince: cleanProv,
           maxKm: 160,
         });
       }
     } else {
-      // Only when no region filter is supplied at all
       attempts.push({
         endpoint: `/v2/ground-movement?page=${page}`,
         scope: 'indonesia',
         scopeLabel: 'Indonesia',
         mustMatchTerm: '',
+        requiredProvince: '',
         maxKm: 5000,
       });
     }
@@ -677,6 +764,7 @@ router.get('/laporan', async (req, res, next) => {
               refLat,
               refLng,
               mustMatchTerm: attempt.mustMatchTerm,
+              requiredProvince: attempt.requiredProvince,
               maxKm: attempt.maxKm,
             })
           : rawItems;

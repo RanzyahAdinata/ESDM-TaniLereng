@@ -247,7 +247,7 @@ export function WorkspaceProvider({ children }) {
     async ({ overrideCard = null, refresh = false } = {}) => {
       if (!isOnline) return;
       const targetCard = overrideCard || farmCard;
-      const regionKey = `${targetCard?.province_id || ''}|${targetCard?.city_id || ''}|${targetCard?.province_name || ''}|${targetCard?.city_name || ''}`;
+      const regionKey = `v2|${targetCard?.province_name || ''}|${targetCard?.city_name || ''}`;
       lastReportsRegionRef.current = regionKey;
       setMagmaLoading(true);
       try {
@@ -332,10 +332,10 @@ export function WorkspaceProvider({ children }) {
   // Auto-load official PVMBG reports when online and region changes or reports are empty
   useEffect(() => {
     if (!ready || !isOnline) return;
-    const regionKey = `${farmCard?.province_id || ''}|${farmCard?.city_id || ''}|${farmCard?.province_name || ''}|${farmCard?.city_name || ''}`;
+    const regionKey = `v2|${farmCard?.province_name || ''}|${farmCard?.city_name || ''}`;
     const needsFetch =
-      (reports.length === 0 && lastReportsRegionRef.current !== regionKey) ||
-      (reportsMeta?.region_key && reportsMeta.region_key !== regionKey && lastReportsRegionRef.current !== regionKey);
+      lastReportsRegionRef.current !== regionKey &&
+      (reports.length === 0 || reportsMeta?.region_key !== regionKey);
     if (needsFetch) {
       loadMagmaReports();
     }
