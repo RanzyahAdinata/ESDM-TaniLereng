@@ -308,7 +308,7 @@ export default function RingkasanPage() {
               )}
 
               {/* Mandatory Factual Disclaimer */}
-              <p className="mt-5 text-[11px] leading-relaxed text-neutral-500">
+              <p className="mt-5 text-xs leading-relaxed text-neutral-600">
                 Catatan pengguna, belum diverifikasi, bukan status resmi. Sumber data resmi:{' '}
                 <strong>MAGMA Indonesia, PVMBG</strong>. Bukan kanal peringatan resmi PVMBG.
               </p>

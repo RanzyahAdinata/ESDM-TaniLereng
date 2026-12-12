@@ -322,9 +322,9 @@ export default function BerandaPage() {
                   isOpen={calendarWidgetOpen}
                   onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
                 >
-                  <div className="mb-2 flex items-center justify-between text-[11px] text-neutral-500">
+                  <div className="mb-2 flex items-center justify-between text-xs text-neutral-600">
                     <span className="font-semibold text-[#1F261E]">{cal.todayFull}</span>
-                    <span className="rounded-full bg-[#F3F5F1] px-2 py-0.5 font-semibold text-[#263024]">
+                    <span className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 font-semibold text-[#263024]">
                       Pekan {cal.currentWeek}
                     </span>
                   </div>
@@ -343,14 +343,14 @@ export default function BerandaPage() {
                           className="flex cursor-pointer flex-col items-center gap-1"
                         >
                           <span
-                            className={`text-[10px] ${
-                              isCurrent ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
+                            className={`text-[11px] ${
+                              isCurrent ? 'font-bold text-[#1F261E]' : 'text-neutral-600'
                             }`}
                           >
                             {isCurrent ? 'Pekan Ini' : `Pekan ${w.week}`}
                           </span>
                           <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-bold transition-colors ${
                               done
                                 ? 'bg-[#263024] text-white'
                                 : isCurrent
@@ -360,7 +360,7 @@ export default function BerandaPage() {
                           >
                             {done ? <Check className="h-4 w-4" /> : w.week}
                           </span>
-                          <span className="text-[10px] text-neutral-400">{w.rangeCompact}</span>
+                          <span className="text-[11px] font-medium text-neutral-500">{w.rangeCompact}</span>
                         </motion.button>
                       );
                     })}
@@ -370,18 +370,18 @@ export default function BerandaPage() {
                     <button
                       type="button"
                       onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-2 text-xs font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
                     >
                       <CloudRain className="h-3.5 w-3.5" />
-                      Habis hujan lebat
+                      Habis hujan
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('/cek-lahan?mode=tanda_baru')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-2 text-xs font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      Ada tanda baru
+                      Tanda baru
                     </button>
                   </div>
 
@@ -390,7 +390,7 @@ export default function BerandaPage() {
                     whileHover={{ scale: 1.015 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate('/cek-lahan')}
-                    className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
+                    className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2.5 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
                   >
                     Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
                   </motion.button>
@@ -712,9 +712,9 @@ function SidebarContent({
       {/* Wilayah Aktif + Tombol Pindah Wilayah */}
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-neutral-500">Wilayah Lahan Aktif</p>
-          <p className="flex items-center gap-1 truncate text-sm font-bold text-[#1F261E]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
+          <p className="text-xs font-medium text-neutral-600">Wilayah Lahan Aktif</p>
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[15px] font-bold text-[#1F261E]">
+            <MapPin className="h-4 w-4 shrink-0 text-[#6B855D]" />
             <span className="truncate">
               {farmCard.district_name || farmCard.city_name || 'Pilih Wilayah'}
             </span>
@@ -725,9 +725,9 @@ function SidebarContent({
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
           onClick={onOpenLocation}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
         >
-          <ArrowRightLeft className="h-3 w-3" />
+          <ArrowRightLeft className="h-3.5 w-3.5" />
           Pindah
         </motion.button>
       </div>
@@ -735,13 +735,13 @@ function SidebarContent({
       {/* Daftar Lahan / Blok */}
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#1F261E]">
+          <h2 className="text-[15px] font-bold text-[#1F261E]">
             Daftar Lahan / Blok ({blocks.length})
           </h2>
           <button
             type="button"
             onClick={onGoToPeta}
-            className="cursor-pointer text-xs font-semibold text-[#263024] underline-offset-2 hover:underline"
+            className="cursor-pointer text-xs font-bold text-[#263024] underline-offset-2 hover:underline"
           >
             Atur Blok
           </button>
@@ -787,9 +787,9 @@ function SidebarContent({
                   )}
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-neutral-600">
                   {overdue ? (
-                    <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 font-semibold text-[#1F261E]">
+                    <span className="rounded-full bg-[#FAF2C3] px-2.5 py-0.5 font-semibold text-[#1F261E]">
                       Belum dicek &gt; 7 hari
                     </span>
                   ) : (
@@ -826,28 +826,28 @@ function SidebarContent({
           </button>
         </div>
 
-        <dl className="mt-2.5 space-y-1.5 text-xs">
+        <dl className="mt-2.5 space-y-2 text-[13px]">
           <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-500">BPBD</dt>
+            <dt className="shrink-0 text-neutral-600">BPBD</dt>
             <dd className="text-right font-semibold text-[#1F261E]">
               {farmCard.bpbd_contact || '-'}
             </dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-500">PPL</dt>
+            <dt className="shrink-0 text-neutral-600">PPL</dt>
             <dd className="text-right font-semibold text-[#1F261E]">
               {farmCard.ppl_contact || '-'}
             </dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-500">Titik Kumpul</dt>
+            <dt className="shrink-0 text-neutral-600">Titik Kumpul</dt>
             <dd className="text-right font-semibold text-[#1F261E]">
               {farmCard.assembly_point || '-'}
             </dd>
           </div>
         </dl>
 
-        <p className="mt-3 border-t border-[#ECEEE9] pt-2 text-[11px] text-neutral-400">
+        <p className="mt-3 border-t border-[#ECEEE9] pt-2 text-xs text-neutral-500">
           Diisi oleh pengelola setempat
         </p>
       </div>

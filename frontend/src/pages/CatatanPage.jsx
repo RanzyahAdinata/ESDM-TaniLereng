@@ -438,11 +438,11 @@ export default function CatatanPage() {
                             </div>
                           </div>
 
-                          <p className="mt-2 text-xs leading-relaxed text-neutral-700 sm:text-sm">
+                          <p className="mt-2 text-sm leading-relaxed text-neutral-700">
                             {note.note_text}
                           </p>
 
-                          <p className="mt-2.5 text-[11px] font-medium text-neutral-400">
+                          <p className="mt-2.5 text-xs font-medium text-neutral-500">
                             Catatan pengguna, belum diverifikasi, bukan status resmi
                           </p>
                         </div>

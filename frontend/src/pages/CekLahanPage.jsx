@@ -291,10 +291,10 @@ export default function CekLahanPage() {
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#1F261E] sm:text-[15px]">
+                        <p className="text-[15px] font-bold text-[#1F261E] sm:text-base">
                           {idx + 1}. {item.judul}
                         </p>
-                        <p className="mt-0.5 text-xs text-neutral-500">{item.sumber}</p>
+                        <p className="mt-0.5 text-xs font-medium text-neutral-600">{item.sumber}</p>
                       </div>
 
                       {/* 3 Neutral Status Buttons (NO green/red risk colors!) */}
@@ -351,7 +351,7 @@ export default function CekLahanPage() {
                 })}
               </div>
 
-              <p className="mt-5 text-[11px] text-neutral-400">
+              <p className="mt-5 text-xs text-neutral-500">
                 Catatan pemeriksaan pengguna — belum diverifikasi, bukan status resmi PVMBG.
               </p>
             </div>

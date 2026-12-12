@@ -25,6 +25,7 @@ const NAV_ITEMS = [
 ];
 
 const ONBOARDING_SEEN_KEY = 'tanilereng_onboarding_seen_v1';
+const LARGE_TEXT_KEY = 'tanilereng_large_text_v1';
 
 export default function AppShell({ children, fullBleed = false }) {
   const location = useLocation();
@@ -33,6 +34,21 @@ export default function AppShell({ children, fullBleed = false }) {
   const { isOnline } = useWorkspace();
 
   const [guideOpen, setGuideOpen] = useState(false);
+  const [largeText, setLargeText] = useState(
+    () => localStorage.getItem(LARGE_TEXT_KEY) === '1'
+  );
+
+  // Sync accessible Large Text mode (A+) on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (largeText) {
+      root.classList.add('text-scale-large');
+      localStorage.setItem(LARGE_TEXT_KEY, '1');
+    } else {
+      root.classList.remove('text-scale-large');
+      localStorage.setItem(LARGE_TEXT_KEY, '0');
+    }
+  }, [largeText]);
 
   // Show gentle quick guide automatically once for brand-new users
   useEffect(() => {
@@ -118,6 +134,19 @@ export default function AppShell({ children, fullBleed = false }) {
 
             <button
               type="button"
+              onClick={() => setLargeText((prev) => !prev)}
+              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors ${
+                largeText
+                  ? 'border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
+                  : 'border-[#E2E5DF] bg-white text-[#263024] hover:bg-[#F3F5F1]'
+              }`}
+              title={largeText ? 'Kembalikan ukuran huruf normal' : 'Perbesar ukuran huruf (ramah lansia)'}
+            >
+              <span>A+</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setGuideOpen(true)}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-3 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1]"
               title="Panduan Penggunaan & Tentang TaniLereng"
@@ -174,8 +203,8 @@ export default function AppShell({ children, fullBleed = false }) {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
-                  isActive ? 'text-[#263024]' : 'text-neutral-500'
+                className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive ? 'text-[#263024]' : 'text-neutral-600'
                 }`}
               >
                 <span

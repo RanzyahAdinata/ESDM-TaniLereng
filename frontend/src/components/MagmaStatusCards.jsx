@@ -209,14 +209,14 @@ export default function MagmaStatusCards({
       )}
 
       {/* Official Zone Description */}
-      <div className="mt-2.5 border-t border-[#ECEEE9] pt-2 text-xs leading-relaxed text-neutral-600">
+      <div className="mt-2.5 border-t border-[#ECEEE9] pt-2.5 text-[13px] leading-relaxed text-neutral-700">
         {gm ? (
           <>
-            <p className="font-semibold text-neutral-800">
+            <p className="font-bold text-[#1F261E]">
               Zona Kerentanan Gerakan Tanah (Peta PVMBG)
             </p>
             {gm.keterangan && <p className="mt-0.5 line-clamp-3">{gm.keterangan}</p>}
-            {gm.wilayah && <p className="mt-0.5 text-neutral-500">Wilayah: {gm.wilayah}</p>}
+            {gm.wilayah && <p className="mt-1 text-xs font-medium text-neutral-600">Wilayah: {gm.wilayah}</p>}
           </>
         ) : (
           <p>
@@ -229,19 +229,19 @@ export default function MagmaStatusCards({
 
       {/* Section B: Block Agricultural Details & Factual Field Condition */}
       {block && (
-        <div className="mt-2.5 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-2.5 text-xs">
+        <div className="mt-2.5 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-3 text-[13px]">
           <div className="flex items-center gap-1.5 font-bold text-[#1F261E]">
-            <Layers className="h-3.5 w-3.5 shrink-0 text-[#263024]" />
+            <Layers className="h-4 w-4 shrink-0 text-[#263024]" />
             <span className="truncate">{block.name}</span>
           </div>
-          <p className="mt-0.5 text-neutral-600">
+          <p className="mt-1 text-neutral-700">
             Lahan: <strong>{block.land_type || 'Pertanian Lereng'}</strong> &bull; &plusmn;{' '}
             {block.area_ha || 1.0} Ha
           </p>
 
           {fieldSummary && (
-            <div className="mt-1.5 flex items-start gap-1.5 border-t border-[#E5E7E3] pt-1.5 text-neutral-700">
-              <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#263024]" />
+            <div className="mt-2 flex items-start gap-1.5 border-t border-[#E5E7E3] pt-2 text-neutral-700">
+              <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-[#263024]" />
               <div>
                 <p>
                   Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
@@ -249,7 +249,7 @@ export default function MagmaStatusCards({
                     ? ` • ${fieldSummary.findingsCount} temuan`
                     : ' • Belum ada temuan'}
                 </p>
-                <p className="text-[11px] text-neutral-400">
+                <p className="mt-0.5 text-xs text-neutral-500">
                   Catatan pengguna, belum diverifikasi, bukan status resmi.
                 </p>
               </div>
@@ -260,32 +260,32 @@ export default function MagmaStatusCards({
 
       {/* Section C: Hyperlocal Rainfall Facts (Open-Meteo — strictly separate from PVMBG status) */}
       {weatherEntry?.data && (
-        <div className="mt-2.5 rounded-xl border border-sky-200/80 bg-sky-50/50 p-2.5 text-xs">
+        <div className="mt-2.5 rounded-xl border border-sky-200/80 bg-sky-50/50 p-3 text-[13px]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#1F261E]">
-              <CloudRain className="h-3.5 w-3.5 text-sky-700" />
+              <CloudRain className="h-4 w-4 text-sky-700" />
               Curah Hujan Blok
             </span>
-            <span className="text-[10px] font-medium text-neutral-500">Open-Meteo</span>
+            <span className="text-xs font-medium text-neutral-600">Open-Meteo</span>
           </div>
 
-          <div className="mt-1.5 grid grid-cols-2 gap-2">
-            <div className="rounded-lg bg-white/90 px-2.5 py-1.5">
-              <span className="block text-[10px] text-neutral-500">24 Jam Terakhir</span>
-              <span className="text-xs font-bold text-[#1F261E]">
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="rounded-lg bg-white/95 px-2.5 py-2">
+              <span className="block text-xs text-neutral-600">24 Jam Terakhir</span>
+              <span className="text-sm font-bold text-[#1F261E]">
                 {weatherEntry.data.last24hMm} mm
               </span>
             </div>
-            <div className="rounded-lg bg-white/90 px-2.5 py-1.5">
-              <span className="block text-[10px] text-neutral-500">Prakiraan Hari Ini</span>
-              <span className="text-xs font-bold text-[#1F261E]">
+            <div className="rounded-lg bg-white/95 px-2.5 py-2">
+              <span className="block text-xs text-neutral-600">Hari Ini</span>
+              <span className="text-sm font-bold text-[#1F261E]">
                 {weatherEntry.data.todayMm} mm ({weatherEntry.data.todayProbPct}%)
               </span>
             </div>
           </div>
 
           {weatherEntry.data.heavyRainTrigger && (
-            <p className="mt-1.5 rounded-lg bg-[#FAF2C3] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E]">
+            <p className="mt-2 rounded-lg bg-[#FAF2C3] px-2.5 py-1.5 text-xs font-semibold text-[#1F261E]">
               Hujan lebat (&ge;20 mm) tercatat — disarankan Cek Tambahan: Habis hujan lebat.
             </p>
           )}
@@ -293,32 +293,32 @@ export default function MagmaStatusCards({
       )}
 
       {/* Section D: Smart Mitigation & Fast Evacuation Preparedness Advisor (Offline-ready) */}
-      <div className="mt-2.5 overflow-hidden rounded-xl border border-[#263024]/20 bg-[#F8FAF6] text-xs">
+      <div className="mt-2.5 overflow-hidden rounded-xl border border-[#263024]/20 bg-[#F8FAF6] text-[13px]">
         <button
           type="button"
           onClick={() => setAdvisorOpen((prev) => !prev)}
           className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#EFF3EC]"
         >
           <span className="inline-flex min-w-0 items-center gap-1.5 font-bold text-[#1F261E]">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
-            <span className="truncate">Saran Mitigasi &amp; Evakuasi Cepat</span>
+            <Sparkles className="h-4 w-4 shrink-0 text-[#6B855D]" />
+            <span className="truncate">Saran Mitigasi &amp; Evakuasi</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#263024]">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#263024]">
             <span>{advisorOpen ? 'Tutup' : 'Lihat'}</span>
-            {advisorOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {advisorOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </span>
         </button>
 
         {advisorOpen && (
-          <div className="space-y-2.5 border-t border-[#E2E7DF] bg-white px-3 py-2.5">
-            <p className="text-[11px] font-bold text-[#263024]">{advice.focusTitle}</p>
+          <div className="space-y-3 border-t border-[#E2E7DF] bg-white px-3 py-3">
+            <p className="text-xs font-bold text-[#263024]">{advice.focusTitle}</p>
 
             {/* Real Data Signals Used */}
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {advice.dataSignals.map((sig) => (
                 <span
                   key={sig}
-                  className="rounded-full bg-[#F3F5F1] px-2 py-0.5 text-[10px] font-semibold text-[#263024]"
+                  className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 text-xs font-semibold text-[#263024]"
                 >
                   {sig}
                 </span>
@@ -326,11 +326,11 @@ export default function MagmaStatusCards({
             </div>
 
             <div>
-              <p className="flex items-center gap-1 text-[11px] font-bold text-[#1F261E]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#6B855D]" />
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
+                <ShieldCheck className="h-4 w-4 text-[#6B855D]" />
                 Mitigasi Tercepat di Lahan:
               </p>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-700">
+              <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700">
                 {advice.mitigationSteps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -338,18 +338,18 @@ export default function MagmaStatusCards({
             </div>
 
             <div>
-              <p className="flex items-center gap-1 text-[11px] font-bold text-[#1F261E]">
-                <Navigation className="h-3.5 w-3.5 text-[#263024]" />
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
+                <Navigation className="h-4 w-4 text-[#263024]" />
                 Kesiapsiagaan &amp; Evakuasi Cepat:
               </p>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-700">
+              <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700">
                 {advice.evacuationSteps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
               </ul>
             </div>
 
-            <p className="border-t border-[#ECEEE9] pt-1.5 text-[10px] text-neutral-400">
+            <p className="border-t border-[#ECEEE9] pt-2 text-xs text-neutral-500">
               {advice.sourceNote}
             </p>
           </div>
@@ -357,13 +357,13 @@ export default function MagmaStatusCards({
       </div>
 
       {/* Timestamp & Mandatory Disclaimer */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-neutral-500">
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-neutral-600">
         <span className="flex items-center gap-1">
-          <Clock className="h-3 w-3 shrink-0" />
+          <Clock className="h-3.5 w-3.5 shrink-0" />
           {formattedTime}
         </span>
       </div>
-      <p className="mt-1 text-[11px] text-neutral-400">
+      <p className="mt-1 text-xs text-neutral-500">
         Bukan kanal peringatan resmi PVMBG
       </p>
     </div>

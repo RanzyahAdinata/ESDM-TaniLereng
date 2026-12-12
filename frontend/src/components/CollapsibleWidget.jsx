@@ -29,8 +29,8 @@ export default function CollapsibleWidget({
           onClick={onToggle}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left focus:outline-none"
         >
-          {Icon && <Icon className="h-4 w-4 shrink-0 text-[#263024]" />}
-          <span className="truncate text-sm font-bold text-[#1F261E]">{title}</span>
+          {Icon && <Icon className="h-4.5 w-4.5 shrink-0 text-[#263024]" />}
+          <span className="truncate text-[15px] font-bold text-[#1F261E]">{title}</span>
           {badge && <span className="shrink-0">{badge}</span>}
         </button>
 
