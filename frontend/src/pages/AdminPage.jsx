@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShieldCheck,
-  ShieldAlert,
   Users,
   UserPlus,
   Search,
@@ -16,14 +14,13 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
-  ArrowLeft,
   Phone,
   MapPin,
   Calendar,
+  LogOut,
+  Mail,
   Lock,
 } from 'lucide-react';
-import AppShell from '../components/AppShell.jsx';
-import PageTransition from '../components/PageTransition.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   createAdminUser,
@@ -49,7 +46,7 @@ const ROLE_META = {
 
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
+  if (parts.length === 0) return 'A';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
@@ -77,9 +74,17 @@ const EMPTY_FORM = {
 };
 
 export default function AdminPage() {
-  const { user, token, loading: authLoading, isAuthenticated } = useAuth();
+  const { user, token, loading: authLoading, isAuthenticated, login, logout } = useAuth();
   const isAdmin = isAuthenticated && user?.role === 'admin';
 
+  // Standalone Admin Login State
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  // Dashboard CRUD State
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState({ total: 0, admin: 0, petani: 0, relawan: 0 });
   const [loading, setLoading] = useState(false);
@@ -90,17 +95,18 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
 
-  // Create / Edit Modal
+  // Create / Edit User Modal
   const [formOpen, setFormOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState(null); // null = create, object = edit
+  const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [showPwd, setShowPwd] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Delete Confirmation Modal
+  // Confirmation Popups
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   const loadUsers = useCallback(async () => {
     if (!token || !isAdmin) return;
@@ -128,6 +134,30 @@ export default function AdminPage() {
   function showSuccessToast(message) {
     setToast(message);
     setTimeout(() => setToast(''), 3200);
+  }
+
+  async function handleAdminLogin(e) {
+    e.preventDefault();
+    setLoginError('');
+    setLoginLoading(true);
+    try {
+      const res = await login({
+        email: loginEmail.trim(),
+        password: loginPassword,
+        rememberMe: false,
+      });
+      if (res?.user?.role !== 'admin') {
+        logout();
+        setLoginError('Akses ditolak. Akun ini tidak memiliki peran Admin.');
+        return;
+      }
+      setLoginEmail('');
+      setLoginPassword('');
+    } catch (err) {
+      setLoginError(err.message || 'Email atau kata sandi admin salah.');
+    } finally {
+      setLoginLoading(false);
+    }
   }
 
   function openCreateModal() {
@@ -179,7 +209,7 @@ export default function AdminPage() {
           ...(form.password ? { newPassword: form.password } : {}),
         };
         await updateAdminUser(token, editingUser.id, payload);
-        showSuccessToast(`Data akun ${form.fullName.trim()} berhasil diperbarui.`);
+        showSuccessToast(`Akun ${form.fullName.trim()} berhasil diperbarui.`);
       } else {
         await createAdminUser(token, {
           fullName: form.fullName.trim(),
@@ -189,7 +219,7 @@ export default function AdminPage() {
           farmLocation: form.farmLocation.trim(),
           password: form.password,
         });
-        showSuccessToast(`Akun baru ${form.fullName.trim()} berhasil ditambahkan.`);
+        showSuccessToast(`Akun baru ${form.fullName.trim()} berhasil dibuat.`);
       }
       setFormOpen(false);
       await loadUsers();
@@ -218,108 +248,172 @@ export default function AdminPage() {
     }
   }
 
-  // --- Gate 1: Auth loading ---
+  // --- Loading State ---
   if (authLoading) {
     return (
-      <AppShell>
-        <div className="flex min-h-[70vh] items-center justify-center p-6">
-          <div className="flex items-center gap-3 rounded-2xl border border-[#E5E7E3] bg-white px-5 py-4 text-sm font-semibold text-[#263024] shadow-xs">
-            <Loader2 className="h-5 w-5 animate-spin text-[#6B855D]" />
-            <span>Memverifikasi akses Administrator...</span>
-          </div>
+      <div className="flex min-h-screen items-center justify-center bg-[#F4F6F3] p-6">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#E5E7E3] bg-white px-5 py-4 text-sm font-semibold text-[#263024] shadow-xs">
+          <Loader2 className="h-5 w-5 animate-spin text-[#6B855D]" />
+          <span>Memeriksa sesi Admin...</span>
         </div>
-      </AppShell>
+      </div>
     );
   }
 
-  // --- Gate 2: Not authenticated ---
-  if (!isAuthenticated) {
-    return (
-      <AppShell>
-        <PageTransition className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12">
-          <div className="w-full rounded-3xl border border-[#E5E7E3] bg-white p-7 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#263024] text-[#F3DF7C]">
-              <Lock className="h-7 w-7" />
-            </div>
-            <h1 className="text-xl font-extrabold text-[#1F261E]">Login Admin Diperlukan</h1>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-              Halaman pengelolaan akun pengguna <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs">/admin</code> hanya
-              dapat diakses setelah masuk menggunakan akun Administrator.
-            </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <Link
-                to="/login"
-                className="flex-1 rounded-xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260]"
-              >
-                Masuk sebagai Admin
-              </Link>
-              <Link
-                to="/beranda"
-                className="flex-1 rounded-xl border border-neutral-300 bg-white py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-              >
-                Ke Beranda
-              </Link>
-            </div>
-          </div>
-        </PageTransition>
-      </AppShell>
-    );
-  }
-
-  // --- Gate 3: Logged in, but NOT an admin ---
+  // --- Standalone Admin Login Screen (completely separate from TaniLereng farmer flow) ---
   if (!isAdmin) {
     return (
-      <AppShell>
-        <PageTransition className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12">
-          <div className="w-full rounded-3xl border border-red-200 bg-white p-7 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-              <ShieldAlert className="h-7 w-7" />
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#F4F6F3] px-4 py-10">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-sm rounded-3xl border border-[#E2E6DF] bg-white p-7 shadow-lg sm:p-8"
+        >
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#263024] text-[#F3DF7C] shadow-xs">
+              <ShieldCheck className="h-6 w-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-[#1F261E]">Akses Khusus Admin</h1>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-              Akun <strong>{user?.email}</strong> saat ini terdaftar dengan peran{' '}
-              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-bold uppercase text-neutral-700">
-                {user?.role || 'petani'}
-              </span>
-              . Hanya akun dengan peran <strong>Admin</strong> yang dapat mengakses halaman ini.
+            <h1 className="mt-4 text-xl font-extrabold tracking-tight text-[#1F261E]">
+              Login Admin
+            </h1>
+            <p className="mt-1 text-xs text-neutral-500">
+              Panel Kelola Akun Pengguna TaniLereng
             </p>
-            <Link
-              to="/beranda"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#263024] py-3 text-sm font-bold text-white transition-colors hover:bg-[#1B231A]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Kembali ke Beranda</span>
-            </Link>
           </div>
-        </PageTransition>
-      </AppShell>
+
+          {isAuthenticated && user?.role !== 'admin' && (
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              Sesi aktif saat ini (<strong>{user?.email}</strong>) bukan akun Admin. Silakan masuk
+              menggunakan akun Admin.
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
+                Email Admin
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="admin@tanilereng.id"
+                  className="w-full rounded-xl border border-[#D8DFD4] bg-[#FAFBF9] py-2.5 pr-3.5 pl-10 text-sm text-[#1F261E] focus:border-[#263024] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type={showLoginPwd ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi admin"
+                  className="w-full rounded-xl border border-[#D8DFD4] bg-[#FAFBF9] py-2.5 pr-11 pl-10 text-sm text-[#1F261E] focus:border-[#263024] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPwd((p) => !p)}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer p-1 text-neutral-400 hover:text-neutral-600"
+                >
+                  {showLoginPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {loginError && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] disabled:opacity-65"
+            >
+              {loginLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Memverifikasi...</span>
+                </>
+              ) : (
+                <span>Masuk ke Dashboard Admin</span>
+              )}
+            </button>
+          </form>
+        </motion.div>
+      </div>
     );
   }
 
+  // --- Standalone Admin Dashboard CRUD ---
   return (
-    <AppShell>
-      <PageTransition className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        {/* Header Bar */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#263024] px-3 py-1 text-[11px] font-bold text-[#F3DF7C]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Panel Administrator</span>
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F4F6F3] text-[#1F261E]">
+      {/* Minimal Standalone Admin Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#E2E6DF] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#263024] text-[#F3DF7C]">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1F261E] sm:text-3xl">
-              Kelola Akun Pengguna
+            <div>
+              <p className="text-sm font-extrabold leading-tight text-[#1F261E]">
+                TaniLereng Admin
+              </p>
+              <p className="text-[11px] text-neutral-500">Manajemen Akun Pengguna</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="hidden text-right sm:block">
+              <p className="text-xs font-bold text-[#1F261E]">{user?.fullName}</p>
+              <p className="text-[11px] text-neutral-500">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmLogoutOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-red-700 sm:text-sm"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main CRUD Container */}
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        {/* Title + Primary Actions */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-[#1F261E] sm:text-2xl">
+              Daftar Akun Pengguna
             </h1>
-            <p className="mt-1 text-sm text-neutral-600">
-              Tambah, ubah peran, perbarui data, atau hapus akun pengguna TaniLereng.
+            <p className="mt-0.5 text-xs text-neutral-600 sm:text-sm">
+              Tambah, edit, ubah peran, atur ulang sandi, atau hapus akun terdaftar.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={loadUsers}
               disabled={loading}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#D8DFD4] bg-white px-4 py-2.5 text-sm font-semibold text-[#263024] shadow-2xs transition-colors hover:bg-[#F3F5F1] disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8DFD4] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#263024] transition-colors hover:bg-[#F3F5F1] disabled:opacity-60 sm:text-sm"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Muat Ulang</span>
@@ -327,7 +421,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-2.5 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3DF7C] px-4 py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] sm:text-sm"
             >
               <UserPlus className="h-4 w-4" />
               <span>Tambah Pengguna</span>
@@ -335,15 +429,15 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Summary KPI Cards */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* 4 Summary Cards */}
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Total Pengguna" value={stats.total} accent="bg-[#F3F5F1] text-[#1F261E]" />
-          <StatCard label="Administrator" value={stats.admin} accent="bg-[#263024] text-[#F3DF7C]" />
+          <StatCard label="Admin" value={stats.admin} accent="bg-[#263024] text-[#F3DF7C]" />
           <StatCard label="Petani" value={stats.petani} accent="bg-[#F2F8F0] text-[#2E6B2B]" />
           <StatCard label="Relawan" value={stats.relawan} accent="bg-sky-50 text-sky-800" />
         </div>
 
-        {/* Success Toast / Error Banner */}
+        {/* Feedback Toast / Error */}
         <AnimatePresence>
           {toast && (
             <motion.div
@@ -365,15 +459,15 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Search & Role Filter Bar */}
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#E5E7E3] bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        {/* Search & Filter */}
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#E2E6DF] bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama, email, telepon, atau lokasi lahan..."
+              placeholder="Cari nama, email, telepon, atau lokasi..."
               className="w-full rounded-xl border border-[#DCE2D8] bg-[#FAFBF9] py-2.5 pr-4 pl-10 text-sm text-[#1F261E] focus:border-[#6B855D] focus:bg-white focus:outline-none"
             />
           </div>
@@ -401,8 +495,8 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Users List: Desktop Table + Mobile Cards */}
-        <div className="mt-4 overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-xs">
+        {/* Users Table (Desktop) & Cards (Mobile) */}
+        <div className="mt-4 overflow-hidden rounded-3xl border border-[#E2E6DF] bg-white shadow-xs">
           {loading && users.length === 0 ? (
             <div className="flex items-center justify-center gap-2.5 py-16 text-sm text-neutral-500">
               <Loader2 className="h-5 w-5 animate-spin text-[#6B855D]" />
@@ -413,7 +507,7 @@ export default function AdminPage() {
               <Users className="mx-auto h-10 w-10 text-neutral-300" />
               <p className="mt-3 text-sm font-bold text-[#1F261E]">Tidak ada pengguna ditemukan</p>
               <p className="mt-1 text-xs text-neutral-500">
-                Coba ubah kata kunci pencarian atau filter peran, atau tambahkan akun baru.
+                Ubah pencarian atau tambahkan pengguna baru.
               </p>
             </div>
           ) : (
@@ -500,7 +594,7 @@ export default function AdminPage() {
                                 onClick={() => setDeleteTarget(u)}
                                 title={
                                   isSelf
-                                    ? 'Akun Admin yang sedang aktif tidak dapat dihapus'
+                                    ? 'Akun Admin aktif tidak dapat dihapus'
                                     : 'Hapus akun pengguna'
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
@@ -601,7 +695,7 @@ export default function AdminPage() {
             </>
           )}
         </div>
-      </PageTransition>
+      </main>
 
       {/* Create / Edit User Modal */}
       <AnimatePresence>
@@ -611,7 +705,7 @@ export default function AdminPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setFormOpen(false)}
-            className="fixed inset-0 z-[1250] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
@@ -629,7 +723,7 @@ export default function AdminPage() {
                   <p className="text-xs text-neutral-500">
                     {editingUser
                       ? 'Perbarui data, peran, atau atur ulang kata sandi.'
-                      : 'Buat akun baru langsung ke database TaniLereng.'}
+                      : 'Buat akun baru langsung ke database.'}
                   </p>
                 </div>
                 <button
@@ -780,7 +874,7 @@ export default function AdminPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => !deleting && setDeleteTarget(null)}
-            className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 8 }}
@@ -790,15 +884,15 @@ export default function AdminPage() {
               onClick={(e) => e.stopPropagation()}
               role="alertdialog"
               aria-modal="true"
-              className="w-full max-w-[340px] rounded-2xl border border-[#E5E7E3] bg-white p-5 text-center shadow-2xl"
+              className="w-full max-w-[330px] rounded-2xl border border-[#E5E7E3] bg-white p-5 text-center shadow-2xl"
             >
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
                 <Trash2 className="h-5 w-5" />
               </div>
               <h3 className="text-base font-extrabold text-[#1F261E]">Hapus Akun Pengguna?</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                Akun <strong>{deleteTarget.fullName}</strong> ({deleteTarget.email}) beserta data
-                sinkronisasinya akan dihapus permanen.
+                Akun <strong>{deleteTarget.fullName}</strong> ({deleteTarget.email}) akan dihapus
+                permanen.
               </p>
               <div className="mt-4 flex items-center gap-2.5">
                 <button
@@ -826,13 +920,64 @@ export default function AdminPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </AppShell>
+
+      {/* Compact Logout Confirmation Modal */}
+      <AnimatePresence>
+        {confirmLogoutOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirmLogoutOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              role="alertdialog"
+              aria-modal="true"
+              className="w-full max-w-[320px] rounded-2xl border border-[#E5E7E3] bg-white p-5 text-center shadow-2xl"
+            >
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <LogOut className="h-5 w-5" />
+              </div>
+              <h3 className="text-base font-extrabold text-[#1F261E]">Keluar dari Admin?</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                Apakah Anda yakin ingin keluar dari sesi Panel Admin saat ini?
+              </p>
+              <div className="mt-4 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmLogoutOpen(false)}
+                  className="flex-1 cursor-pointer rounded-xl border border-neutral-300 bg-white py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 sm:text-sm"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmLogoutOpen(false);
+                    logout();
+                  }}
+                  className="flex-1 cursor-pointer rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-red-700 sm:text-sm"
+                >
+                  Ya, Keluar
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
 function StatCard({ label, value, accent }) {
   return (
-    <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4 shadow-2xs">
+    <div className="rounded-2xl border border-[#E2E6DF] bg-white p-4 shadow-2xs">
       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${accent}`}>
         {label}
       </span>

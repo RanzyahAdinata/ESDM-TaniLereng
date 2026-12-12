@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -14,7 +13,6 @@ import {
   AlertCircle,
   Check,
   LogOut,
-  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { compressImageStripExif } from '../services/localStore.js';
@@ -181,44 +179,32 @@ export default function ProfileModal({ open, onClose, onLogout }) {
               </button>
             </div>
 
-            {/* 2-Tab Switcher (+ Admin Panel shortcut for admin role only) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEE9] bg-[#F8F9F7] px-5 py-2.5 sm:px-6">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTab('profile')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                    tab === 'profile'
-                      ? 'bg-[#263024] text-white'
-                      : 'bg-white text-neutral-600 hover:bg-neutral-100'
-                  }`}
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span>Edit Profil</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab('password')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                    tab === 'password'
-                      ? 'bg-[#263024] text-white'
-                      : 'bg-white text-neutral-600 hover:bg-neutral-100'
-                  }`}
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Ganti Kata Sandi</span>
-                </button>
-              </div>
-              {user?.role === 'admin' && (
-                <Link
-                  to="/admin"
-                  onClick={onClose}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-bold text-[#F3DF7C] transition-colors hover:bg-[#1B231A]"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Panel Admin</span>
-                </Link>
-              )}
+            {/* 2-Tab Switcher */}
+            <div className="flex gap-2 border-b border-[#ECEEE9] bg-[#F8F9F7] px-5 py-2.5 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setTab('profile')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  tab === 'profile'
+                    ? 'bg-[#263024] text-white'
+                    : 'bg-white text-neutral-600 hover:bg-neutral-100'
+                }`}
+              >
+                <User className="h-3.5 w-3.5" />
+                <span>Edit Profil</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('password')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  tab === 'password'
+                    ? 'bg-[#263024] text-white'
+                    : 'bg-white text-neutral-600 hover:bg-neutral-100'
+                }`}
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>Ganti Kata Sandi</span>
+              </button>
             </div>
 
             {/* Body */}
