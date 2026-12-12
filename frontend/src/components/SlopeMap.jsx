@@ -232,9 +232,9 @@ export default function SlopeMap({
       )}
 
       {/* Floating Dark-Olive Map Controls Bar (matches UI reference) */}
-      <div className={`absolute z-[400] flex flex-col items-end gap-2 ${controlsPositionClass}`}>
+      <div className={`absolute z-[400] flex items-end gap-2 ${controlsPositionClass}`}>
         {layerMenuOpen && (
-          <div className="w-56 rounded-2xl border border-[#E5E7E3] bg-white p-2.5 text-xs shadow-xl">
+          <div className="w-60 rounded-2xl border border-[#E5E7E3] bg-white/98 p-3 text-xs shadow-xl backdrop-blur-md">
             <p className="px-2 pb-1.5 font-bold text-[#1F261E]">Layer Peta Resmi MAGMA</p>
             {[
               { id: 'none', label: 'Peta Dasar (OSM saja)' },
@@ -257,8 +257,8 @@ export default function SlopeMap({
                 <span>{opt.label}</span>
               </button>
             ))}
-            <p className="mt-1.5 px-2 text-[10px] text-neutral-400">
-              Sumber overlay: MAGMA Indonesia, PVMBG (via backend proxy).
+            <p className="mt-1.5 px-2 text-[11px] text-neutral-400">
+              Sumber layer: MAGMA Indonesia, PVMBG.
             </p>
           </div>
         )}

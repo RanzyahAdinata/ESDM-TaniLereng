@@ -351,11 +351,11 @@ export default function BerandaPage() {
               </CollapsibleWidget>
             </div>
 
-            {/* Floating Bottom-Right: Foldable Kalender Cek Pekanan (Desktop) */}
+            {/* Floating Bottom-Right: Foldable Cek Pekanan (Desktop) */}
             <div className="pointer-events-auto absolute right-4 bottom-4 z-20 hidden w-[320px] lg:block">
               <CollapsibleWidget
                 icon={Calendar}
-                title="Kalender Cek Pekanan"
+                title="Cek Pekanan"
                 badge={
                   <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
                     {completedWeeks.size}/4 Selesai
