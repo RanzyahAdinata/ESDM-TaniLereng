@@ -367,9 +367,11 @@ export default function PetaPage() {
             >
               <div className="sidebar-scroll flex h-full w-[348px] flex-col justify-between overflow-y-auto p-5">
                 {sidebarBody}
-                <p className="mt-5 text-[11px] leading-relaxed text-neutral-400">
-                  MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
-                </p>
+                <div className="mt-5 border-t border-[#ECEEE9] pt-3 text-[11px] leading-snug text-neutral-400">
+                  <span className="font-medium text-neutral-500">MAGMA Indonesia, PVMBG</span>
+                  <span className="mx-1.5 text-neutral-300">&bull;</span>
+                  <span>Bukan kanal peringatan resmi PVMBG</span>
+                </div>
               </div>
             </motion.aside>
           )}
