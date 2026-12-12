@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -27,7 +28,15 @@ export default function LoginPage() {
 
     try {
       await login({ email, password, rememberMe });
-      navigate('/dashboard', { replace: true });
+      const rawFrom = typeof location.state?.from === 'string' ? location.state.from : '';
+      const safeTarget =
+        rawFrom.startsWith('/') &&
+        !rawFrom.startsWith('/login') &&
+        !rawFrom.startsWith('/register') &&
+        !rawFrom.startsWith('/admin')
+          ? rawFrom
+          : '/beranda';
+      navigate(safeTarget, { replace: true });
     } catch (err) {
       setError(err.message || 'Gagal masuk. Periksa kembali email dan kata sandi Anda.');
     } finally {

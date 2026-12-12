@@ -11,6 +11,7 @@ import CekLahanPage from './pages/CekLahanPage.jsx';
 import CatatanPage from './pages/CatatanPage.jsx';
 import RingkasanPage from './pages/RingkasanPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
+import RequireAuth from './components/RequireAuth.jsx';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -22,13 +23,57 @@ function AnimatedRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Main 5 TaniLereng App Screens */}
-        <Route path="/beranda" element={<BerandaPage />} />
-        <Route path="/dashboard" element={<Navigate to="/beranda" replace />} />
-        <Route path="/peta" element={<PetaPage />} />
-        <Route path="/cek-lahan" element={<CekLahanPage />} />
-        <Route path="/catatan" element={<CatatanPage />} />
-        <Route path="/ringkasan" element={<RingkasanPage />} />
+        {/* Main 5 TaniLereng App Screens (Strictly Protected — Login Required) */}
+        <Route
+          path="/beranda"
+          element={
+            <RequireAuth>
+              <BerandaPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth>
+              <Navigate to="/beranda" replace />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/peta"
+          element={
+            <RequireAuth>
+              <PetaPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/cek-lahan"
+          element={
+            <RequireAuth>
+              <CekLahanPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/catatan"
+          element={
+            <RequireAuth>
+              <CatatanPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ringkasan"
+          element={
+            <RequireAuth>
+              <RingkasanPage />
+            </RequireAuth>
+          }
+        />
+
+        {/* Standalone Admin Portal (Has its own dedicated Admin Login gate) */}
         <Route path="/admin" element={<AdminPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
