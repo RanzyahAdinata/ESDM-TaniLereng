@@ -185,7 +185,7 @@ export default function BerandaPage() {
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
-                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
               } ${
                 reportsWidgetOpen
                   ? displayedReports.length > 0
@@ -202,12 +202,12 @@ export default function BerandaPage() {
                   <motion.aside
                     key="beranda-sidebar"
                     initial={{ width: 0, opacity: 0 }}
-                    animate={{ width: 336, opacity: 1 }}
+                    animate={{ width: 340, opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="pointer-events-auto flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#DDE1DA] bg-white/96 shadow-[8px_8px_28px_-6px_rgba(0,0,0,0.14)] backdrop-blur-md"
+                    className="pointer-events-auto relative flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#D8DFD4] bg-white/95 shadow-[12px_16px_36px_-10px_rgba(24,33,23,0.18)] backdrop-blur-xl"
                   >
-                    <div className="sidebar-scroll flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
+                    <div className="sidebar-scroll flex h-full w-[340px] flex-col justify-between overflow-y-auto px-5 pt-5 pb-11">
                       <SidebarContent
                         farmCard={farmCard}
                         blocks={blocks}
@@ -228,6 +228,11 @@ export default function BerandaPage() {
                         <span>Bukan kanal peringatan resmi PVMBG</span>
                       </div>
                     </div>
+                    {/* Soft bottom scroll-fade & subtle blur for overflow content */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-11 rounded-br-3xl bg-gradient-to-t from-white via-white/80 to-transparent backdrop-blur-[1.5px]"
+                    />
                   </motion.aside>
                 )}
               </AnimatePresence>
@@ -252,7 +257,7 @@ export default function BerandaPage() {
             {/* Floating Top-Left: 1-Click Map Focus Button (Desktop) */}
             <div
               className={`pointer-events-auto absolute top-4 z-20 hidden items-center gap-2 transition-[left] duration-300 lg:flex ${
-                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
               }`}
             >
               <motion.button
@@ -418,7 +423,7 @@ export default function BerandaPage() {
             {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
             <div
               className={`pointer-events-auto absolute right-[344px] bottom-4 z-20 hidden max-w-xl transition-[left] duration-300 lg:block ${
-                sidebarOpen ? 'lg:left-[352px]' : 'lg:left-4'
+                sidebarOpen ? 'lg:left-[356px]' : 'lg:left-4'
               }`}
             >
               <CollapsibleWidget

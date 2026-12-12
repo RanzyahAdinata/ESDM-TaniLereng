@@ -493,9 +493,9 @@ export default function PetaPage() {
                     animate={{ width: 348, opacity: 1 }}
                     exit={{ width: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="pointer-events-auto flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#DDE1DA] bg-white/96 shadow-[8px_8px_28px_-6px_rgba(0,0,0,0.14)] backdrop-blur-md"
+                    className="pointer-events-auto relative flex h-full flex-col overflow-hidden rounded-r-3xl border border-l-0 border-[#D8DFD4] bg-white/95 shadow-[12px_16px_36px_-10px_rgba(24,33,23,0.18)] backdrop-blur-xl"
                   >
-                    <div className="sidebar-scroll flex h-full w-[348px] flex-col justify-between overflow-y-auto p-5">
+                    <div className="sidebar-scroll flex h-full w-[348px] flex-col justify-between overflow-y-auto px-5 pt-5 pb-11">
                       {sidebarBody}
                       <div className="mt-5 border-t border-[#ECEEE9] pt-3 text-[11px] leading-snug text-neutral-400">
                         <span className="font-medium text-neutral-500">MAGMA Indonesia, PVMBG</span>
@@ -503,6 +503,11 @@ export default function PetaPage() {
                         <span>Bukan kanal peringatan resmi PVMBG</span>
                       </div>
                     </div>
+                    {/* Soft bottom scroll-fade & subtle blur for overflow content */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-11 rounded-br-3xl bg-gradient-to-t from-white via-white/80 to-transparent backdrop-blur-[1.5px]"
+                    />
                   </motion.aside>
                 )}
               </AnimatePresence>
