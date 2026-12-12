@@ -286,7 +286,7 @@ export default function PetaPage() {
 
         {/* Right Full Map */}
         <section className="relative flex-1 bg-[#E7ECE5]">
-          <div className="relative h-[460px] w-full pb-16 lg:h-full lg:pb-0">
+          <div className="relative isolate h-[460px] w-full pb-16 lg:h-full lg:pb-0">
             <SlopeMap
               blocks={blocks}
               selectedBlockId={selectedBlock?.id}
@@ -298,7 +298,7 @@ export default function PetaPage() {
             />
 
             {/* Floating Top-Right MAGMA Status Cards */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-[400] hidden w-[290px] lg:block">
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[290px] lg:block">
               <MagmaStatusCards
                 zoneEntry={selectedZone}
                 onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}

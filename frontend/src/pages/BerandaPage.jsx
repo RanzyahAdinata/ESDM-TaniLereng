@@ -207,7 +207,7 @@ export default function BerandaPage() {
         {/* Right Interactive Map Canvas + Floating Overlays */}
         <section className="relative flex-1 bg-[#E7ECE5]">
           {/* Map Container */}
-          <div className="relative h-[420px] w-full sm:h-[500px] lg:h-full">
+          <div className="relative isolate h-[420px] w-full sm:h-[500px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               selectedBlockId={selectedBlock?.id}
@@ -216,7 +216,7 @@ export default function BerandaPage() {
             />
 
             {/* Floating Top-Right: Status Resmi MAGMA + Tingkat Kerentanan PVMBG (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-[400] hidden w-[290px] lg:block">
+            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[290px] lg:block">
               <MagmaStatusCards
                 zoneEntry={selectedZone}
                 onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
@@ -224,7 +224,7 @@ export default function BerandaPage() {
             </div>
 
             {/* Floating Bottom-Left: Laporan PVMBG Terbaru (Desktop) */}
-            <div className="pointer-events-auto absolute right-[340px] bottom-4 left-4 z-[400] hidden max-w-2xl rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
+            <div className="pointer-events-auto absolute right-[340px] bottom-4 left-4 z-20 hidden max-w-2xl rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-[#1F261E] sm:text-sm">
                   Laporan PVMBG Terbaru ({farmCard.city_name || 'Indonesia'})
@@ -279,7 +279,7 @@ export default function BerandaPage() {
             </div>
 
             {/* Floating Bottom-Right: Kalender Cek Pekanan (Desktop) */}
-            <div className="pointer-events-auto absolute right-4 bottom-4 z-[400] hidden w-[310px] rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
+            <div className="pointer-events-auto absolute right-4 bottom-4 z-20 hidden w-[310px] rounded-2xl border border-[#E5E7E3] bg-white/95 p-4 shadow-md backdrop-blur-sm lg:block">
               <div className="flex items-center justify-between">
                 <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
                   <Calendar className="h-3.5 w-3.5" />
@@ -446,7 +446,7 @@ export default function BerandaPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setActiveReport(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}

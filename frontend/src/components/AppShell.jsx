@@ -53,7 +53,7 @@ export default function AppShell({ children, fullBleed = false }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F9F7] text-[#1F261E]">
       {/* Top Bar (matches all 5 UI reference screens) */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-[800] border-b border-[#E5E7E3] bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
           {/* Left: TaniLereng Logo */}
           <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">
@@ -162,7 +162,7 @@ export default function AppShell({ children, fullBleed = false }) {
       {/* Mobile Bottom Navigation Bar (5 Tabs, min 48px touch target) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#E5E7E3] bg-white/95 backdrop-blur md:hidden print:hidden"
+        className="fixed right-0 bottom-0 left-0 z-[800] border-t border-[#E5E7E3] bg-white/95 backdrop-blur md:hidden print:hidden"
       >
         <div className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => {

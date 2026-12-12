@@ -211,7 +211,7 @@ export default function SlopeMap({
   }
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
+    <div className={`relative isolate overflow-hidden ${className}`}>
       <div ref={containerRef} className="z-0 h-full w-full" />
 
       {/* Drawing Helper Banner */}
