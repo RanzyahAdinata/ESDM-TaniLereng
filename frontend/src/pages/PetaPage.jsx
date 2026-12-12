@@ -4,6 +4,8 @@ import {
   SlidersHorizontal,
   Plus,
   Trash2,
+  Pencil,
+  X,
   MapPin,
   Undo2,
   ArrowRightLeft,
@@ -51,6 +53,7 @@ export default function PetaPage() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
+  const [editorOpen, setEditorOpen] = useState(false);
 
   const [editingId, setEditingId] = useState(selectedBlock?.id || null);
   const [name, setName] = useState(selectedBlock?.name || '');
@@ -77,6 +80,18 @@ export default function PetaPage() {
     setLandType('Terasering Sayur');
     setDraftPolygon([]);
     setDrawingMode(true);
+    setEditorOpen(true);
+  }
+
+  function startEditBlock(block) {
+    setSelectedBlockId(block.id);
+    setEditingId(block.id);
+    setName(block.name);
+    setOwnerName(block.owner_name || '');
+    setLandType(block.land_type || 'Terasering Sayur');
+    setDraftPolygon(block.polygon || []);
+    setDrawingMode(false);
+    setEditorOpen(true);
   }
 
   function handleAddPoint(latlng) {
@@ -96,6 +111,7 @@ export default function PetaPage() {
       setDraftPolygon(selectedBlock.polygon || []);
     }
     setDrawingMode(false);
+    setEditorOpen(false);
   }
 
   async function handleSaveArea(e) {
@@ -125,6 +141,7 @@ export default function PetaPage() {
     });
 
     setDrawingMode(false);
+    setEditorOpen(false);
     setSavedNotice('Area blok tersimpan.');
     setTimeout(() => setSavedNotice(''), 2500);
   }
@@ -150,155 +167,66 @@ export default function PetaPage() {
 
   const sidebarBody = (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-[#1F261E]">Area Lahan Kebun</h2>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={startNewBlock}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3.5 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Tambah Blok
-        </motion.button>
-      </div>
-
-      {/* Executive Active Region Card */}
-      <div className="rounded-2xl border border-[#DCE2D8] bg-gradient-to-b from-[#F9FBF8] to-[#F3F6F1] p-3.5 shadow-2xs">
-        <div className="flex items-start gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6B855D]/15 text-[#4E6642]">
-            <MapPin className="h-4.5 w-4.5" />
+      {/* Compact Active Region Card (Consistent with Beranda) */}
+      <div className="rounded-2xl border border-[#DCE2D8] bg-[#F7F9F5] p-3.5">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-neutral-500">Wilayah Lahan Aktif</p>
+            <div className="mt-1 flex items-start gap-1.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#5B7553]" />
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold leading-snug text-[#1F261E]">
+                  {farmCard.district_name || 'Pilih Wilayah'}
+                </p>
+                <p className="text-xs text-neutral-600">
+                  {[farmCard.city_name, farmCard.province_name].filter(Boolean).join(', ')}
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
-              Wilayah Lahan Aktif
-            </p>
-            <p className="mt-0.5 text-sm font-extrabold leading-snug text-[#1F261E]">
-              {farmCard.district_name || 'Pilih Wilayah'}
-            </p>
-            <p className="text-xs font-medium text-neutral-600">
-              {[farmCard.city_name, farmCard.province_name].filter(Boolean).join(', ')}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setLocationModalOpen(true)}
-          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] py-2 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
-        >
-          <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
-          <span>Pindah Wilayah Lahan</span>
-        </button>
-      </div>
-
-      {/* Pengaturan Area Form */}
-      <form
-        onSubmit={handleSaveArea}
-        className="space-y-3 rounded-2xl border border-[#E5E7E3] bg-white p-4"
-      >
-        <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
-          <SlidersHorizontal className="h-4 w-4" />
-          <span>Pengaturan Area</span>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-600">
-            Nama Blok / Area
-          </label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="cth: Blok A — Kebun Sayur"
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-600">
-            Pemilik / Penanggung Jawab
-          </label>
-          <input
-            type="text"
-            value={ownerName}
-            onChange={(e) => setOwnerName(e.target.value)}
-            placeholder="cth: Pak Budi"
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-600">Jenis Lahan</label>
-          <select
-            value={landType}
-            onChange={(e) => setLandType(e.target.value)}
-            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
-          >
-            {LAND_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setDrawingMode((prev) => !prev)}
-            className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
-              drawingMode
-                ? 'bg-[#F3DF7C] text-[#1F261E]'
-                : 'bg-[#263024] text-white hover:bg-[#1B231A]'
-            }`}
+            onClick={() => setLocationModalOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
           >
-            {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
-          </button>
-          {drawingMode && draftPolygon.length > 0 && (
-            <button
-              type="button"
-              onClick={handleUndoPoint}
-              title="Hapus titik terakhir"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 px-3 text-neutral-700 hover:bg-neutral-100"
-            >
-              <Undo2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        <p className="text-xs text-neutral-500">
-          Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
-          {farmCard.district_name || 'Kecamatan'}
-        </p>
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="cursor-pointer rounded-xl border border-neutral-300 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-          >
-            Batalkan
-          </button>
-          <button
-            type="submit"
-            className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
-          >
-            Simpan Area
+            <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
+            <span>Pindah</span>
           </button>
         </div>
+      </div>
 
+      {/* Saved Notice Toast */}
+      <AnimatePresence>
         {savedNotice && (
-          <p className="text-center text-xs font-semibold text-[#2E7D2B]">{savedNotice}</p>
+          <motion.p
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="rounded-xl border border-[#D8E5D3] bg-[#F3F8F1] px-3 py-2 text-center text-xs font-semibold text-[#2E7D2B]"
+          >
+            {savedNotice}
+          </motion.p>
         )}
-      </form>
+      </AnimatePresence>
 
-      {/* Daftar Lahan / Blok */}
+      {/* Primary Section: Daftar Lahan / Blok + Tambah Blok */}
       <div>
-        <h3 className="mb-2.5 text-sm font-bold text-[#1F261E]">
-          Daftar Lahan / Blok ({blocks.length})
-        </h3>
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#1F261E]">
+            Daftar Lahan / Blok ({blocks.length})
+          </h2>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={startNewBlock}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Tambah Blok
+          </motion.button>
+        </div>
+
         <div className="space-y-2">
           {blocks.map((block) => {
             const isSelected = block.id === selectedBlock?.id;
@@ -322,9 +250,10 @@ export default function PetaPage() {
                     </span>
                     <span className="text-xs text-neutral-500">
                       {block.land_type || 'Pertanian Lereng'}
+                      {block.owner_name ? ` • ${block.owner_name}` : ''}
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1">
                     {zLabel && (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
@@ -332,6 +261,17 @@ export default function PetaPage() {
                         {zLabel}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEditBlock(block);
+                      }}
+                      title="Ubah detail & batas area"
+                      className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-[#1F261E]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                     {blocks.length > 1 && (
                       <button
                         type="button"
@@ -347,17 +287,153 @@ export default function PetaPage() {
                     )}
                   </div>
                 </div>
-                <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500">
-                  <MapPin className="h-3 w-3 shrink-0" />
-                  <span>
-                    GPS: {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
-                  </span>
-                </p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1 text-[11px] text-neutral-500">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span>
+                      {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
+                    </span>
+                  </p>
+                  {isSelected && !editorOpen && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEditBlock(block);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
+                    >
+                      <SlidersHorizontal className="h-3 w-3" />
+                      Atur Area
+                    </button>
+                  )}
+                </div>
               </motion.div>
             );
           })}
         </div>
       </div>
+
+      {/* Collapsible On-Demand Pengaturan Area Form */}
+      <AnimatePresence initial={false}>
+        {editorOpen && (
+          <motion.form
+            key="area-editor-form"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onSubmit={handleSaveArea}
+            className="overflow-hidden"
+          >
+            <div className="space-y-3 rounded-2xl border border-[#DCE2D8] bg-[#FAFBF9] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#1F261E]">
+                  <SlidersHorizontal className="h-4 w-4 text-[#4E6642]" />
+                  <span>{editingId ? 'Ubah Pengaturan Area' : 'Tambah Blok Baru'}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  title="Tutup form"
+                  className="cursor-pointer rounded-full p-1 text-neutral-400 hover:bg-neutral-200/70 hover:text-neutral-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-neutral-600">
+                  Nama Blok / Area
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="cth: Blok A — Kebun Sayur"
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-neutral-600">
+                  Pemilik / Penanggung Jawab
+                </label>
+                <input
+                  type="text"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  placeholder="cth: Pak Budi"
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-neutral-600">
+                  Jenis Lahan
+                </label>
+                <select
+                  value={landType}
+                  onChange={(e) => setLandType(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-[#1F261E] focus:border-[#263024] focus:outline-none"
+                >
+                  {LAND_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDrawingMode((prev) => !prev)}
+                  className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-semibold transition-colors ${
+                    drawingMode
+                      ? 'bg-[#F3DF7C] text-[#1F261E]'
+                      : 'bg-[#263024] text-white hover:bg-[#1B231A]'
+                  }`}
+                >
+                  {drawingMode ? 'Selesai Tandai Peta' : 'Pilih Area di Peta'}
+                </button>
+                {drawingMode && draftPolygon.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleUndoPoint}
+                    title="Hapus titik terakhir"
+                    className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 text-neutral-700 hover:bg-neutral-100"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs text-neutral-500">
+                Luas Estimasi: <strong>&plusmn; {estimatedHa} Ha</strong> |{' '}
+                {farmCard.district_name || 'Kecamatan'}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="cursor-pointer rounded-xl border border-neutral-300 bg-white py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                >
+                  Batalkan
+                </button>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-xl bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
+                >
+                  Simpan Area
+                </button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
     </div>
   );
 
