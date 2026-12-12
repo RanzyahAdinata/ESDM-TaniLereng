@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import {
   SlidersHorizontal,
@@ -15,6 +15,8 @@ import {
   Mountain,
   RefreshCw,
   GripVertical,
+  Search,
+  Loader2,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -24,6 +26,7 @@ import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { estimatePolygonAreaHa } from '../services/localStore.js';
+import { searchIndonesiaLocations } from '../services/api.js';
 
 const LAND_TYPES = [
   'Terasering Sayur',
@@ -65,6 +68,65 @@ export default function PetaPage() {
   const [drawingMode, setDrawingMode] = useState(false);
   const [draftPolygon, setDraftPolygon] = useState(selectedBlock?.polygon || []);
   const [savedNotice, setSavedNotice] = useState('');
+
+  // Map Landmark Reference Search ("Cari Patokan" e.g. Gunung Merapi, desa, bukit)
+  const mapSearchRef = useRef(null);
+  const [mapQuery, setMapQuery] = useState('');
+  const [mapSearchResults, setMapSearchResults] = useState([]);
+  const [mapSearchOpen, setMapSearchOpen] = useState(false);
+  const [mapSearching, setMapSearching] = useState(false);
+  const [landmarkTarget, setLandmarkTarget] = useState(null);
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (mapSearchRef.current && !mapSearchRef.current.contains(e.target)) {
+        setMapSearchOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = mapQuery.trim();
+    if (trimmed.length < 2) {
+      setMapSearchResults([]);
+      setMapSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setMapSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchIndonesiaLocations(trimmed);
+        if (!cancelled) {
+          setMapSearchResults(Array.isArray(res?.results) ? res.results.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setMapSearchResults([]);
+      } finally {
+        if (!cancelled) setMapSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mapQuery]);
+
+  function handleSelectLandmark(item) {
+    const shortLabel = item.district || item.shortName || item.name?.split(',')[0] || mapQuery;
+    setLandmarkTarget({
+      lat: Number(item.lat),
+      lng: Number(item.lng),
+      label: shortLabel,
+      id: Date.now(),
+    });
+    setMapQuery(shortLabel);
+    setMapSearchOpen(false);
+  }
 
   useEffect(() => {
     if (!selectedBlock) return;
@@ -458,6 +520,7 @@ export default function PetaPage() {
               onUndoPoint={handleUndoPoint}
               onClearPoints={handleClearPoints}
               onFinishDrawing={() => setDrawingMode(false)}
+              searchTarget={landmarkTarget}
               popoverDirection="up"
               popoverAlign="left"
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
@@ -516,9 +579,11 @@ export default function PetaPage() {
               </motion.button>
             </motion.div>
 
-            {/* Floating Top-Left: 1-Click Focus Map Button (Desktop) */}
+            {/* Floating Top-Left: Focus Map + Landmark Search Bar ("Cari Patokan") */}
             <div
-              className={`pointer-events-auto absolute top-4 z-20 hidden items-center gap-2 transition-[left] duration-300 lg:flex ${
+              className={`pointer-events-auto absolute top-4 z-[430] flex items-start gap-2 transition-[left] duration-300 ${
+                drawingMode ? 'top-16 sm:top-16' : 'top-4'
+              } left-3 right-3 sm:right-auto ${
                 sidebarOpen ? 'lg:left-[364px]' : 'lg:left-4'
               }`}
             >
@@ -527,7 +592,7 @@ export default function PetaPage() {
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={handleToggleFocus}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/92 px-3.5 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-md transition-colors hover:bg-[#1B231A]"
+                className="hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024]/92 px-3.5 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-md transition-colors hover:bg-[#1B231A] lg:inline-flex"
               >
                 {anyPanelOpen ? (
                   <>
@@ -541,6 +606,81 @@ export default function PetaPage() {
                   </>
                 )}
               </motion.button>
+
+              {/* Live Map Landmark Search Box */}
+              <div ref={mapSearchRef} className="relative w-full max-w-[260px] sm:w-[250px]">
+                <div className="relative flex items-center">
+                  <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-neutral-500" />
+                  <input
+                    type="text"
+                    value={mapQuery}
+                    onFocus={() => setMapSearchOpen(true)}
+                    onChange={(e) => {
+                      setMapQuery(e.target.value);
+                      setMapSearchOpen(true);
+                    }}
+                    placeholder="Cari patokan (cth: Gunung Merapi)..."
+                    className="w-full rounded-full border border-[#DCE2D8] bg-white/95 py-2 pr-8 pl-8.5 text-xs font-medium text-[#1F261E] shadow-md backdrop-blur-md placeholder:text-neutral-400 focus:border-[#263024] focus:bg-white focus:outline-none"
+                  />
+                  {mapSearching ? (
+                    <Loader2 className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 animate-spin text-[#6B855D]" />
+                  ) : (mapQuery || landmarkTarget) ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMapQuery('');
+                        setMapSearchResults([]);
+                        setLandmarkTarget(null);
+                      }}
+                      title="Hapus patokan"
+                      className="absolute right-2 cursor-pointer rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* Live Autocomplete Dropdown */}
+                <AnimatePresence>
+                  {mapSearchOpen && mapQuery.trim().length >= 2 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute right-0 left-0 z-50 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-[#DCE2D8] bg-white p-1.5 shadow-xl"
+                    >
+                      {mapSearchResults.length === 0 && !mapSearching ? (
+                        <p className="px-3 py-2 text-xs text-neutral-500">
+                          Lokasi tidak ditemukan. Coba ketik nama gunung, desa, atau kecamatan.
+                        </p>
+                      ) : (
+                        mapSearchResults.map((item, idx) => (
+                          <button
+                            key={`${item.lat}-${item.lng}-${idx}`}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectLandmark(item);
+                            }}
+                            className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F1]"
+                          >
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-bold text-[#1F261E]">
+                                {item.district || item.shortName || item.name?.split(',')[0]}
+                              </p>
+                              <p className="truncate text-[11px] text-neutral-500">
+                                {[item.city, item.province].filter(Boolean).join(', ') || item.name}
+                              </p>
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
 
             {/* Floating Top-Right Foldable Info Geologis Card */}

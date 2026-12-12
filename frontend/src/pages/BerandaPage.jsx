@@ -672,16 +672,6 @@ export default function BerandaPage() {
               title="Kontak Setempat"
               isOpen={contactsWidgetOpen}
               onToggle={() => setContactsWidgetOpen((prev) => !prev)}
-              headerRight={
-                <button
-                  type="button"
-                  onClick={() => setCardModalOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[#6B855D] hover:bg-[#F0F4EE]"
-                >
-                  <Pencil className="h-3 w-3" />
-                  <span>Edit</span>
-                </button>
-              }
             >
               <div className="space-y-2 text-xs">
                 <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
@@ -975,14 +965,6 @@ function SidebarContent({
       <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
         <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-extrabold text-[#1F261E]">Kontak Setempat</h3>
-          <button
-            type="button"
-            onClick={onOpenCard}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#6B855D] transition-colors hover:bg-[#F0F4EE]"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            Edit
-          </button>
         </div>
 
         <div className="mt-3 space-y-2.5">

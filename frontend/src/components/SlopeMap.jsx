@@ -23,6 +23,7 @@ export default function SlopeMap({
   onUndoPoint,
   onClearPoints,
   onFinishDrawing,
+  searchTarget = null,
   className = 'h-full w-full',
   controlsPositionClass = 'left-4 bottom-4',
   popoverDirection = 'up',
@@ -32,6 +33,7 @@ export default function SlopeMap({
   const mapRef = useRef(null);
   const blockLayersRef = useRef(null);
   const draftLayerRef = useRef(null);
+  const landmarkLayerRef = useRef(null);
   const wmsLayerRef = useRef(null);
 
   const [wmsMode, setWmsMode] = useState('none'); // 'none' | 'zkgt' | 'prakiraan'
@@ -65,6 +67,7 @@ export default function SlopeMap({
 
     blockLayersRef.current = L.layerGroup().addTo(map);
     draftLayerRef.current = L.layerGroup().addTo(map);
+    landmarkLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     // Automatically resize Leaflet canvas whenever parent container animates/folds
@@ -223,6 +226,41 @@ export default function SlopeMap({
       map.off('click', handleMapClick);
     };
   }, [bubbleBlock, blocks, drawingMode]);
+
+  // Fly to searched landmark patokan & place a clear reference pin (never erases existing blocks)
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = landmarkLayerRef.current;
+    if (!map || !group) return;
+    group.clearLayers();
+
+    if (!searchTarget || searchTarget.lat == null || searchTarget.lng == null) return;
+
+    const lat = Number(searchTarget.lat);
+    const lng = Number(searchTarget.lng);
+    map.flyTo([lat, lng], 15, { duration: 0.9 });
+
+    const patokanIcon = L.divIcon({
+      className: 'patokan-pin',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:24px;height:24px;">
+        <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(243,223,124,0.45);border:2px solid #263024;"></span>
+        <span style="width:8px;height:8px;border-radius:9999px;background:#263024;"></span>
+      </div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+    });
+
+    const marker = L.marker([lat, lng], { icon: patokanIcon, interactive: false }).addTo(group);
+    if (searchTarget.label) {
+      marker
+        .bindTooltip(`Patokan: ${searchTarget.label}`, {
+          permanent: true,
+          direction: 'top',
+          offset: [0, -14],
+        })
+        .openTooltip();
+    }
+  }, [searchTarget]);
 
   // Pan smoothly to newly selected/relocated block OR fallback region center when 0 blocks exist
   const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);
