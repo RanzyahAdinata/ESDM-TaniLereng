@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, MapPin, Crosshair, Loader2, ArrowRightLeft, Plus } from 'lucide-react';
-import { searchIndonesiaLocations } from '../services/api.js';
+import { searchIndonesiaLocations, reverseGeocodeLocation } from '../services/api.js';
 import { REGION_PRESETS } from '../data/regionPresets.js';
 
 const QUICK_AREAS = REGION_PRESETS.map((p) => ({
@@ -19,6 +19,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(QUICK_AREAS);
   const [searching, setSearching] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [applying, setApplying] = useState(false);
   const [picked, setPicked] = useState(null);
   const [gpsError, setGpsError] = useState('');
@@ -30,6 +31,7 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
       setResults(QUICK_AREAS);
       setGpsError('');
       setSearching(false);
+      setLocatingGps(false);
       setApplying(false);
     }
   }, [open]);
@@ -112,31 +114,90 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
     }
   }
 
-  function handleUseGps() {
+  function requestPosition(options) {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, options);
+    });
+  }
+
+  async function handleUseGps() {
     setGpsError('');
     if (!navigator.geolocation) {
-      setGpsError('Perangkat ini tidak mendukung GPS.');
+      setGpsError('Perangkat atau browser ini tidak mendukung fitur GPS.');
       return;
     }
-    setSearching(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setSearching(false);
-        setPicked({
-          name: 'Lokasi GPS Saya Saat Ini',
-          district: 'Lokasi GPS',
-          city: 'Koordinat Perangkat',
-          province: '',
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
+
+    setLocatingGps(true);
+    try {
+      let pos;
+      try {
+        pos = await requestPosition({
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
         });
-      },
-      () => {
-        setSearching(false);
-        setGpsError('Izin lokasi ditolak. Silakan cari nama kota/kecamatan di kolom pencarian.');
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+      } catch (firstErr) {
+        // If user explicitly denied permission, don't retry
+        if (firstErr?.code === 1) throw firstErr;
+        // Fallback for laptop/desktop Wi-Fi positioning
+        pos = await requestPosition({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000,
+        });
+      }
+
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lng = Number(pos.coords.longitude.toFixed(5));
+      const accuracyM = Math.round(pos.coords.accuracy || 0);
+
+      // Validate Indonesia bounds
+      if (lat < -11.5 || lat > 6.5 || lng < 94.5 || lng > 141.5) {
+        setGpsError(
+          `Titik GPS (${lat}, ${lng}) terdeteksi di luar wilayah Indonesia. Silakan cari nama daerah secara manual.`
+        );
+        return;
+      }
+
+      // Reverse geocode via backend (OpenStreetMap Nominatim) to get actual Kecamatan/Kabupaten
+      let resolved = {
+        name: `Lokasi GPS (${lat}, ${lng})`,
+        district: 'Lokasi GPS',
+        city: '',
+        province: '',
+        lat,
+        lng,
+      };
+      try {
+        const res = await reverseGeocodeLocation(lat, lng);
+        if (res?.location) {
+          resolved = res.location;
+        }
+      } catch {
+        // Keep coordinate fallback if reverse geocode fails
+      }
+
+      const pickedLoc = { ...resolved, accuracy_m: accuracyM, fromGps: true };
+      setPicked(pickedLoc);
+      setResults((prev) => {
+        const filtered = prev.filter((item) => !item.fromGps);
+        return [pickedLoc, ...filtered];
+      });
+    } catch (err) {
+      if (err?.code === 1) {
+        setGpsError(
+          'Izin lokasi ditolak. Aktifkan izin lokasi di pengaturan browser Anda, atau cari nama kecamatan di kolom atas.'
+        );
+      } else if (err?.code === 3) {
+        setGpsError('Waktu pencarian sinyal GPS habis. Coba lagi atau ketik nama wilayah di atas.');
+      } else {
+        setGpsError(
+          'Sinyal lokasi perangkat belum tersedia. Pastikan GPS/Lokasi aktif atau cari nama wilayah secara manual.'
+        );
+      }
+    } finally {
+      setLocatingGps(false);
+    }
   }
 
   async function handleConfirm(mode) {
@@ -223,14 +284,89 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
 
               <button
                 type="button"
+                disabled={locatingGps || applying}
                 onClick={handleUseGps}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D9DDD7] bg-[#F8F9F7] py-2.5 text-sm font-semibold text-[#1F261E] transition-colors hover:bg-[#EFEFE9]"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D9DDD7] bg-[#F8F9F7] py-2.5 text-sm font-semibold text-[#1F261E] transition-colors hover:bg-[#EFEFE9] disabled:opacity-60"
               >
-                <Crosshair className="h-4 w-4 text-[#2E7D2B]" />
-                <span>Pakai Lokasi GPS HP / Laptop Saya</span>
+                {locatingGps ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#2E7D2B]" />
+                ) : (
+                  <Crosshair className="h-4 w-4 text-[#2E7D2B]" />
+                )}
+                <span>
+                  {locatingGps
+                    ? 'Mendeteksi lokasi GPS akurat...'
+                    : 'Pakai Lokasi GPS HP / Laptop Saya'}
+                </span>
               </button>
 
               {gpsError && <p className="text-xs text-red-600">{gpsError}</p>}
+
+              {/* Action Confirmation Card — Appears smoothly right below GPS button when a location is selected */}
+              <AnimatePresence initial={false}>
+                {picked && (
+                  <motion.div
+                    key="picked-location-panel"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="rounded-2xl border border-[#263024]/25 bg-[#F7F9F4] p-4 shadow-2xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#1F261E] sm:text-sm">
+                            Lokasi dipilih: {picked.district || picked.city || picked.name}
+                          </p>
+                          {(picked.city || picked.province || picked.accuracy_m) && (
+                            <p className="mt-0.5 text-xs font-medium text-[#4E6642]">
+                              {[picked.city, picked.province].filter(Boolean).join(', ')}
+                              {picked.accuracy_m ? ` • Akurasi GPS ±${picked.accuracy_m} m` : ''}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPicked(null)}
+                          aria-label="Batalkan pilihan lokasi"
+                          className="cursor-pointer rounded-full p-1 text-neutral-400 hover:bg-neutral-200/70 hover:text-neutral-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-xs text-neutral-600">
+                        <strong>Pindah Wilayah</strong> akan memperbarui daftar blok lahan pertanian
+                        dan kontak setempat (BPBD, PPL, desa) ke daerah ini.
+                      </p>
+                      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          disabled={applying}
+                          onClick={() => handleConfirm('move')}
+                          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-3 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065] disabled:opacity-60 sm:text-sm"
+                        >
+                          {applying ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <ArrowRightLeft className="h-4 w-4" />
+                          )}
+                          <span>{applying ? 'Mencari Lahan...' : 'Pindah Wilayah ke Sini'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={applying}
+                          onClick={() => handleConfirm('add_new')}
+                          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#1A2218] disabled:opacity-60 sm:text-sm"
+                        >
+                          <Plus className="h-4 w-4" />
+                          <span>Tambah 1 Blok Saja</span>
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Results List */}
               <div>
@@ -272,43 +408,6 @@ export default function LocationSwitcherModal({ open, onClose, currentAreaLabel,
                   )}
                 </div>
               </div>
-
-              {/* Action Choice once user picks a location */}
-              {picked && (
-                <div className="rounded-2xl border border-[#263024]/20 bg-[#F8F9F7] p-4">
-                  <p className="text-xs font-bold text-[#1F261E] sm:text-sm">
-                    Lokasi dipilih: {picked.district || picked.city || picked.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-neutral-600">
-                    <strong>Pindah Wilayah</strong> akan memperbarui seluruh daftar blok pertanian
-                    dan kontak setempat (BPBD, PPL, desa) ke daerah baru.
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      disabled={applying}
-                      onClick={() => handleConfirm('move')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] px-4 py-3 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065] disabled:opacity-60 sm:text-sm"
-                    >
-                      {applying ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <ArrowRightLeft className="h-4 w-4" />
-                      )}
-                      <span>{applying ? 'Mencari Lahan...' : 'Pindah Wilayah ke Sini'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={applying}
-                      onClick={() => handleConfirm('add_new')}
-                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#263024] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#1A2218] disabled:opacity-60 sm:text-sm"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>Tambah 1 Blok Saja</span>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </motion.div>
         </motion.div>

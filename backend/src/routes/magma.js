@@ -181,6 +181,106 @@ function mapOsmLandType(tags = {}) {
 }
 
 /**
+ * GET /api/lokasi/balik?lat=&lng=
+ * Reverse geocodes GPS coordinates via OpenStreetMap Nominatim (ODbL) into real
+ * Indonesian Kecamatan, Kabupaten/Kota, and Provinsi (cached 24h).
+ */
+router.get('/lokasi/balik', async (req, res) => {
+  const parsed = latLngSchema.safeParse({ lat: req.query.lat, lng: req.query.lng });
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Koordinat GPS berada di luar wilayah Indonesia.' });
+  }
+
+  const { lat, lng } = parsed.data;
+  const cacheKey = `geo:rev:${lat.toFixed(4)},${lng.toFixed(4)}`;
+  const cached = cacheService.get(cacheKey);
+  if (cached) {
+    return res.json({ location: cached.data, source: 'cache' });
+  }
+
+  try {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lng),
+      format: 'jsonv2',
+      addressdetails: '1',
+      zoom: '14',
+      'accept-language': 'id',
+    });
+
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+      {
+        headers: {
+          'User-Agent':
+            'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(7000),
+      }
+    );
+
+    if (!response.ok) {
+      return res.json({
+        location: {
+          name: `Koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+          district: 'Lokasi GPS',
+          city: '',
+          province: '',
+          lat,
+          lng,
+        },
+        source: 'fallback',
+      });
+    }
+
+    const item = await response.json();
+    const addr = item?.address || {};
+    const rawDistrict =
+      addr.suburb ||
+      addr.village ||
+      addr.municipality ||
+      addr.city_district ||
+      addr.town ||
+      addr.county ||
+      '';
+    const city = addr.county || addr.city || addr.regency || '';
+    const province = addr.state || '';
+    const district = rawDistrict
+      ? rawDistrict.startsWith('Kec.')
+        ? rawDistrict
+        : `Kec. ${rawDistrict}`
+      : 'Lokasi GPS';
+
+    const cleanName = [district, city, province].filter(Boolean).join(', ') || item.display_name;
+
+    const location = {
+      name: cleanName,
+      district,
+      city,
+      province,
+      lat: Number(lat.toFixed(5)),
+      lng: Number(lng.toFixed(5)),
+    };
+
+    cacheService.set(cacheKey, location, ONE_DAY);
+    return res.json({ location, source: 'openstreetmap' });
+  } catch {
+    return res.json({
+      location: {
+        name: `Koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        district: 'Lokasi GPS',
+        city: '',
+        province: '',
+        lat,
+        lng,
+      },
+      source: 'fallback',
+    });
+  }
+});
+
+/**
  * GET /api/lokasi/lahan?lat=&lng=
  * Queries OpenStreetMap Overpass API (ODbL, open source) for ACTUAL mapped
  * agricultural parcels around the selected coordinates.
