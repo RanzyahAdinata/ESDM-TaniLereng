@@ -4,7 +4,6 @@ import {
   SlidersHorizontal,
   Plus,
   Trash2,
-  Pencil,
   X,
   MapPin,
   Undo2,
@@ -393,21 +392,6 @@ export default function PetaPage() {
                           {zLabel}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          startEditBlock(block);
-                        }}
-                        title={isEditingThis ? 'Tutup edit area' : 'Ubah detail & batas area'}
-                        className={`cursor-pointer rounded-md p-1 transition-colors ${
-                          isEditingThis
-                            ? 'bg-[#263024] text-white'
-                            : 'text-neutral-400 hover:bg-neutral-100 hover:text-[#1F261E]'
-                        }`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
                       {blocks.length > 1 && (
                         <button
                           type="button"
