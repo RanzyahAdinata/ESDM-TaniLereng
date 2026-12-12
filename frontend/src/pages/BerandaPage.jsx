@@ -83,6 +83,7 @@ export default function BerandaPage() {
   const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
   const [calendarWidgetOpen, setCalendarWidgetOpen] = useState(true);
   const [reportsWidgetOpen, setReportsWidgetOpen] = useState(true);
+  const [contactsWidgetOpen, setContactsWidgetOpen] = useState(false);
 
   const anyWidgetOpen = sidebarOpen || geoWidgetOpen || calendarWidgetOpen || reportsWidgetOpen;
 
@@ -171,27 +172,34 @@ export default function BerandaPage() {
   return (
     <AppShell fullBleed>
       <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)]">
-        {/* Mobile/Tablet Sidebar (always clean below header) */}
-        <div className="border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">
-          <SidebarContent
-            farmCard={farmCard}
-            blocks={blocks}
-            checks={checks}
-            notes={notes}
-            selectedBlock={selectedBlock}
-            zoneByBlock={zoneByBlock}
-            reports={reports}
-            magmaLoading={magmaLoading}
-            setSelectedBlockId={setSelectedBlockId}
-            onOpenLocation={() => setLocationModalOpen(true)}
-            onOpenCard={() => setCardModalOpen(true)}
-            onGoToPeta={() => navigate('/peta')}
-          />
+        {/* Mobile Compact Active Region Strip (Map-First Mobile UX) */}
+        <div className="flex items-center justify-between gap-2.5 border-b border-[#E5E7E3] bg-white px-4 py-2.5 lg:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#6B855D]/15 text-[#4E6642]">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-[#1F261E]">
+                {farmCard.district_name || 'Pilih Wilayah'}
+              </p>
+              <p className="truncate text-[11px] text-neutral-500">
+                {[farmCard.city_name, farmCard.province_name].filter(Boolean).join(', ')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLocationModalOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
+            <span>Pindah</span>
+          </button>
         </div>
 
         {/* Full-Bleed Interactive Map Canvas + Left-Docked Floating Drawer + Floating Widgets */}
         <section className="relative flex-1 bg-[#E7ECE5]">
-          <div className="relative isolate h-[430px] w-full sm:h-[500px] lg:h-full">
+          <div className="relative isolate h-[320px] w-full sm:h-[400px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
@@ -513,6 +521,60 @@ export default function BerandaPage() {
             {/* (Cek Pekanan now lives inside the right-side flex column above for guaranteed zero overlap) */}
           </div>
 
+          {/* Mobile Horizontal Swipeable Block Selector Bar (Directly Below Map!) */}
+          <div className="border-y border-[#E5E7E3] bg-white px-4 py-3 lg:hidden">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-[#1F261E]">
+                Pilih Blok Lahan ({blocks.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/peta')}
+                className="cursor-pointer text-xs font-bold text-[#6B855D]"
+              >
+                Atur Lahan
+              </button>
+            </div>
+            {blocks.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => navigate('/peta')}
+                className="w-full cursor-pointer rounded-xl border border-dashed border-[#D5DBD1] bg-[#F8FAF6] px-3 py-2.5 text-center text-xs font-semibold text-[#1F261E]"
+              >
+                Belum ada lahan terpetakan — ketuk untuk tandai di Atur Lahan
+              </button>
+            ) : (
+              <div className="sidebar-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                {blocks.map((block) => {
+                  const isSelected = block.id === selectedBlock?.id;
+                  const zLabel = extractZoneLabel(zoneByBlock[block.id]);
+                  const shortCode = block.name.split('—')[0]?.trim() || block.name;
+                  return (
+                    <button
+                      key={block.id}
+                      type="button"
+                      onClick={() => setSelectedBlockId(block.id)}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                        isSelected
+                          ? 'border-[#263024] bg-[#263024] text-white shadow-xs'
+                          : 'border-[#DCE2D8] bg-[#F8FAF6] text-[#1F261E]'
+                      }`}
+                    >
+                      <span>{shortCode}</span>
+                      {zLabel && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                        >
+                          {zLabel}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* Mobile/Tablet Stacked Collapsible Widgets Below Map */}
           <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
             <CollapsibleWidget
@@ -527,6 +589,18 @@ export default function BerandaPage() {
               }
               isOpen={geoWidgetOpen}
               onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+              headerRight={
+                <motion.button
+                  type="button"
+                  disabled={magmaLoading}
+                  whileTap={{ rotate: 180, scale: 0.9 }}
+                  onClick={handleRefreshGeo}
+                  title="Perbarui data resmi MAGMA & curah hujan"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1]"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
+                </motion.button>
+              }
             >
               <MagmaStatusCards
                 embedded
@@ -583,6 +657,47 @@ export default function BerandaPage() {
               >
                 Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
               </button>
+            </CollapsibleWidget>
+
+            <CollapsibleWidget
+              icon={Phone}
+              title="Kontak Setempat"
+              isOpen={contactsWidgetOpen}
+              onToggle={() => setContactsWidgetOpen((prev) => !prev)}
+              headerRight={
+                <button
+                  type="button"
+                  onClick={() => setCardModalOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[#6B855D] hover:bg-[#F0F4EE]"
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>Edit</span>
+                </button>
+              }
+            >
+              <div className="space-y-2 text-xs">
+                <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+                  <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                  <div>
+                    <span className="block text-[11px] text-neutral-500">BPBD Setempat</span>
+                    <span className="font-bold text-[#1F261E]">{farmCard.bpbd_contact || '-'}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+                  <UserCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                  <div>
+                    <span className="block text-[11px] text-neutral-500">Penyuluh (PPL)</span>
+                    <span className="font-bold text-[#1F261E]">{farmCard.ppl_contact || '-'}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+                  <Flag className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                  <div>
+                    <span className="block text-[11px] text-neutral-500">Titik Kumpul</span>
+                    <span className="font-bold text-[#1F261E]">{farmCard.assembly_point || '-'}</span>
+                  </div>
+                </div>
+              </div>
             </CollapsibleWidget>
 
             <CollapsibleWidget

@@ -472,12 +472,9 @@ export default function PetaPage() {
   return (
     <AppShell fullBleed>
       <PageTransition className="flex flex-col lg:h-[calc(100vh-64px)]">
-        {/* Mobile/Tablet Sidebar */}
-        <div className="border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
-
-        {/* Full-Bleed Map + Left-Docked Floating Drawer */}
+        {/* Full-Bleed Map FIRST on Mobile + Left-Docked Floating Drawer on Desktop */}
         <section className="relative flex-1 bg-[#E7ECE5]">
-          <div className="relative isolate h-[420px] w-full sm:h-[480px] lg:h-full">
+          <div className="relative isolate h-[340px] w-full sm:h-[420px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
@@ -619,7 +616,9 @@ export default function PetaPage() {
             </div>
           </div>
 
-          {/* Mobile/Tablet Stacked Info Geologis Below Map */}
+          {/* Mobile/Tablet Area Controls + Stacked Info Geologis Below Map */}
+          <div className="border-t border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
+
           <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
             <CollapsibleWidget
               icon={Mountain}

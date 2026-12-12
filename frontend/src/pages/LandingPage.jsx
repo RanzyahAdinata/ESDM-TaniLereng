@@ -111,12 +111,12 @@ export default function LandingPage() {
         />
       </motion.div>
 
-      {/* Layer 3A: Gliding Illustrated Birds Flock */}
+      {/* Layer 3A: Gliding Illustrated Birds Flock (offset cleanly below logo on mobile) */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute inset-x-0 top-[4%] z-[6] px-4 sm:top-[5%] sm:px-10"
+        className="pointer-events-none absolute inset-x-0 top-[12%] z-[6] px-4 opacity-60 sm:top-[8%] md:top-[4%] md:px-10 md:opacity-100"
       >
         <motion.img
           src="/assets/landing-birds.png"
@@ -229,33 +229,33 @@ export default function LandingPage() {
         />
       </motion.div>
 
-      {/* Top-Left Logo Only (Clean, matching mockup) */}
+      {/* Top Logo (Centered on Mobile for Portrait Balance, Top-Left on Desktop) */}
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-30 mx-auto flex w-full max-w-[1440px] items-center px-6 pt-6 sm:px-12 sm:pt-9 lg:px-20 lg:pt-10"
+        className="relative z-30 mx-auto flex w-full max-w-[1440px] items-center justify-center px-6 pt-6 sm:px-12 sm:pt-8 md:justify-start lg:px-20 lg:pt-10"
       >
         <Link to="/" className="inline-flex items-center focus:outline-none">
           <img
             src="/assets/logo-tanilereng.png"
             alt="TaniLereng"
-            className="h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.65)] sm:h-11 lg:h-12"
+            className="h-10 w-auto object-contain drop-shadow-[0_2px_10px_rgba(255,255,255,0.8)] sm:h-11 lg:h-12"
           />
         </Link>
       </motion.header>
 
-      {/* Hero Copy (Left Side on Desktop, Top on Mobile) */}
-      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-start px-6 pt-12 sm:px-12 sm:pt-16 md:pt-24 lg:px-20 lg:pt-28 xl:pt-32">
+      {/* Hero Copy (Centered on Mobile Portrait, Left-Aligned on Desktop) */}
+      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-6 pt-5 pb-2 sm:px-12 sm:pt-10 md:items-start md:justify-start md:pt-24 lg:px-20 lg:pt-28 xl:pt-32">
         <motion.div
           variants={containerStagger}
           initial="hidden"
           animate="visible"
-          className="flex max-w-xl flex-col items-start text-left md:w-[48%] lg:w-[46%]"
+          className="flex max-w-xl flex-col items-center text-center md:w-[48%] md:items-start md:text-left lg:w-[46%]"
         >
           <motion.h1
             variants={fadeUpItem}
-            className="text-[38px] font-extrabold leading-[1.1] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.55)] sm:text-5xl lg:text-[62px] xl:text-[68px]"
+            className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-5xl lg:text-[62px] xl:text-[68px]"
           >
             Jujur di Data,
             <br />
@@ -264,12 +264,12 @@ export default function LandingPage() {
 
           <motion.p
             variants={fadeUpItem}
-            className="mt-4 max-w-[440px] text-sm font-medium leading-relaxed text-[#263024]/90 drop-shadow-[0_1px_10px_rgba(255,255,255,0.75)] sm:mt-5 sm:text-base lg:text-[17px]"
+            className="mt-3.5 max-w-[340px] text-sm font-medium leading-relaxed text-[#263024]/90 drop-shadow-[0_1px_10px_rgba(255,255,255,0.85)] sm:mt-5 sm:max-w-[440px] sm:text-base lg:text-[17px]"
           >
             Pantau peringatan longsor resmi dan catat kesiapsiagaan kebun pertanian lereng Anda.
           </motion.p>
 
-          <motion.div variants={fadeUpItem} className="mt-6 sm:mt-7">
+          <motion.div variants={fadeUpItem} className="mt-5 sm:mt-7">
             <Link to="/login" className="group inline-block focus:outline-none">
               <motion.span
                 whileHover={{ scale: 1.03, y: -2 }}
@@ -287,13 +287,13 @@ export default function LandingPage() {
         </motion.div>
       </main>
 
-      {/* Mobile Mascot (Firmly Anchored Flush Below Bottom Edge) */}
-      <div className="relative z-[18] mt-4 -mb-3 flex justify-center md:hidden">
+      {/* Mobile Mascot (Larger, Balanced Portrait Composition, Planted Below Bottom Edge) */}
+      <div className="relative z-[18] mt-auto -mb-3 flex justify-center md:hidden">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="relative w-[275px] sm:w-[340px]"
+          className="relative w-[315px] max-w-[84vw] sm:w-[370px]"
         >
           <AnimatedMascot className="w-full drop-shadow-[0_12px_22px_rgba(31,38,30,0.18)]" />
         </motion.div>

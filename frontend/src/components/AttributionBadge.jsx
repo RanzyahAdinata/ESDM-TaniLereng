@@ -15,10 +15,10 @@ export default function AttributionBadge({ variant = 'subtle', className = '' })
 
   return (
     <div
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium leading-tight tracking-tight sm:px-3.5 sm:py-1.5 sm:text-[11px] ${styles} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-[10px] font-medium leading-snug tracking-tight sm:rounded-full sm:px-3.5 sm:text-[11px] ${styles} ${className}`}
     >
-      <Info className={`h-3 w-3 shrink-0 ${iconColor}`} />
-      <span className="truncate sm:whitespace-nowrap">
+      <Info className={`h-3.5 w-3.5 shrink-0 ${iconColor}`} />
+      <span className="text-left sm:whitespace-nowrap">
         Sumber: <strong className="font-semibold">MAGMA Indonesia, PVMBG</strong> &bull; Bukan kanal
         peringatan resmi PVMBG
       </span>
