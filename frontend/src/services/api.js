@@ -60,6 +60,26 @@ export function fetchCurrentUser(token) {
   });
 }
 
+export function updateUserProfile(token, payload) {
+  return request('/auth/profile', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateUserPassword(token, payload) {
+  return request('/auth/password', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
 // --- MAGMA Indonesia Official Data (via Backend Proxy) ---
 
 export function fetchMagmaZone(lat, lng, { refresh = false } = {}) {

@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import GuideModal from './GuideModal.jsx';
+import ProfileModal from './ProfileModal.jsx';
 
 const NAV_ITEMS = [
   { path: '/beranda', label: 'Beranda', icon: LayoutDashboard },
@@ -34,6 +35,7 @@ export default function AppShell({ children, fullBleed = false }) {
   const { isOnline, magmaLoading } = useWorkspace();
 
   const [guideOpen, setGuideOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [largeText, setLargeText] = useState(
     () => localStorage.getItem(LARGE_TEXT_KEY) === '1'
   );
@@ -174,12 +176,22 @@ export default function AppShell({ children, fullBleed = false }) {
             {isAuthenticated ? (
               <button
                 type="button"
-                onClick={handleLogout}
-                title={`Keluar (${user?.fullName || 'Akun'})`}
-                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E5DF] bg-white px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 sm:h-9 sm:px-3"
+                onClick={() => setProfileOpen(true)}
+                title={`Pengaturan Profil (${user?.fullName || 'Akun'})`}
+                className="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-full border border-[#E2E5DF] bg-white py-1 pr-2.5 pl-1 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1] sm:h-9 sm:pr-3"
               >
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName || 'Profil'}
+                    className="h-6.5 w-6.5 rounded-full object-cover sm:h-7 sm:w-7"
+                  />
+                ) : (
+                  <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-[#6B855D] text-[11px] font-bold text-white sm:h-7 sm:w-7">
+                    {(user?.fullName || 'U').trim().slice(0, 1).toUpperCase()}
+                  </span>
+                )}
                 <span className="hidden max-w-[100px] truncate lg:inline">{user?.fullName}</span>
-                <LogOut className="h-3.5 w-3.5" />
               </button>
             ) : (
               <Link
@@ -239,6 +251,13 @@ export default function AppShell({ children, fullBleed = false }) {
 
       {/* Onboarding Guide & About Modal */}
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      {/* User Profile & Password Settings Modal */}
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }

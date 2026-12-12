@@ -52,6 +52,47 @@ const loginSchema = z.object({
   rememberMe: z.boolean().optional().default(false),
 });
 
+const updateProfileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Nama lengkap minimal 2 karakter')
+    .max(100, 'Nama lengkap maksimal 100 karakter'),
+  avatarUrl: z
+    .string()
+    .max(850000, 'Ukuran foto profil terlalu besar (maksimal ~600 KB)')
+    .refine(
+      (val) =>
+        val === '' ||
+        /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+      'Format foto profil harus berupa gambar JPEG, PNG, atau WebP.'
+    )
+    .optional(),
+});
+
+const updatePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Kata sandi saat ini wajib diisi').max(72),
+  newPassword: z
+    .string()
+    .min(8, 'Kata sandi baru minimal 8 karakter')
+    .max(72, 'Kata sandi baru maksimal 72 karakter')
+    .regex(/[A-Za-z]/, 'Kata sandi baru harus mengandung huruf')
+    .regex(/[0-9]/, 'Kata sandi baru harus mengandung angka'),
+});
+
+function serializeUser(u) {
+  return {
+    id: u.id,
+    fullName: u.full_name,
+    email: u.email,
+    phone: u.phone,
+    farmLocation: u.farm_location,
+    avatarUrl: u.avatar_url || '',
+    role: u.role,
+    createdAt: u.created_at,
+  };
+}
+
 function formatZodError(error) {
   const firstIssue = error.issues?.[0];
   return firstIssue?.message || 'Data masukan tidak valid.';
@@ -125,7 +166,7 @@ router.post('/register', authRateLimiter, async (req, res, next) => {
         farm_location: farmLocation || null,
         role: 'petani',
       })
-      .select('id, full_name, email, phone, farm_location, role, created_at')
+      .select('id, full_name, email, phone, farm_location, avatar_url, role, created_at')
       .single();
 
     if (insertError) {
@@ -140,15 +181,7 @@ router.post('/register', authRateLimiter, async (req, res, next) => {
     return res.status(201).json({
       message: 'Registrasi berhasil! Selamat datang di TaniLereng.',
       token,
-      user: {
-        id: createdUser.id,
-        fullName: createdUser.full_name,
-        email: createdUser.email,
-        phone: createdUser.phone,
-        farmLocation: createdUser.farm_location,
-        role: createdUser.role,
-        createdAt: createdUser.created_at,
-      },
+      user: serializeUser(createdUser),
     });
   } catch (err) {
     return next(err);
@@ -178,7 +211,7 @@ router.post('/login', authRateLimiter, async (req, res, next) => {
 
     const { data: user, error: lookupError } = await supabase
       .from('users')
-      .select('id, full_name, email, password_hash, phone, farm_location, role, created_at')
+      .select('id, full_name, email, password_hash, phone, farm_location, avatar_url, role, created_at')
       .eq('email', email)
       .maybeSingle();
 
@@ -199,15 +232,7 @@ router.post('/login', authRateLimiter, async (req, res, next) => {
     return res.json({
       message: 'Berhasil masuk.',
       token,
-      user: {
-        id: user.id,
-        fullName: user.full_name,
-        email: user.email,
-        phone: user.phone,
-        farmLocation: user.farm_location,
-        role: user.role,
-        createdAt: user.created_at,
-      },
+      user: serializeUser(user),
     });
   } catch (err) {
     return next(err);
@@ -227,7 +252,7 @@ router.get('/me', requireAuth, async (req, res, next) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, full_name, email, phone, farm_location, role, created_at')
+      .select('id, full_name, email, phone, farm_location, avatar_url, role, created_at')
       .eq('id', req.user.sub)
       .maybeSingle();
 
@@ -237,15 +262,109 @@ router.get('/me', requireAuth, async (req, res, next) => {
     }
 
     return res.json({
-      user: {
-        id: user.id,
-        fullName: user.full_name,
-        email: user.email,
-        phone: user.phone,
-        farmLocation: user.farm_location,
-        role: user.role,
-        createdAt: user.created_at,
-      },
+      user: serializeUser(user),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * PUT /api/auth/profile
+ * Updates authenticated user's full_name and optional avatar_url in Supabase.
+ */
+router.put('/profile', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return res.status(503).json({ error: 'Database Supabase belum dikonfigurasi.' });
+    }
+
+    const patch = {
+      full_name: parsed.data.fullName,
+    };
+    if (parsed.data.avatarUrl !== undefined) {
+      patch.avatar_url = parsed.data.avatarUrl || null;
+    }
+
+    const { data: updatedUser, error } = await supabase
+      .from('users')
+      .update(patch)
+      .eq('id', req.user.sub)
+      .select('id, full_name, email, phone, farm_location, avatar_url, role, created_at')
+      .single();
+
+    if (error) throw error;
+    if (!updatedUser) {
+      return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
+    }
+
+    return res.json({
+      message: 'Profil berhasil diperbarui.',
+      user: serializeUser(updatedUser),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * PUT /api/auth/password
+ * Verifies current password and securely updates bcrypt password_hash in Supabase.
+ */
+router.put('/password', requireAuth, authRateLimiter, async (req, res, next) => {
+  try {
+    const parsed = updatePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return res.status(503).json({ error: 'Database Supabase belum dikonfigurasi.' });
+    }
+
+    const { currentPassword, newPassword } = parsed.data;
+
+    const { data: user, error: lookupError } = await supabase
+      .from('users')
+      .select('id, password_hash')
+      .eq('id', req.user.sub)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+    if (!user) {
+      return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
+    }
+
+    const isCurrentValid = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!isCurrentValid) {
+      return res.status(400).json({ error: 'Kata sandi saat ini tidak sesuai.' });
+    }
+
+    const isSame = await bcrypt.compare(newPassword, user.password_hash);
+    if (isSame) {
+      return res
+        .status(400)
+        .json({ error: 'Kata sandi baru harus berbeda dari kata sandi saat ini.' });
+    }
+
+    const newHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ password_hash: newHash })
+      .eq('id', req.user.sub);
+
+    if (updateError) throw updateError;
+
+    return res.json({
+      message: 'Kata sandi berhasil diperbarui.',
     });
   } catch (err) {
     return next(err);

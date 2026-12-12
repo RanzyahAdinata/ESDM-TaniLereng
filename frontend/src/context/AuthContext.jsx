@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { fetchCurrentUser, loginAccount, registerAccount } from '../services/api.js';
+import {
+  fetchCurrentUser,
+  loginAccount,
+  registerAccount,
+  updateUserProfile,
+  updateUserPassword,
+} from '../services/api.js';
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = 'tanilereng_auth_token';
@@ -104,6 +110,22 @@ export function AuthProvider({ children }) {
     return res;
   }
 
+  async function updateProfile(payload) {
+    if (!token) throw new Error('Sesi login tidak ditemukan.');
+    const res = await updateUserProfile(token, payload);
+    if (res?.user) {
+      setUser(res.user);
+      const isPersistent = Boolean(localStorage.getItem(TOKEN_KEY));
+      persistSession(token, res.user, isPersistent);
+    }
+    return res;
+  }
+
+  async function changePassword(payload) {
+    if (!token) throw new Error('Sesi login tidak ditemukan.');
+    return updateUserPassword(token, payload);
+  }
+
   function logout() {
     clearSession();
     setToken('');
@@ -119,6 +141,8 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(user && token),
         login,
         register,
+        updateProfile,
+        changePassword,
         logout,
       }}
     >
