@@ -312,7 +312,7 @@ export default function ProfileModal({ open, onClose, onLogout }) {
                   <button
                     type="submit"
                     disabled={profileSaving}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] disabled:opacity-65"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B855D] py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#5A724E] active:scale-[0.99] disabled:opacity-65"
                   >
                     {profileSaving ? (
                       <>
@@ -429,7 +429,7 @@ export default function ProfileModal({ open, onClose, onLogout }) {
                   <button
                     type="submit"
                     disabled={pwdSaving}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD260] active:scale-[0.99] disabled:opacity-65"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B855D] py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#5A724E] active:scale-[0.99] disabled:opacity-65"
                   >
                     {pwdSaving ? (
                       <>
