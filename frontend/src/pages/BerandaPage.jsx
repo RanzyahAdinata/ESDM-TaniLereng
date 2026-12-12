@@ -19,6 +19,9 @@ import {
   Mountain,
   FileText,
   RefreshCw,
+  Phone,
+  UserCheck,
+  Flag,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -711,39 +714,44 @@ function SidebarContent({
 }) {
   return (
     <div className="space-y-4">
-      {/* Wilayah Aktif + Tombol Pindah Wilayah */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-neutral-600">Wilayah Lahan Aktif</p>
-          <p className="mt-0.5 flex items-center gap-1 truncate text-[15px] font-bold text-[#1F261E]">
-            <MapPin className="h-4 w-4 shrink-0 text-[#6B855D]" />
-            <span className="truncate">
-              {farmCard.district_name || farmCard.city_name || 'Pilih Wilayah'}
-            </span>
-          </p>
+      {/* Wilayah Aktif Card — Full Readable Area Name + Pindah Button */}
+      <div className="rounded-2xl border border-[#E2E6DF] bg-[#F7F9F5] p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-neutral-500">Wilayah Lahan Aktif</p>
+            <p className="mt-1 flex items-start gap-1.5 text-[15px] font-extrabold leading-snug text-[#1F261E]">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#6B855D]" />
+              <span>{farmCard.district_name || 'Pilih Wilayah'}</span>
+            </p>
+            {farmCard.city_name && (
+              <p className="mt-0.5 pl-5.5 text-xs font-medium text-neutral-600">
+                {farmCard.city_name}
+              </p>
+            )}
+          </div>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={onOpenLocation}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#263024] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1B231A]"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5 text-[#F3DF7C]" />
+            Pindah
+          </motion.button>
         </div>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={onOpenLocation}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
-        >
-          <ArrowRightLeft className="h-3.5 w-3.5" />
-          Pindah
-        </motion.button>
       </div>
 
-      {/* Daftar Lahan / Blok */}
+      {/* Daftar Lahan / Blok — Zero Cut-off Text, Crisp Hierarchy */}
       <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[15px] font-bold text-[#1F261E]">
+        <div className="mb-2.5 flex items-center justify-between px-0.5">
+          <h2 className="text-[15px] font-extrabold text-[#1F261E]">
             Daftar Lahan / Blok ({blocks.length})
           </h2>
           <button
             type="button"
             onClick={onGoToPeta}
-            className="cursor-pointer text-xs font-bold text-[#263024] underline-offset-2 hover:underline"
+            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-[#6B855D] transition-colors hover:bg-[#F0F4EE]"
           >
             Atur Blok
           </button>
@@ -758,6 +766,10 @@ function SidebarContent({
             const overdue = days === null || days > 7;
             const zLabel = extractZoneLabel(zoneByBlock[block.id]);
 
+            const parts = block.name.split('—');
+            const codeTitle = parts[0]?.trim() || block.name;
+            const areaSubtitle = parts[1]?.trim() || '';
+
             return (
               <motion.button
                 key={block.id}
@@ -765,21 +777,20 @@ function SidebarContent({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => setSelectedBlockId(block.id)}
-                className={`w-full cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${
+                className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border p-3.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#1F261E] bg-white shadow-xs ring-1 ring-[#1F261E]'
-                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
+                    ? 'border-[#263024] bg-[#FAFBF8] shadow-sm ring-1 ring-[#263024]/80'
+                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400 hover:bg-[#FCFDFB]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
-                      {block.name}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-neutral-500">
-                      {block.land_type || 'Pertanian Lereng'}
-                    </span>
-                  </div>
+                {isSelected && (
+                  <span className="absolute top-3 bottom-3 left-0 w-1 rounded-r-full bg-[#6B855D]" />
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold tracking-wide text-[#6B855D] uppercase">
+                    {codeTitle}
+                  </span>
                   {zLabel && (
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
@@ -789,16 +800,26 @@ function SidebarContent({
                   )}
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                <p className="mt-1 text-[15px] font-bold leading-snug text-[#1F261E]">
+                  {areaSubtitle || block.name}
+                </p>
+
+                <p className="mt-0.5 text-xs font-medium text-neutral-600">
+                  {block.land_type || 'Pertanian Lereng'}
+                </p>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#ECEEE9] pt-2 text-xs text-neutral-600">
                   {overdue ? (
                     <span className="rounded-full bg-[#FAF2C3] px-2.5 py-0.5 font-semibold text-[#1F261E]">
                       Belum dicek &gt; 7 hari
                     </span>
                   ) : (
-                    <span>Cek rutin: {days === 0 ? 'hari ini' : `${days} hari lalu`}</span>
+                    <span className="font-medium text-neutral-700">
+                      Cek: {days === 0 ? 'Hari ini' : `${days} hari lalu`}
+                    </span>
                   )}
-                  <span className="text-neutral-300">|</span>
-                  <span>{blockNotesCount} Catatan</span>
+                  <span className="text-neutral-300">&bull;</span>
+                  <span className="font-medium">{blockNotesCount} Catatan</span>
                 </div>
               </motion.button>
             );
@@ -806,52 +827,64 @@ function SidebarContent({
         </div>
       </div>
 
-      {/* Laporan Sekitar Pill */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-4 py-3">
-        <span className="text-xs font-semibold text-neutral-700">Laporan PVMBG</span>
-        <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
+      {/* Laporan PVMBG Summary Row */}
+      <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E3] bg-[#F7F9F5] px-4 py-3">
+        <span className="inline-flex items-center gap-2 text-sm font-bold text-[#1F261E]">
+          <FileText className="h-4 w-4 text-[#263024]" />
+          Laporan PVMBG
+        </span>
+        <span className="rounded-full bg-[#F3DF7C] px-3 py-0.5 text-xs font-bold text-[#1F261E]">
           {magmaLoading ? 'Memuat...' : `${reports.length} Kejadian`}
         </span>
       </div>
 
-      {/* Kontak Setempat (Kartu Kebun) */}
+      {/* Kontak Setempat (Kartu Kebun) — Clean Stacked Layout, Zero Awkward Wraps */}
       <div className="rounded-2xl border border-[#E5E7E3] bg-white p-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-[#1F261E] sm:text-sm">Kontak Setempat</h3>
+          <h3 className="text-[15px] font-extrabold text-[#1F261E]">Kontak Setempat</h3>
           <button
             type="button"
             onClick={onOpenCard}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#263024] hover:bg-[#F3F5F1]"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#6B855D] transition-colors hover:bg-[#F0F4EE]"
           >
-            <Edit3 className="h-3 w-3" />
+            <Edit3 className="h-3.5 w-3.5" />
             Edit
           </button>
         </div>
 
-        <dl className="mt-2.5 space-y-2 text-[13px]">
-          <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-600">BPBD</dt>
-            <dd className="text-right font-semibold text-[#1F261E]">
-              {farmCard.bpbd_contact || '-'}
-            </dd>
+        <div className="mt-3 space-y-2.5">
+          <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+            <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#6B855D]" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-neutral-500">BPBD Setempat</p>
+              <p className="text-[13px] font-bold leading-snug text-[#1F261E]">
+                {farmCard.bpbd_contact || '-'}
+              </p>
+            </div>
           </div>
-          <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-600">PPL</dt>
-            <dd className="text-right font-semibold text-[#1F261E]">
-              {farmCard.ppl_contact || '-'}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="shrink-0 text-neutral-600">Titik Kumpul</dt>
-            <dd className="text-right font-semibold text-[#1F261E]">
-              {farmCard.assembly_point || '-'}
-            </dd>
-          </div>
-        </dl>
 
-        <p className="mt-3 border-t border-[#ECEEE9] pt-2 text-xs text-neutral-500">
-          Diisi oleh pengelola setempat
-        </p>
+          <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+            <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#6B855D]" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-neutral-500">Penyuluh (PPL)</p>
+              <p className="text-[13px] font-bold leading-snug text-[#1F261E]">
+                {farmCard.ppl_contact || '-'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F9F7] px-3 py-2">
+            <Flag className="mt-0.5 h-4 w-4 shrink-0 text-[#6B855D]" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-neutral-500">Titik Kumpul</p>
+              <p className="text-[13px] font-bold leading-snug text-[#1F261E]">
+                {farmCard.assembly_point || '-'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-3 text-xs text-neutral-500">Diisi oleh pengelola setempat</p>
       </div>
     </div>
   );
