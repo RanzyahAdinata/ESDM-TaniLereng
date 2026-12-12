@@ -274,7 +274,7 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.03, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-                className="inline-flex items-center gap-3.5 rounded-full bg-[#F3DF7C] py-2.5 pr-2.5 pl-6 text-sm font-semibold text-[#1F261E] shadow-[0_8px_22px_-6px_rgba(140,122,28,0.5)] transition-colors group-hover:bg-[#E7D065] sm:py-3 sm:pr-3 sm:pl-7 sm:text-base"
+                className="inline-flex items-center gap-3.5 rounded-full bg-[#F4D03F] py-2.5 pr-2.5 pl-6 text-sm font-bold text-[#1F261E] shadow-[0_10px_24px_-6px_rgba(196,154,18,0.65)] ring-1 ring-[#D9B11C]/40 transition-colors group-hover:bg-[#E8C12A] sm:py-3 sm:pr-3 sm:pl-7 sm:text-base"
               >
                 <span>Mulai Sekarang</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1F261E] shadow-xs transition-transform duration-300 group-hover:translate-x-1 sm:h-9 sm:w-9">
