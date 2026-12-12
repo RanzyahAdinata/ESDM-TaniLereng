@@ -286,10 +286,12 @@ export function buildMitigationAdvice({
   if (hasDrainageIssue || heavyRain || sustainedRain) {
     mitigationSteps.push(
       hasDrainageIssue && heavyRain
-        ? `Terdapat sumbatan parit bersamaan dengan hujan ${rain24h} mm (24 jam) di ${blockShort}. Prioritaskan pembersihan lumpur/ranting di parit terasering segera setelah hujan reda agar air tidak meluap ke lereng (kiat BNPB).`
+        ? `Terdapat catatan sumbatan parit bersamaan dengan hujan ${rain24h} mm (24 jam) di ${blockShort}. Prioritaskan pembersihan lumpur/ranting di parit terasering segera setelah hujan reda agar air tidak meluap ke lereng (kiat BNPB).`
         : heavyRain
           ? `Curah hujan ${rain24h} mm (24 jam) / ${rainToday} mm (hari ini) tercatat di ${blockShort}. Periksa dan bersihkan saluran pembuangan terasering agar air mengalir lancar menjauhi tebing (kiat BNPB).`
-          : `Catatan lapangan menunjukkan hambatan parit/saluran di ${blockShort}. Bersihkan endapan lumpur/ranting secara berkala sebelum hujan berikutnya turun (kiat BNPB & Kementan).`
+          : hasDrainageIssue
+            ? `Catatan lapangan menunjukkan hambatan parit/saluran di ${blockShort}. Bersihkan endapan lumpur/ranting secara berkala sebelum hujan berikutnya turun (kiat BNPB & Kementan).`
+            : `Prakiraan curah hujan 3 hari ke depan tercatat ${rain3DayTotal} mm di ${blockShort}. Pastikan saluran drainase terasering terbuka lancar menjauhi tebing (kiat BNPB).`
     );
   }
 

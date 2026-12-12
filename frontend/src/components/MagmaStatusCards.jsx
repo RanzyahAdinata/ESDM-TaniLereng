@@ -140,6 +140,8 @@ export default function MagmaStatusCards({
   const [showAllFindings, setShowAllFindings] = useState(false);
   const [activeFinding, setActiveFinding] = useState(null);
   const [photoAnalysis, setPhotoAnalysis] = useState(null);
+  const [learning, setLearning] = useState(false);
+  const [learnedAt, setLearnedAt] = useState('');
 
   const latestPhotoUrl = useMemo(() => {
     const withPhoto = (blockNotes || []).find((n) => n.photo_data_url);
@@ -159,6 +161,32 @@ export default function MagmaStatusCards({
       active = false;
     };
   }, [latestPhotoUrl]);
+
+  async function handleLearnBlockData() {
+    if (learning) return;
+    setLearning(true);
+    setAdvisorOpen(true);
+    try {
+      if (onRefresh) {
+        await Promise.resolve(onRefresh());
+      }
+      if (latestPhotoUrl) {
+        const res = await analyzeFieldPhoto(latestPhotoUrl);
+        setPhotoAnalysis(res);
+      } else {
+        setPhotoAnalysis(null);
+      }
+      await new Promise((r) => setTimeout(r, 380));
+      setLearnedAt(
+        new Date().toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }) + ' WIB'
+      );
+    } finally {
+      setLearning(false);
+    }
+  }
 
   // Show ONLY actual user notes (Catatan) for this block
   const blockFindings = useMemo(() => {
@@ -496,15 +524,36 @@ export default function MagmaStatusCards({
         </button>
 
         {advisorOpen && (
-          <div className="space-y-3 border-t border-[#E2E7DF] bg-white px-3 py-3">
-            <p className="text-xs font-bold text-[#263024]">{advice.focusTitle}</p>
+          <div className="space-y-3 border-t border-[#E2E7DF] bg-white px-3.5 py-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold leading-snug text-[#1F261E]">
+                  {advice.focusTitle}
+                </p>
+                {learnedAt && (
+                  <p className="mt-0.5 text-[11px] font-medium text-[#6B855D]">
+                    Data blok dipelajari pukul {learnedAt}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={learning}
+                onClick={handleLearnBlockData}
+                title="Pelajari ulang seluruh data aktual blok ini (zona PVMBG, curah hujan, cek lahan, catatan & foto)"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#6B855D] px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#5A724E] disabled:opacity-65"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${learning ? 'animate-spin' : ''}`} />
+                <span>{learning ? 'Mempelajari...' : 'Pelajari'}</span>
+              </button>
+            </div>
 
             {/* Real Data Signals Used */}
             <div className="flex flex-wrap gap-1.5">
               {advice.dataSignals.map((sig) => (
                 <span
                   key={sig}
-                  className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 text-xs font-semibold text-[#263024]"
+                  className="rounded-full bg-[#F3F5F1] px-2.5 py-1 text-xs font-semibold text-[#263024]"
                 >
                   {sig}
                 </span>
@@ -513,20 +562,20 @@ export default function MagmaStatusCards({
 
             {/* Synthesized Conclusion from Actual Field Note Description & Photo */}
             {advice.noteConclusion && (
-              <div className="rounded-xl border border-[#DCE4D7] bg-[#F8FAF6] px-3 py-2 text-xs leading-relaxed text-[#1F261E]">
+              <div className="rounded-xl border border-[#DCE4D7] bg-[#F8FAF6] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F261E]">
                 <span className="block font-bold text-[#4E6642]">
                   Kesimpulan Catatan &amp; Foto Lapangan:
                 </span>
-                <p className="mt-0.5 text-neutral-700">{advice.noteConclusion}</p>
+                <p className="mt-0.5 text-neutral-800">{advice.noteConclusion}</p>
               </div>
             )}
 
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
-                <ShieldCheck className="h-4 w-4 text-[#6B855D]" />
+              <p className="flex items-center gap-1.5 text-[13px] font-bold text-[#1F261E]">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#6B855D]" />
                 Mitigasi Tercepat di Lahan:
               </p>
-              <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700">
+              <ul className="mt-1.5 list-disc space-y-2 pl-4 text-[13px] leading-relaxed text-neutral-800">
                 {advice.mitigationSteps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -534,18 +583,18 @@ export default function MagmaStatusCards({
             </div>
 
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
-                <Navigation className="h-4 w-4 text-[#263024]" />
+              <p className="flex items-center gap-1.5 text-[13px] font-bold text-[#1F261E]">
+                <Navigation className="h-4 w-4 shrink-0 text-[#263024]" />
                 Kesiapsiagaan &amp; Evakuasi Cepat:
               </p>
-              <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700">
+              <ul className="mt-1.5 list-disc space-y-2 pl-4 text-[13px] leading-relaxed text-neutral-800">
                 {advice.evacuationSteps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
               </ul>
             </div>
 
-            <p className="border-t border-[#ECEEE9] pt-2 text-xs text-neutral-500">
+            <p className="border-t border-[#ECEEE9] pt-2.5 text-xs leading-relaxed text-neutral-500">
               {advice.sourceNote}
             </p>
           </div>
