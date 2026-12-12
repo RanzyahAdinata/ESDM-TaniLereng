@@ -3,15 +3,43 @@ import { fetchCurrentUser, loginAccount, registerAccount } from '../services/api
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = 'tanilereng_auth_token';
+const USER_KEY = 'tanilereng_auth_user';
 
 function readStoredToken() {
   return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
 }
 
+function readStoredUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistSession(token, user, rememberMe) {
+  const target = rememberMe ? localStorage : sessionStorage;
+  const other = rememberMe ? sessionStorage : localStorage;
+  target.setItem(TOKEN_KEY, token);
+  if (user) {
+    target.setItem(USER_KEY, JSON.stringify(user));
+  }
+  other.removeItem(TOKEN_KEY);
+  other.removeItem(USER_KEY);
+}
+
+function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+}
+
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => readStoredToken());
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(readStoredToken()));
+  const [user, setUser] = useState(() => readStoredUser());
+  const [loading, setLoading] = useState(() => Boolean(readStoredToken() && !readStoredUser()));
 
   useEffect(() => {
     if (!token) {
@@ -21,36 +49,47 @@ export function AuthProvider({ children }) {
     }
 
     let active = true;
-    fetchCurrentUser(token)
-      .then((res) => {
-        if (active) setUser(res.user);
-      })
-      .catch(() => {
-        if (active) {
-          localStorage.removeItem(TOKEN_KEY);
-          sessionStorage.removeItem(TOKEN_KEY);
+
+    async function verifySession() {
+      // Offline-first: keep existing session intact when device has no internet
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await fetchCurrentUser(token);
+        if (active && res?.user) {
+          setUser(res.user);
+          const isPersistent = Boolean(localStorage.getItem(TOKEN_KEY));
+          persistSession(token, res.user, isPersistent);
+        }
+      } catch (err) {
+        // ONLY log out if server explicitly rejects token (401/403).
+        // Network/offline failures preserve the active offline session!
+        if (active && (err?.status === 401 || err?.status === 403)) {
+          clearSession();
           setToken('');
           setUser(null);
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
 
+    verifySession();
+
+    const handleBackOnline = () => verifySession();
+    window.addEventListener('online', handleBackOnline);
     return () => {
       active = false;
+      window.removeEventListener('online', handleBackOnline);
     };
   }, [token]);
 
   async function login({ email, password, rememberMe }) {
     const res = await loginAccount({ email, password, rememberMe });
-    if (rememberMe) {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      sessionStorage.removeItem(TOKEN_KEY);
-    } else {
-      sessionStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.removeItem(TOKEN_KEY);
-    }
+    persistSession(res.token, res.user, Boolean(rememberMe));
     setToken(res.token);
     setUser(res.user);
     return res;
@@ -58,16 +97,15 @@ export function AuthProvider({ children }) {
 
   async function register(payload) {
     const res = await registerAccount(payload);
-    sessionStorage.setItem(TOKEN_KEY, res.token);
-    localStorage.removeItem(TOKEN_KEY);
+    // Keep newly registered user signed in across offline field trips
+    persistSession(res.token, res.user, true);
     setToken(res.token);
     setUser(res.user);
     return res;
   }
 
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(TOKEN_KEY);
+    clearSession();
     setToken('');
     setUser(null);
   }

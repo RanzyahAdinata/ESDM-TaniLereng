@@ -20,7 +20,9 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || `Permintaan gagal (status ${response.status})`);
+    const err = new Error(data.error || `Permintaan gagal (status ${response.status})`);
+    err.status = response.status;
+    throw err;
   }
 
   return data;
