@@ -159,7 +159,7 @@ export default function RegisterPage() {
                   value={form.fullName}
                   onChange={(e) => updateField('fullName', e.target.value)}
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
                 />
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function RegisterPage() {
                   value={form.email}
                   onChange={(e) => updateField('email', e.target.value)}
                   placeholder="nama@email.com"
-                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
                 />
               </div>
             </div>
@@ -199,7 +199,7 @@ export default function RegisterPage() {
                     value={form.phone}
                     onChange={(e) => updateField('phone', e.target.value)}
                     placeholder="0812xxxxxxxx"
-                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
                   />
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function RegisterPage() {
                     value={form.farmLocation}
                     onChange={(e) => updateField('farmLocation', e.target.value)}
                     placeholder="cth: Lembang, Bandung"
-                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-4 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
                   />
                 </div>
               </div>
@@ -237,7 +237,7 @@ export default function RegisterPage() {
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
                   placeholder="Minimal 8 karakter (huruf & angka)"
-                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-11 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-300 bg-white py-3 pr-11 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -259,7 +259,7 @@ export default function RegisterPage() {
                         className={`h-1.5 rounded-full transition-colors duration-300 ${
                           strengthScore >= level
                             ? strengthScore === 3
-                              ? 'bg-[#2E7D2B]'
+                              ? 'bg-[#6B855D]'
                               : strengthScore === 2
                                 ? 'bg-amber-400'
                                 : 'bg-red-400'
@@ -295,7 +295,7 @@ export default function RegisterPage() {
                   className={`w-full rounded-xl border bg-white py-3 pr-11 pl-11 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:ring-3 focus:outline-none ${
                     form.confirmPassword.length > 0 && !passwordsMatch
                       ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
-                      : 'border-neutral-300 focus:border-[#2E7D2B] focus:ring-[#2E7D2B]/15'
+                      : 'border-neutral-300 focus:border-[#6B855D] focus:ring-[#6B855D]/20'
                   }`}
                 />
                 <button
@@ -318,7 +318,7 @@ export default function RegisterPage() {
                 type="checkbox"
                 checked={form.acceptTerms}
                 onChange={(e) => updateField('acceptTerms', e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-[#2E7D2B] focus:ring-[#2E7D2B]"
+                className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-[#6B855D] focus:ring-[#6B855D]"
               />
               <span className="text-xs leading-relaxed text-neutral-600">
                 Saya menyetujui{' '}
@@ -339,7 +339,7 @@ export default function RegisterPage() {
               disabled={submitting}
               whileHover={{ scale: submitting ? 1 : 1.01 }}
               whileTap={{ scale: submitting ? 1 : 0.985 }}
-              className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2E7D2B] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#236120] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
+              className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B855D] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5A724E] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
             >
               {submitting ? (
                 <>
@@ -379,7 +379,7 @@ function RequirementPill({ met, label }) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-        met ? 'bg-emerald-50 text-[#2E7D2B]' : 'bg-neutral-100 text-neutral-500'
+        met ? 'bg-[#F0F4EE] text-[#5A724E]' : 'bg-neutral-100 text-neutral-500'
       }`}
     >
       <Check className={`h-3 w-3 ${met ? 'opacity-100' : 'opacity-40'}`} />

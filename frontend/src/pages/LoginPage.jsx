@@ -93,7 +93,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email"
-                className="w-full rounded-xl border border-neutral-300 bg-white py-3.5 pr-4 pl-12 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                className="w-full rounded-xl border border-neutral-300 bg-white py-3.5 pr-4 pl-12 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
               />
             </div>
 
@@ -108,7 +108,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
-                className="w-full rounded-xl border border-neutral-300 bg-white py-3.5 pr-12 pl-12 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#2E7D2B] focus:ring-3 focus:ring-[#2E7D2B]/15 focus:outline-none"
+                className="w-full rounded-xl border border-neutral-300 bg-white py-3.5 pr-12 pl-12 text-sm text-neutral-900 placeholder:text-neutral-400 transition-all focus:border-[#6B855D] focus:ring-3 focus:ring-[#6B855D]/20 focus:outline-none"
               />
               <button
                 type="button"
@@ -127,7 +127,7 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-[#2E7D2B] focus:ring-[#2E7D2B]"
+                  className="h-4 w-4 rounded border-neutral-300 accent-[#6B855D] focus:ring-[#6B855D]"
                 />
                 <span className="text-xs font-medium text-neutral-700 sm:text-sm">
                   Remember me
@@ -141,7 +141,7 @@ export default function LoginPage() {
               disabled={submitting}
               whileHover={{ scale: submitting ? 1 : 1.01 }}
               whileTap={{ scale: submitting ? 1 : 0.985 }}
-              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2E7D2B] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#236120] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
+              className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B855D] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5A724E] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
             >
               {submitting ? (
                 <>

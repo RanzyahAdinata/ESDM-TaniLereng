@@ -127,7 +127,7 @@ export default function TermsModal({ open, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-xl bg-[#2E7D2B] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#236120]"
+                className="cursor-pointer rounded-xl bg-[#6B855D] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5A724E]"
               >
                 Saya Mengerti &amp; Setuju
               </button>
