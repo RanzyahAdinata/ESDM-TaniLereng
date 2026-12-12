@@ -107,73 +107,10 @@ export const DEFAULT_BLOCKS = [
   },
 ];
 
-export const DEFAULT_CHECKS = [
-  {
-    id: '22222222-2222-4222-8222-222222222201',
-    block_id: '11111111-1111-4111-8111-111111111101',
-    check_type: 'rutin',
-    week_number: 1,
-    month_key: '2026-12',
-    inspector: 'Koordinator',
-    checked_at: '2026-12-08T08:00:00.000Z',
-    items: [
-      { kode: 'saluran_air', status: 'tidak_ditemukan', tanggal: '2026-12-08' },
-      { kode: 'retakan_tanah', status: 'ada_temuan', tanggal: '2026-12-08' },
-      { kode: 'rembesan_air', status: 'tidak_ditemukan', tanggal: '2026-12-08' },
-      { kode: 'pohon_miring', status: 'belum_dicek', tanggal: null },
-      { kode: 'lereng_atas', status: 'belum_dicek', tanggal: null },
-    ],
-  },
-  {
-    id: '22222222-2222-4222-8222-222222222202',
-    block_id: '11111111-1111-4111-8111-111111111102',
-    check_type: 'rutin',
-    week_number: 1,
-    month_key: '2026-12',
-    inspector: 'Koordinator',
-    checked_at: '2026-12-06T09:30:00.000Z',
-    items: [
-      { kode: 'saluran_air', status: 'ada_temuan', tanggal: '2026-12-06' },
-      { kode: 'retakan_tanah', status: 'tidak_ditemukan', tanggal: '2026-12-06' },
-      { kode: 'rembesan_air', status: 'tidak_ditemukan', tanggal: '2026-12-06' },
-      { kode: 'pohon_miring', status: 'tidak_ditemukan', tanggal: '2026-12-06' },
-      { kode: 'lereng_atas', status: 'tidak_ditemukan', tanggal: '2026-12-06' },
-    ],
-  },
-];
+// Start with zero pre-seeded checks & notes so all findings are 100% actual user records
+export const DEFAULT_CHECKS = [];
 
-export const DEFAULT_NOTES = [
-  {
-    id: '33333333-3333-4333-8333-333333333301',
-    block_id: '11111111-1111-4111-8111-111111111101',
-    observed_at: '2026-12-12',
-    reporter: 'Pak Budi (Petani)',
-    tags: ['Retakan tanah'],
-    note_text: 'Retakan memanjang di pinggir saluran atas blok A setelah hujan malam.',
-    crack_width_mm: 15,
-    lat: -7.1765,
-    lng: 107.5812,
-    accuracy_m: 12,
-    photo_data_url: '',
-    sync_status: 'Tersimpan',
-    created_at: '2026-12-12T07:15:00.000Z',
-  },
-  {
-    id: '33333333-3333-4333-8333-333333333302',
-    block_id: '11111111-1111-4111-8111-111111111102',
-    observed_at: '2026-12-10',
-    reporter: 'Koordinator',
-    tags: ['Sumbatan parit'],
-    note_text: 'Aliran parit terhambat endapan lumpur dan ranting di sisi timur teras.',
-    crack_width_mm: null,
-    lat: -7.1791,
-    lng: 107.5888,
-    accuracy_m: 18,
-    photo_data_url: '',
-    sync_status: 'Tersimpan',
-    created_at: '2026-12-10T14:20:00.000Z',
-  },
-];
+export const DEFAULT_NOTES = [];
 
 async function getDb() {
   return openDB(DB_NAME, DB_VERSION, {
