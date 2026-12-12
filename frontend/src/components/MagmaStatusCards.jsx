@@ -138,6 +138,37 @@ const ZONE_PLAIN_SUMMARY = {
   ],
 };
 
+/**
+ * Official PVMBG ZKGT geological factor breakdown explaining WHY a zone falls into
+ * Sangat Rendah / Rendah / Menengah / Tinggi (kemiringan, jenis tanah, hujan, riwayat).
+ */
+const ZONE_FACTORS = {
+  sangat_rendah: [
+    { label: 'Kemiringan Lereng', value: 'Datar–landai (< 5°–15°)' },
+    { label: 'Jenis Tanah & Batuan', value: 'Batuan/tanah kompak & berakar rapat' },
+    { label: 'Pemicu Hujan', value: 'Jarang memicu pergerakan regional' },
+    { label: 'Riwayat Longsor', value: 'Hampir tidak ada jejak longsoran lama' },
+  ],
+  rendah: [
+    { label: 'Kemiringan Lereng', value: 'Landai–agak miring (5°–15°)' },
+    { label: 'Jenis Tanah & Batuan', value: 'Pelapukan tipis, relatif padat' },
+    { label: 'Pemicu Hujan', value: 'Terbatas di tebing sungai / jalan' },
+    { label: 'Riwayat Longsor', value: 'Jarang terjadi, skala kecil lokal' },
+  ],
+  menengah: [
+    { label: 'Kemiringan Lereng', value: 'Agak curam–curam (15°–30°)' },
+    { label: 'Jenis Tanah & Batuan', value: 'Tanah pelapukan sedang–tebal' },
+    { label: 'Pemicu Hujan', value: 'Aktif saat hujan di atas normal' },
+    { label: 'Riwayat Longsor', value: 'Ada potensi di lembah & longsoran lama' },
+  ],
+  tinggi: [
+    { label: 'Kemiringan Lereng', value: 'Curam–sangat curam (> 30°)' },
+    { label: 'Jenis Tanah & Batuan', value: 'Pelapukan tebal, gembur & mudah jenuh' },
+    { label: 'Pemicu Hujan', value: 'Sangat sensitif hujan deras & erosi' },
+    { label: 'Riwayat Longsor', value: 'Sering terjadi / longsoran lama aktif' },
+  ],
+};
+
 export default function MagmaStatusCards({
   zoneEntry,
   weatherEntry = null,
@@ -365,6 +396,29 @@ export default function MagmaStatusCards({
                   </li>
                 ))}
               </ul>
+            )}
+
+            {segment && ZONE_FACTORS[segment] && (
+              <div className="mt-2.5 rounded-xl border border-[#E5E8E2] bg-[#FAFBF9] p-2.5">
+                <p className="mb-1.5 text-[11px] font-extrabold tracking-wide text-[#263024] uppercase">
+                  Faktor Penentu Level {zoneLabel || ''}
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ZONE_FACTORS[segment].map((factor) => (
+                    <div
+                      key={factor.label}
+                      className="rounded-lg border border-[#ECEEE9] bg-white px-2 py-1.5"
+                    >
+                      <span className="block text-[10px] font-bold text-neutral-500">
+                        {factor.label}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-[#1F261E]">
+                        {factor.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
 
             {gm.keterangan && (
