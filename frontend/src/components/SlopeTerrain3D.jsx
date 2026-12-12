@@ -60,16 +60,16 @@ const SATELLITE_STYLE = {
 
 const POV_PRESETS = {
   ground: {
-    label: 'POV Lapangan',
-    zoom: 17.5,
-    pitch: 83,
+    label: 'Datar',
+    zoom: 17.2,
+    pitch: 80,
     bearing: -20,
   },
   aerial: {
-    label: 'POV Udara',
-    zoom: 15.1,
-    pitch: 60,
-    bearing: -24,
+    label: 'Udara',
+    zoom: 15.8,
+    pitch: 0,
+    bearing: 0,
   },
 };
 
@@ -327,15 +327,34 @@ export default function SlopeTerrain3D({
     };
   }, [orbiting, mapReady]);
 
-  function handleResetView() {
+  function handleSwitchPov(nextPov) {
+    setPovMode(nextPov);
     setOrbiting(false);
-    const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
-    mapRef.current?.flyTo({
+    const map = mapRef.current;
+    if (!map) return;
+    const preset = POV_PRESETS[nextPov] || POV_PRESETS.ground;
+    map.stop();
+    map.easeTo({
       center: [lng, lat],
       zoom: preset.zoom,
       pitch: preset.pitch,
       bearing: preset.bearing,
       duration: 750,
+      essential: true,
+    });
+  }
+
+  function handleResetView() {
+    setOrbiting(false);
+    const preset = POV_PRESETS[povMode] || POV_PRESETS.ground;
+    mapRef.current?.stop();
+    mapRef.current?.easeTo({
+      center: [lng, lat],
+      zoom: preset.zoom,
+      pitch: preset.pitch,
+      bearing: preset.bearing,
+      duration: 750,
+      essential: true,
     });
   }
 
@@ -373,11 +392,11 @@ export default function SlopeTerrain3D({
           <div className="flex flex-wrap items-center gap-1.5">
             {!collapsed && !webglError && (
               <>
-                {/* POV Switcher: Ground First-Person vs Aerial */}
+                {/* POV Switcher: Datar (Ground Level) vs Udara (Top-Down Satellite) */}
                 <div className="inline-flex rounded-lg bg-black/30 p-0.5">
                   <button
                     type="button"
-                    onClick={() => setPovMode('ground')}
+                    onClick={() => handleSwitchPov('ground')}
                     className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
                       povMode === 'ground'
                         ? 'bg-[#F3DF7C] text-[#1F261E]'
@@ -385,11 +404,11 @@ export default function SlopeTerrain3D({
                     }`}
                   >
                     <Eye className="h-3 w-3" />
-                    <span>POV Lapangan</span>
+                    <span>Datar</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPovMode('aerial')}
+                    onClick={() => handleSwitchPov('aerial')}
                     className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
                       povMode === 'aerial'
                         ? 'bg-[#F3DF7C] text-[#1F261E]'
@@ -498,19 +517,25 @@ export default function SlopeTerrain3D({
                   <div className="absolute top-2 left-2 z-10 inline-flex rounded-full bg-black/55 p-0.5 backdrop-blur-xs">
                     <button
                       type="button"
-                      onClick={() => setPovMode('ground')}
-                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSwitchPov('ground');
+                      }}
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-colors ${
                         povMode === 'ground'
                           ? 'bg-[#F3DF7C] text-[#1F261E]'
                           : 'text-white/85 hover:text-white'
                       }`}
                     >
-                      Lapangan
+                      Datar
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPovMode('aerial')}
-                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSwitchPov('aerial');
+                      }}
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-colors ${
                         povMode === 'aerial'
                           ? 'bg-[#F3DF7C] text-[#1F261E]'
                           : 'text-white/85 hover:text-white'
