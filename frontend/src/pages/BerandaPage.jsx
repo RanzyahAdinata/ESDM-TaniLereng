@@ -23,7 +23,7 @@ import {
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
-import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
+import MagmaStatusCards, { extractZoneLabel, getZoneTheme } from '../components/MagmaStatusCards.jsx';
 import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import FarmCardModal from '../components/FarmCardModal.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
@@ -139,6 +139,7 @@ export default function BerandaPage() {
 
   const displayedReports = reports.slice(0, 3);
   const activeZoneLabel = extractZoneLabel(selectedZone);
+  const activeZoneTheme = getZoneTheme(activeZoneLabel);
 
   return (
     <AppShell fullBleed>
@@ -200,6 +201,7 @@ export default function BerandaPage() {
           <div className="relative isolate h-[430px] w-full sm:h-[500px] lg:h-full">
             <SlopeMap
               blocks={blocks}
+              zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
               onSelectBlock={setSelectedBlockId}
               controlsPositionClass={`right-4 bottom-4 transition-all duration-300 ${
@@ -254,11 +256,7 @@ export default function BerandaPage() {
                 title="Info Geologis"
                 badge={
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      activeZoneLabel
-                        ? 'bg-[#F3DF7C] text-[#1F261E]'
-                        : 'bg-[#ECEEE9] text-neutral-600'
-                    }`}
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
                   >
                     {activeZoneLabel || 'Di Luar Peta'}
                   </span>
@@ -727,7 +725,9 @@ function SidebarContent({
                     </span>
                   </div>
                   {zLabel && (
-                    <span className="shrink-0 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E] uppercase">
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                    >
                       {zLabel}
                     </span>
                   )}

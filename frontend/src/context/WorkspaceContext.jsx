@@ -183,14 +183,15 @@ export function WorkspaceProvider({ children }) {
     }
   }, [isOnline, farmCard?.province_id, farmCard?.city_id]);
 
-  // Trigger MAGMA fetch when ready & online
+  // Trigger MAGMA zone fetch for all blocks that don't have a cached zone yet
   useEffect(() => {
     if (!ready || !isOnline) return;
-    const current = blocks.find((b) => b.id === selectedBlockId) || blocks[0];
-    if (current && !zoneByBlock[current.id]) {
-      loadZoneForBlock(current);
-    }
-  }, [ready, isOnline, selectedBlockId, blocks, zoneByBlock, loadZoneForBlock]);
+    blocks.forEach((b) => {
+      if (!zoneByBlock[b.id]) {
+        loadZoneForBlock(b);
+      }
+    });
+  }, [ready, isOnline, blocks, zoneByBlock, loadZoneForBlock]);
 
   useEffect(() => {
     if (!ready || !isOnline) return;

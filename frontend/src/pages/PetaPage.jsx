@@ -17,7 +17,7 @@ import {
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
-import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
+import MagmaStatusCards, { extractZoneLabel, getZoneTheme } from '../components/MagmaStatusCards.jsx';
 import CollapsibleWidget from '../components/CollapsibleWidget.jsx';
 import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
@@ -132,6 +132,7 @@ export default function PetaPage() {
       : selectedBlock?.area_ha || 1.4;
 
   const activeZoneLabel = extractZoneLabel(selectedZone);
+  const activeZoneTheme = getZoneTheme(activeZoneLabel);
   const anyPanelOpen = sidebarOpen || geoWidgetOpen;
 
   function handleToggleFocus() {
@@ -312,7 +313,9 @@ export default function PetaPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {zLabel && (
-                      <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E] uppercase">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                      >
                         {zLabel}
                       </span>
                     )}
@@ -377,6 +380,7 @@ export default function PetaPage() {
           <div className="relative isolate h-[460px] w-full pb-16 lg:h-full lg:pb-0">
             <SlopeMap
               blocks={blocks}
+              zoneByBlock={zoneByBlock}
               selectedBlockId={selectedBlock?.id}
               onSelectBlock={setSelectedBlockId}
               drawingMode={drawingMode}
@@ -432,11 +436,7 @@ export default function PetaPage() {
                 title="Info Geologis"
                 badge={
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      activeZoneLabel
-                        ? 'bg-[#F3DF7C] text-[#1F261E]'
-                        : 'bg-[#ECEEE9] text-neutral-600'
-                    }`}
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
                   >
                     {activeZoneLabel || 'Di Luar Peta'}
                   </span>

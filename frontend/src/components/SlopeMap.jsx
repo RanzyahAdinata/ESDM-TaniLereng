@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Plus, Minus, Crosshair, Layers, Pencil } from 'lucide-react';
+import { extractZoneLabel, getZoneTheme } from './MagmaStatusCards.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export default function SlopeMap({
   blocks = [],
+  zoneByBlock = {},
   selectedBlockId,
   onSelectBlock,
   drawingMode = false,
@@ -125,25 +127,31 @@ export default function SlopeMap({
 
     blocks.forEach((block) => {
       const isSelected = block.id === selectedBlockId;
+      const zLabel = extractZoneLabel(zoneByBlock[block.id]);
+      const zTheme = getZoneTheme(zLabel);
 
       if (Array.isArray(block.polygon) && block.polygon.length >= 3) {
         const poly = L.polygon(block.polygon, {
-          color: isSelected ? '#1F261E' : '#52604F',
-          weight: isSelected ? 2.2 : 1.4,
-          fillColor: isSelected ? '#FFFFFF' : '#F3DF7C',
-          fillOpacity: isSelected ? 0.42 : 0.2,
+          color: isSelected ? zTheme.mapStroke : zTheme.mapStroke,
+          weight: isSelected ? 2.8 : 1.6,
+          fillColor: zTheme.mapFill,
+          fillOpacity: isSelected ? 0.38 : 0.24,
         });
         poly.on('click', () => {
           if (!drawingMode && onSelectBlock) onSelectBlock(block.id);
         });
-        poly.bindTooltip(block.name, { direction: 'top', sticky: true });
+        poly.bindTooltip(
+          zLabel ? `${block.name} (${zLabel})` : block.name,
+          { direction: 'top', sticky: true }
+        );
         poly.addTo(group);
       }
 
-      // Square/rounded gold pin matching the UI reference!
+      // Square/rounded pin colored by official PVMBG zone (Hijau/Kuning/Merah)
+      const pinColor = zLabel ? zTheme.pinBg : isSelected ? '#F3DF7C' : '#FFFFFF';
       const icon = L.divIcon({
         className: 'custom-tanilereng-pin',
-        html: `<div style="width:${isSelected ? 16 : 12}px;height:${isSelected ? 16 : 12}px;border-radius:4px;background:${isSelected ? '#F3DF7C' : '#FFFFFF'};border:2px solid #1F261E;box-shadow:0 2px 6px rgba(0,0,0,0.28);"></div>`,
+        html: `<div style="width:${isSelected ? 16 : 12}px;height:${isSelected ? 16 : 12}px;border-radius:4px;background:${pinColor};border:2px solid #1F261E;box-shadow:0 2px 6px rgba(0,0,0,0.28);"></div>`,
         iconSize: [isSelected ? 16 : 12, isSelected ? 16 : 12],
         iconAnchor: [isSelected ? 8 : 6, isSelected ? 8 : 6],
       });
@@ -152,10 +160,10 @@ export default function SlopeMap({
       marker.on('click', () => {
         if (!drawingMode && onSelectBlock) onSelectBlock(block.id);
       });
-      marker.bindTooltip(block.name, { direction: 'top' });
+      marker.bindTooltip(zLabel ? `${block.name} (${zLabel})` : block.name, { direction: 'top' });
       marker.addTo(group);
     });
-  }, [blocks, selectedBlockId, drawingMode, onSelectBlock]);
+  }, [blocks, zoneByBlock, selectedBlockId, drawingMode, onSelectBlock]);
 
   // Pan smoothly to newly selected or relocated block
   const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);

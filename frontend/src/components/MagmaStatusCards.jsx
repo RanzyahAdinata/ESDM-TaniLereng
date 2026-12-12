@@ -24,6 +24,52 @@ export function getZoneSegment(label) {
   return null;
 }
 
+/**
+ * Maps official PVMBG ZKGT susceptibility classes verbatim to standard
+ * cartographic colors (Hijau = Rendah, Kuning = Menengah, Merah = Tinggi).
+ */
+export function getZoneTheme(label) {
+  const seg = getZoneSegment(label);
+  if (seg === 'rendah') {
+    return {
+      segment: 'rendah',
+      badgeClass: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300',
+      barClass: 'bg-emerald-500 ring-1 ring-emerald-700/30',
+      mapFill: '#22C55E',
+      mapStroke: '#15803D',
+      pinBg: '#22C55E',
+    };
+  }
+  if (seg === 'menengah') {
+    return {
+      segment: 'menengah',
+      badgeClass: 'bg-[#F3DF7C] text-[#1F261E] ring-1 ring-amber-400/50',
+      barClass: 'bg-[#FACC15] ring-1 ring-amber-600/30',
+      mapFill: '#FACC15',
+      mapStroke: '#A16207',
+      pinBg: '#FACC15',
+    };
+  }
+  if (seg === 'tinggi') {
+    return {
+      segment: 'tinggi',
+      badgeClass: 'bg-red-100 text-red-900 ring-1 ring-red-300',
+      barClass: 'bg-red-500 ring-1 ring-red-700/30',
+      mapFill: '#EF4444',
+      mapStroke: '#B91C1C',
+      pinBg: '#EF4444',
+    };
+  }
+  return {
+    segment: null,
+    badgeClass: 'bg-[#ECEEE9] text-neutral-600',
+    barClass: 'bg-[#E8EBE6]',
+    mapFill: '#FFFFFF',
+    mapStroke: '#263024',
+    pinBg: '#F3DF7C',
+  };
+}
+
 export default function MagmaStatusCards({
   zoneEntry,
   block = null,
@@ -35,7 +81,8 @@ export default function MagmaStatusCards({
   const gm = zoneEntry?.ground_movement || null;
   const meta = zoneEntry?.meta || null;
   const zoneLabel = extractZoneLabel(zoneEntry);
-  const segment = getZoneSegment(zoneLabel);
+  const theme = getZoneTheme(zoneLabel);
+  const segment = theme.segment;
   const isStale = Boolean(meta?.kedaluwarsa);
 
   const formattedTime = meta?.diambil_pada
@@ -65,9 +112,7 @@ export default function MagmaStatusCards({
           </div>
           <div className="flex items-center gap-1.5">
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide uppercase ${
-                zoneLabel ? 'bg-[#F3DF7C] text-[#1F261E]' : 'bg-[#ECEEE9] text-neutral-600'
-              }`}
+              className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide uppercase ${theme.badgeClass}`}
             >
               {loading ? 'Memuat...' : zoneLabel || 'Di Luar Peta Zona'}
             </span>
@@ -91,17 +136,17 @@ export default function MagmaStatusCards({
         <div className="grid grid-cols-3 gap-1.5">
           <div
             className={`h-2 rounded-full transition-colors ${
-              segment === 'rendah' ? 'bg-[#F3DF7C] ring-1 ring-[#263024]/40' : 'bg-[#E8EBE6]'
+              segment === 'rendah' ? theme.barClass : 'bg-[#E8EBE6]'
             }`}
           />
           <div
             className={`h-2 rounded-full transition-colors ${
-              segment === 'menengah' ? 'bg-[#F3DF7C] ring-1 ring-[#263024]/40' : 'bg-[#E8EBE6]'
+              segment === 'menengah' ? theme.barClass : 'bg-[#E8EBE6]'
             }`}
           />
           <div
             className={`h-2 rounded-full transition-colors ${
-              segment === 'tinggi' ? 'bg-[#F3DF7C] ring-1 ring-[#263024]/40' : 'bg-[#E8EBE6]'
+              segment === 'tinggi' ? theme.barClass : 'bg-[#E8EBE6]'
             }`}
           />
         </div>
