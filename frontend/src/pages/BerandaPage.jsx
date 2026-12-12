@@ -12,8 +12,8 @@ import {
   Loader2,
   MapPin,
   ArrowRightLeft,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   Minimize2,
   Mountain,
@@ -143,7 +143,7 @@ export default function BerandaPage() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="hidden shrink-0 overflow-hidden border-r border-[#E5E7E3] bg-white lg:flex lg:flex-col"
             >
-              <div className="flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
+              <div className="sidebar-scroll flex h-full w-[336px] flex-col justify-between overflow-y-auto p-5">
                 <SidebarContent
                   farmCard={farmCard}
                   blocks={blocks}
@@ -196,28 +196,25 @@ export default function BerandaPage() {
               }`}
             />
 
-            {/* Floating Top-Left: Quick Panel & Map Focus Controls (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 left-4 z-20 hidden items-center gap-2 lg:flex">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setSidebarOpen((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E7E3] bg-white/95 px-3.5 py-2 text-xs font-bold text-[#1F261E] shadow-md backdrop-blur-md transition-colors hover:bg-[#F3F5F1]"
-              >
-                {sidebarOpen ? (
-                  <>
-                    <PanelLeftClose className="h-4 w-4 text-[#263024]" />
-                    <span>Tutup Panel</span>
-                  </>
-                ) : (
-                  <>
-                    <PanelLeftOpen className="h-4 w-4 text-[#263024]" />
-                    <span>Daftar Blok ({blocks.length})</span>
-                  </>
-                )}
-              </motion.button>
+            {/* Attached Center-Right Sidebar Pull-Tab Handle (Google Maps style) */}
+            <motion.button
+              type="button"
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              title={sidebarOpen ? 'Tutup panel daftar blok' : 'Buka panel daftar blok'}
+              aria-label={sidebarOpen ? 'Tutup panel menu' : 'Buka panel menu'}
+              className="pointer-events-auto absolute top-1/2 left-0 z-20 hidden h-14 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-2xl border border-l-0 border-[#DDE1DA] bg-white/95 text-[#263024] shadow-[4px_0_14px_-2px_rgba(0,0,0,0.12)] backdrop-blur-md transition-colors hover:bg-[#F3DF7C] lg:flex"
+            >
+              {sidebarOpen ? (
+                <ChevronLeft className="h-4.5 w-4.5" strokeWidth={2.4} />
+              ) : (
+                <ChevronRight className="h-4.5 w-4.5" strokeWidth={2.4} />
+              )}
+            </motion.button>
 
+            {/* Floating Top-Left: 1-Click Map Focus Button (Desktop) */}
+            <div className="pointer-events-auto absolute top-4 left-4 z-20 hidden items-center gap-2 lg:flex">
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.03 }}
