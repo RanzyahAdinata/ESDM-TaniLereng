@@ -179,13 +179,13 @@ export default function MagmaStatusCards({
       )}
 
       {/* Official Zone Description */}
-      <div className="mt-3 border-t border-[#ECEEE9] pt-2.5 text-xs leading-relaxed text-neutral-600">
+      <div className="mt-2.5 border-t border-[#ECEEE9] pt-2 text-xs leading-relaxed text-neutral-600">
         {gm ? (
           <>
             <p className="font-semibold text-neutral-800">
               Zona Kerentanan Gerakan Tanah (Peta PVMBG)
             </p>
-            {gm.keterangan && <p className="mt-0.5">{gm.keterangan}</p>}
+            {gm.keterangan && <p className="mt-0.5 line-clamp-3">{gm.keterangan}</p>}
             {gm.wilayah && <p className="mt-0.5 text-neutral-500">Wilayah: {gm.wilayah}</p>}
           </>
         ) : (
@@ -199,27 +199,27 @@ export default function MagmaStatusCards({
 
       {/* Section B: Block Agricultural Details & Factual Field Condition */}
       {block && (
-        <div className="mt-3 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-3 text-xs">
+        <div className="mt-2.5 rounded-xl border border-[#ECEEE9] bg-[#F8F9F7] p-2.5 text-xs">
           <div className="flex items-center gap-1.5 font-bold text-[#1F261E]">
-            <Layers className="h-3.5 w-3.5 text-[#263024]" />
+            <Layers className="h-3.5 w-3.5 shrink-0 text-[#263024]" />
             <span className="truncate">{block.name}</span>
           </div>
-          <p className="mt-1 text-neutral-600">
+          <p className="mt-0.5 text-neutral-600">
             Lahan: <strong>{block.land_type || 'Pertanian Lereng'}</strong> &bull; &plusmn;{' '}
             {block.area_ha || 1.0} Ha
           </p>
 
           {fieldSummary && (
-            <div className="mt-2 flex items-start gap-1.5 border-t border-[#E5E7E3] pt-2 text-neutral-700">
+            <div className="mt-1.5 flex items-start gap-1.5 border-t border-[#E5E7E3] pt-1.5 text-neutral-700">
               <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#263024]" />
               <div>
                 <p>
                   Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
                   {fieldSummary.findingsCount > 0
-                    ? ` • ${fieldSummary.findingsCount} temuan tercatat`
+                    ? ` • ${fieldSummary.findingsCount} temuan`
                     : ' • Belum ada temuan'}
                 </p>
-                <p className="mt-0.5 text-[11px] text-neutral-400">
+                <p className="text-[11px] text-neutral-400">
                   Catatan pengguna, belum diverifikasi, bukan status resmi.
                 </p>
               </div>

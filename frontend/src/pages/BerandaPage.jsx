@@ -257,40 +257,129 @@ export default function BerandaPage() {
               </motion.button>
             </div>
 
-            {/* Floating Top-Right: Foldable Info Geologis Resmi (Desktop) */}
-            <div className="pointer-events-auto absolute top-4 right-4 z-20 hidden w-[320px] lg:block">
-              <CollapsibleWidget
-                icon={Mountain}
-                title="Info Geologis"
-                className={calendarWidgetOpen ? 'max-h-[calc(100vh-310px)] overflow-y-auto sidebar-scroll' : ''}
-                badge={
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
-                  >
-                    {activeZoneLabel || 'Di Luar Peta'}
-                  </span>
-                }
-                isOpen={geoWidgetOpen}
-                onToggle={() => setGeoWidgetOpen((prev) => !prev)}
-                headerRight={
-                  <button
+            {/* Right-Side Flex Column: Guaranteed Zero-Overlap Between Info Geologis & Cek Pekanan */}
+            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[320px] flex-col justify-between gap-3 lg:flex">
+              <div className="pointer-events-auto flex min-h-0 flex-col">
+                <CollapsibleWidget
+                  icon={Mountain}
+                  title="Info Geologis"
+                  className="flex max-h-full flex-col"
+                  badge={
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
+                    >
+                      {activeZoneLabel || 'Di Luar Peta'}
+                    </span>
+                  }
+                  isOpen={geoWidgetOpen}
+                  onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+                  headerRight={
+                    <button
+                      type="button"
+                      onClick={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                      title="Perbarui data resmi MAGMA"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    </button>
+                  }
+                >
+                  <MagmaStatusCards
+                    embedded
+                    zoneEntry={selectedZone}
+                    block={selectedBlock}
+                    fieldSummary={selectedFieldSummary}
+                    onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                  />
+                </CollapsibleWidget>
+              </div>
+
+              <div className="pointer-events-auto shrink-0">
+                <CollapsibleWidget
+                  icon={Calendar}
+                  title="Cek Pekanan"
+                  badge={
+                    <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
+                      {completedWeeks.size}/4 Selesai
+                    </span>
+                  }
+                  isOpen={calendarWidgetOpen}
+                  onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
+                >
+                  <div className="mb-2 flex items-center justify-between text-[11px] text-neutral-500">
+                    <span className="font-semibold text-[#1F261E]">{cal.todayFull}</span>
+                    <span className="rounded-full bg-[#F3F5F1] px-2 py-0.5 font-semibold text-[#263024]">
+                      Pekan {cal.currentWeek}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    {cal.weeks.map((w) => {
+                      const done = completedWeeks.has(w.week);
+                      const isCurrent = w.week === cal.currentWeek;
+                      return (
+                        <motion.button
+                          key={w.week}
+                          type="button"
+                          whileHover={{ scale: 1.06 }}
+                          whileTap={{ scale: 0.94 }}
+                          onClick={() => navigate(`/cek-lahan?week=${w.week}`)}
+                          className="flex cursor-pointer flex-col items-center gap-1"
+                        >
+                          <span
+                            className={`text-[10px] ${
+                              isCurrent ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
+                            }`}
+                          >
+                            {isCurrent ? 'Pekan Ini' : `Pekan ${w.week}`}
+                          </span>
+                          <span
+                            className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
+                              done
+                                ? 'bg-[#263024] text-white'
+                                : isCurrent
+                                  ? 'border-2 border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
+                                  : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
+                            }`}
+                          >
+                            {done ? <Check className="h-4 w-4" /> : w.week}
+                          </span>
+                          <span className="text-[10px] text-neutral-400">{w.rangeCompact}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                    >
+                      <CloudRain className="h-3.5 w-3.5" />
+                      Habis hujan lebat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/cek-lahan?mode=tanda_baru')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Ada tanda baru
+                    </button>
+                  </div>
+
+                  <motion.button
                     type="button"
-                    onClick={() => selectedBlock && loadZoneForBlock(selectedBlock)}
-                    title="Perbarui data resmi MAGMA"
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
+                    whileHover={{ scale: 1.015 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => navigate('/cek-lahan')}
+                    className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </button>
-                }
-              >
-                <MagmaStatusCards
-                  embedded
-                  zoneEntry={selectedZone}
-                  block={selectedBlock}
-                  fieldSummary={selectedFieldSummary}
-                  onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
-                />
-              </CollapsibleWidget>
+                    Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
+                  </motion.button>
+                </CollapsibleWidget>
+              </div>
             </div>
 
             {/* Floating Bottom-Left: Foldable Laporan PVMBG Terbaru (Desktop) */}
@@ -358,93 +447,7 @@ export default function BerandaPage() {
               </CollapsibleWidget>
             </div>
 
-            {/* Floating Bottom-Right: Foldable Cek Pekanan (Desktop) */}
-            <div className="pointer-events-auto absolute right-4 bottom-4 z-20 hidden w-[320px] lg:block">
-              <CollapsibleWidget
-                icon={Calendar}
-                title="Cek Pekanan"
-                badge={
-                  <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
-                    {completedWeeks.size}/4 Selesai
-                  </span>
-                }
-                isOpen={calendarWidgetOpen}
-                onToggle={() => setCalendarWidgetOpen((prev) => !prev)}
-              >
-                <div className="mb-2.5 flex items-center justify-between text-[11px] text-neutral-500">
-                  <span className="font-semibold text-[#1F261E]">{cal.todayFull}</span>
-                  <span className="rounded-full bg-[#F3F5F1] px-2 py-0.5 font-semibold text-[#263024]">
-                    Pekan {cal.currentWeek}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  {cal.weeks.map((w) => {
-                    const done = completedWeeks.has(w.week);
-                    const isCurrent = w.week === cal.currentWeek;
-                    return (
-                      <motion.button
-                        key={w.week}
-                        type="button"
-                        whileHover={{ scale: 1.06 }}
-                        whileTap={{ scale: 0.94 }}
-                        onClick={() => navigate(`/cek-lahan?week=${w.week}`)}
-                        className="flex cursor-pointer flex-col items-center gap-1"
-                      >
-                        <span
-                          className={`text-[10px] ${
-                            isCurrent ? 'font-bold text-[#1F261E]' : 'text-neutral-500'
-                          }`}
-                        >
-                          {isCurrent ? 'Pekan Ini' : `Pekan ${w.week}`}
-                        </span>
-                        <span
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold transition-colors ${
-                            done
-                              ? 'bg-[#263024] text-white'
-                              : isCurrent
-                                ? 'border-2 border-[#263024] bg-[#F3DF7C] text-[#1F261E]'
-                                : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
-                          }`}
-                        >
-                          {done ? <Check className="h-4 w-4" /> : w.week}
-                        </span>
-                        <span className="text-[10px] text-neutral-400">{w.rangeCompact}</span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/cek-lahan?mode=hujan_lebat')}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
-                  >
-                    <CloudRain className="h-3.5 w-3.5" />
-                    Habis hujan lebat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/cek-lahan?mode=tanda_baru')}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full border border-[#263024]/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    Ada tanda baru
-                  </button>
-                </div>
-
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.015 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => navigate('/cek-lahan')}
-                  className="mt-2.5 w-full cursor-pointer rounded-full bg-[#F3DF7C] py-2.5 text-xs font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
-                >
-                  Mulai Cek {selectedBlock?.name?.split('—')[0]?.trim() || 'Blok'}
-                </motion.button>
-              </CollapsibleWidget>
-            </div>
+            {/* (Cek Pekanan now lives inside the right-side flex column above for guaranteed zero overlap) */}
           </div>
 
           {/* Mobile/Tablet Stacked Collapsible Widgets Below Map */}

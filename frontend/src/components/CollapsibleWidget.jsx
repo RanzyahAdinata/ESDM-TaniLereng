@@ -57,9 +57,9 @@ export default function CollapsibleWidget({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
+            className="min-h-0 flex-1 overflow-y-auto sidebar-scroll"
           >
-            <div className="border-t border-[#ECEEE9] px-4 pt-3 pb-4">{children}</div>
+            <div className="border-t border-[#ECEEE9] px-4 pt-3 pb-3.5">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
