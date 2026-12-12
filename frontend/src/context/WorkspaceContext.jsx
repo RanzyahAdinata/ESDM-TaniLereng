@@ -395,6 +395,12 @@ export function WorkspaceProvider({ children }) {
     setSelectedBlockId(newBlocks[0].id);
     await localStore.set('blocks', newBlocks);
 
+    // Clear checks & notes from the previous region so Catatan & Ringkasan stay 100% accurate
+    setChecks([]);
+    setNotes([]);
+    await localStore.set('checks', []);
+    await localStore.set('notes', []);
+
     // Clear old zone & weather cache for replaced blocks and fetch fresh data
     setZoneByBlock({});
     setWeatherByBlock({});

@@ -1,12 +1,33 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CloudRain, Eye, Plus, Check, BookOpen, X } from 'lucide-react';
+import {
+  CloudRain,
+  Eye,
+  Plus,
+  Check,
+  BookOpen,
+  X,
+  CheckCheck,
+  RotateCcw,
+  ArrowRight,
+  CircleDashed,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { DEFAULT_CHECKLIST_ITEMS } from '../services/localStore.js';
 import { getActualCalendarInfo } from '../utils/calendarUtils.js';
+
+const ITEM_HINTS = {
+  saluran_air: 'Periksa apakah parit tergenang, tertutup lumpur, ranting, atau meluap ke lereng.',
+  retakan_tanah: 'Amati tanah kebun, jalan setapak, atau dinding bangunan untuk rekahan baru.',
+  rembesan_air: 'Cek munculnya mata air/rembesan baru di dinding tebing atau air yang mendadak keruh.',
+  pohon_miring: 'Perhatikan apakah ada batang pohon, pagar, atau tiang yang condong dibanding pekan lalu.',
+  lereng_atas: 'Amati bagian atas petak: apakah ada tanah amblas, amblesan jalan, atau guguran kerikil.',
+};
 
 export default function CekLahanPage() {
   const navigate = useNavigate();
@@ -36,7 +57,6 @@ export default function CekLahanPage() {
   const monthKey = cal.monthKey;
   const selectedWeekInfo = cal.weeks.find((w) => w.week === selectedWeek) || cal.weeks[0];
 
-  // Find existing check record for this block + mode + week
   const activeCheckRecord = useMemo(() => {
     return checks.find(
       (c) =>
@@ -56,26 +76,27 @@ export default function CekLahanPage() {
   }, [activeCheckRecord]);
 
   const checkedCount = Object.values(itemStates).filter((s) => s !== 'belum_dicek').length;
+  const findingsCount = Object.values(itemStates).filter((s) => s === 'ada_temuan').length;
+  const progressPct = Math.round((checkedCount / DEFAULT_CHECKLIST_ITEMS.length) * 100);
+  const allChecked = checkedCount === DEFAULT_CHECKLIST_ITEMS.length;
 
   const completedWeeks = useMemo(() => {
     const set = new Set();
     checks.forEach((c) => {
-      if (c.block_id === selectedBlock?.id && c.check_type === 'rutin' && c.month_key === monthKey) {
+      if (
+        c.block_id === selectedBlock?.id &&
+        c.check_type === 'rutin' &&
+        c.month_key === monthKey &&
+        (c.items || []).some((i) => i.status !== 'belum_dicek')
+      ) {
         set.add(c.week_number);
       }
     });
     return set;
   }, [checks, selectedBlock?.id, monthKey]);
 
-  async function handleStatusChange(kode, newStatus) {
+  async function saveItems(updatedItems) {
     if (!selectedBlock) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
-      kode: it.kode,
-      status: it.kode === kode ? newStatus : itemStates[it.kode],
-      tanggal: it.kode === kode && newStatus !== 'belum_dicek' ? today : null,
-    }));
-
     await saveCheck({
       id: activeCheckRecord?.id,
       block_id: selectedBlock.id,
@@ -85,6 +106,40 @@ export default function CekLahanPage() {
       inspector: 'Koordinator',
       items: updatedItems,
     });
+  }
+
+  async function handleStatusChange(kode, newStatus) {
+    const today = new Date().toISOString().slice(0, 10);
+    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+      kode: it.kode,
+      status: it.kode === kode ? newStatus : itemStates[it.kode],
+      tanggal:
+        it.kode === kode
+          ? newStatus !== 'belum_dicek'
+            ? today
+            : null
+          : activeCheckRecord?.items?.find((x) => x.kode === it.kode)?.tanggal || null,
+    }));
+    await saveItems(updatedItems);
+  }
+
+  async function handleMarkAllClear() {
+    const today = new Date().toISOString().slice(0, 10);
+    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+      kode: it.kode,
+      status: itemStates[it.kode] === 'ada_temuan' ? 'ada_temuan' : 'tidak_ditemukan',
+      tanggal: today,
+    }));
+    await saveItems(updatedItems);
+  }
+
+  async function handleResetAll() {
+    const updatedItems = DEFAULT_CHECKLIST_ITEMS.map((it) => ({
+      kode: it.kode,
+      status: 'belum_dicek',
+      tanggal: null,
+    }));
+    await saveItems(updatedItems);
   }
 
   function goToAddNote(itemKode) {
@@ -108,16 +163,19 @@ export default function CekLahanPage() {
             {/* Blok & Jadwal Rutin */}
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#1F261E]">Blok &amp; Jadwal Rutin</h2>
-                <span className="rounded-full border border-[#E5E7E3] px-2.5 py-0.5 text-[11px] text-neutral-500">
-                  {checkMode === 'rutin' ? 'Mingguan' : 'Tambahan'}
+                <h2 className="text-[15px] font-extrabold text-[#1F261E]">Blok &amp; Jadwal</h2>
+                <span className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 text-xs font-bold text-[#263024]">
+                  {checkMode === 'rutin' ? 'Rutin' : 'Tambahan'}
                 </span>
               </div>
 
+              <label className="mt-3 block text-xs font-semibold text-neutral-500">
+                Pilih Blok yang Diperiksa
+              </label>
               <select
                 value={selectedBlock?.id || ''}
                 onChange={(e) => setSelectedBlockId(e.target.value)}
-                className="mt-3 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-[#1F261E] focus:border-[#263024] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F261E] focus:border-[#263024] focus:outline-none"
               >
                 {blocks.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -128,15 +186,15 @@ export default function CekLahanPage() {
 
               <div className="mt-4 flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-semibold text-[#1F261E]">{cal.monthYearLabel}</span>
-                  <span className="block text-[11px] text-neutral-500">{cal.todayFull}</span>
+                  <span className="font-bold text-[#1F261E]">{cal.monthYearLabel}</span>
+                  <span className="block text-xs text-neutral-500">{cal.todayFull}</span>
                 </div>
-                <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
+                <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-xs font-bold text-[#1F261E]">
                   {completedWeeks.size}/4 Selesai
                 </span>
               </div>
 
-              <div className="mt-2.5 grid grid-cols-4 gap-2">
+              <div className="mt-3 grid grid-cols-4 gap-2">
                 {cal.weeks.map((w) => {
                   const isActive = checkMode === 'rutin' && selectedWeek === w.week;
                   const isDone = completedWeeks.has(w.week);
@@ -149,7 +207,7 @@ export default function CekLahanPage() {
                         setCheckMode('rutin');
                         setSelectedWeek(w.week);
                       }}
-                      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl py-2 text-xs font-bold transition-all ${
+                      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl py-2.5 text-xs font-bold transition-all ${
                         isActive
                           ? 'bg-[#263024] text-white shadow-xs'
                           : isDone
@@ -164,7 +222,7 @@ export default function CekLahanPage() {
                         <span>P{w.week}</span>
                       </span>
                       <span
-                        className={`mt-0.5 text-[10px] font-medium ${
+                        className={`mt-0.5 text-[11px] font-medium ${
                           isActive ? 'text-[#F3DF7C]' : 'text-neutral-500'
                         }`}
                       >
@@ -178,9 +236,9 @@ export default function CekLahanPage() {
 
             {/* Pemeriksaan Tambahan */}
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
-              <h2 className="text-sm font-bold text-[#1F261E]">Pemeriksaan Tambahan</h2>
-              <p className="mt-1 text-xs text-neutral-500">
-                Aktifkan pemeriksaan di luar jadwal rutin bila diperlukan.
+              <h2 className="text-[15px] font-extrabold text-[#1F261E]">Pemeriksaan Tambahan</h2>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                Gunakan saat hujan lebat atau terlihat perubahan baru di lereng.
               </p>
 
               {selectedWeather?.data && (
@@ -189,13 +247,13 @@ export default function CekLahanPage() {
                     <span>Curah Hujan 24 Jam</span>
                     <span>{selectedWeather.data.last24hMm} mm</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-neutral-600">
+                  <p className="mt-0.5 text-xs text-neutral-600">
                     Hari ini: {selectedWeather.data.todayMm} mm ({selectedWeather.data.todayProbPct}
-                    %) &bull; Sumber: Open-Meteo
+                    %) &bull; Open-Meteo
                   </p>
                   {selectedWeather.data.heavyRainTrigger && (
-                    <p className="mt-1.5 rounded-lg bg-[#FAF2C3] px-2.5 py-1 text-[11px] font-semibold text-[#1F261E]">
-                      Hujan lebat tercatat (&ge;20 mm). Disarankan cek &ldquo;Habis hujan lebat&rdquo;.
+                    <p className="mt-2 rounded-lg bg-[#FAF2C3] px-2.5 py-1.5 text-xs font-semibold text-[#1F261E]">
+                      Hujan lebat (&ge;20 mm) tercatat. Disarankan cek &ldquo;Habis hujan lebat&rdquo;.
                     </p>
                   )}
                 </div>
@@ -205,9 +263,9 @@ export default function CekLahanPage() {
                 <button
                   type="button"
                   onClick={() => setCheckMode('hujan_lebat')}
-                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-3 text-xs font-bold transition-colors ${
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-colors ${
                     checkMode === 'hujan_lebat'
-                      ? 'bg-[#263024] text-[#F3DF7C]'
+                      ? 'bg-[#263024] text-[#F3DF7C] ring-2 ring-[#F3DF7C]'
                       : 'bg-[#263024] text-white hover:bg-[#1B231A]'
                   }`}
                 >
@@ -218,7 +276,7 @@ export default function CekLahanPage() {
                 <button
                   type="button"
                   onClick={() => setCheckMode('tanda_baru')}
-                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border py-3 text-xs font-bold transition-colors ${
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors ${
                     checkMode === 'tanda_baru'
                       ? 'border-[#1F261E] bg-[#F3DF7C] text-[#1F261E]'
                       : 'border-[#D9DDD7] bg-white text-[#1F261E] hover:bg-[#F3F5F1]'
@@ -233,16 +291,16 @@ export default function CekLahanPage() {
             {/* Pedoman Resmi */}
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#1F261E]">Pedoman Resmi</h2>
+                <h2 className="text-[15px] font-extrabold text-[#1F261E]">Pedoman Resmi</h2>
                 <button
                   type="button"
                   onClick={() => setSourcesOpen(true)}
-                  className="cursor-pointer rounded-full border border-[#E5E7E3] px-3 py-1 text-[11px] font-semibold text-[#263024] hover:bg-[#F3F5F1]"
+                  className="cursor-pointer rounded-full border border-[#E5E7E3] px-3 py-1 text-xs font-semibold text-[#263024] hover:bg-[#F3F5F1]"
                 >
-                  Sumber Pedoman
+                  Sumber
                 </button>
               </div>
-              <ul className="mt-3 space-y-2 text-xs text-neutral-600">
+              <ul className="mt-3 space-y-2 text-xs font-medium text-neutral-700">
                 <li className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-xs bg-[#263024]" />
                   <span>PVMBG &amp; Kementerian Pertanian</span>
@@ -255,83 +313,160 @@ export default function CekLahanPage() {
             </div>
           </div>
 
-          {/* Right Column: Daftar Periksa (matches TaniLereng — Cek Lahan.png) */}
+          {/* Right Column: Clean Guided Checklist */}
           <div className="lg:col-span-8 xl:col-span-9">
             <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Top Header + Quick Actions */}
+              <div className="flex flex-col justify-between gap-4 border-b border-[#ECEEE9] pb-5 sm:flex-row sm:items-center">
                 <div>
-                  <h1 className="text-lg font-bold text-[#1F261E] sm:text-xl">
-                    Daftar Periksa {selectedBlock?.name?.split('(')[0]?.trim() || 'Blok'}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#F3F5F1] px-3 py-1 text-xs font-bold text-[#263024]">
+                      {checkMode === 'rutin'
+                        ? `Rutin Pekan ${selectedWeek} (${selectedWeekInfo.rangeShort} ${cal.year})`
+                        : checkMode === 'hujan_lebat'
+                          ? `Tambahan: Habis Hujan Lebat (${cal.todayFull})`
+                          : `Tambahan: Ada Tanda Baru (${cal.todayFull})`}
+                    </span>
+                  </div>
+                  <h1 className="mt-2 text-lg font-extrabold text-[#1F261E] sm:text-xl">
+                    Daftar Periksa {selectedBlock?.name || 'Blok Lahan'}
                   </h1>
-                  <p className="mt-0.5 text-xs text-neutral-500">
-                    {checkMode === 'rutin'
-                      ? `Pemeriksaan Rutin Pekan ${selectedWeek} (${selectedWeekInfo.rangeShort} ${cal.year}) — tersimpan otomatis secara luring`
-                      : checkMode === 'hujan_lebat'
-                        ? `Mode Pemeriksaan Tambahan: Habis hujan lebat (${cal.todayFull})`
-                        : `Mode Pemeriksaan Tambahan: Ada tanda baru (${cal.todayFull})`}
+                  <p className="mt-0.5 text-xs text-neutral-600 sm:text-sm">
+                    Ketuk kondisi setiap poin di bawah ini — semua perubahan tersimpan otomatis
+                    meski tanpa sinyal.
                   </p>
                 </div>
-                <span className="rounded-full border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-1.5 text-xs font-bold text-[#1F261E]">
-                  {checkedCount}/{DEFAULT_CHECKLIST_ITEMS.length} Diperiksa
-                </span>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleMarkAllClear}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F5F1] px-3.5 py-2.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#E4EAE0]"
+                  >
+                    <CheckCheck className="h-4 w-4 text-[#6B855D]" />
+                    <span>Tandai Semua Tidak Ada Tanda</span>
+                  </button>
+                  {checkedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetAll}
+                      title="Ulangi pemeriksaan"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E2E5DF] px-3 py-2.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Ulangi</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-6 space-y-3.5">
+              {/* Animated Progress Bar */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-[#1F261E]">
+                    Progres Pemeriksaan: {checkedCount}/{DEFAULT_CHECKLIST_ITEMS.length} Poin
+                  </span>
+                  <span className="text-neutral-600">
+                    {findingsCount > 0
+                      ? `${findingsCount} temuan perlu dicatat`
+                      : allChecked
+                        ? 'Semua poin sudah diperiksa'
+                        : `${progressPct}%`}
+                  </span>
+                </div>
+                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEE9]">
+                  <motion.div
+                    initial={false}
+                    animate={{ width: `${progressPct}%` }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full bg-[#6B855D]"
+                  />
+                </div>
+              </div>
+
+              {/* 5 Checklist Items */}
+              <div className="mt-5 space-y-3">
                 {DEFAULT_CHECKLIST_ITEMS.map((item, idx) => {
                   const status = itemStates[item.kode];
                   const hasFinding = status === 'ada_temuan';
+                  const isClear = status === 'tidak_ditemukan';
 
                   return (
                     <div
                       key={item.kode}
-                      className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors sm:p-5 xl:flex-row xl:items-center ${
+                      className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-all sm:p-5 xl:flex-row xl:items-center ${
                         hasFinding
-                          ? 'border-dashed border-[#D8C563] bg-[#FFFDF4]'
-                          : 'border-[#E5E7E3] bg-[#FBFBF9]'
+                          ? 'border-[#D8C563] bg-[#FFFDF2] shadow-2xs'
+                          : isClear
+                            ? 'border-[#DDE4D9] bg-[#F8FAF6]'
+                            : 'border-[#E5E7E3] bg-white'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-[15px] font-bold text-[#1F261E] sm:text-base">
-                          {idx + 1}. {item.judul}
-                        </p>
-                        <p className="mt-0.5 text-xs font-medium text-neutral-600">{item.sumber}</p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-2.5">
+                          <span
+                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                              hasFinding
+                                ? 'bg-[#F3DF7C] text-[#1F261E]'
+                                : isClear
+                                  ? 'bg-[#263024] text-white'
+                                  : 'bg-[#ECEEE9] text-neutral-600'
+                            }`}
+                          >
+                            {isClear ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                          </span>
+                          <div>
+                            <p className="text-[15px] font-bold leading-snug text-[#1F261E]">
+                              {item.judul}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
+                              {ITEM_HINTS[item.kode]}
+                            </p>
+                            <span className="mt-1 inline-block text-[11px] font-semibold text-neutral-400">
+                              Pedoman: {item.sumber}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      {/* 3 Neutral Status Buttons (NO green/red risk colors!) */}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="inline-flex rounded-full border border-[#E2E5DF] bg-white p-1">
+                      {/* 3 Neutral Status Buttons with Icons */}
+                      <div className="flex flex-wrap items-center gap-2 pl-8 xl:pl-0">
+                        <div className="inline-flex rounded-xl border border-[#DCE0D9] bg-white p-1">
                           <button
                             type="button"
                             onClick={() => handleStatusChange(item.kode, 'belum_dicek')}
-                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                               status === 'belum_dicek'
                                 ? 'bg-[#ECEEE9] text-[#1F261E]'
                                 : 'text-neutral-500 hover:text-[#1F261E]'
                             }`}
                           >
-                            Belum dicek
+                            <CircleDashed className="h-3.5 w-3.5" />
+                            <span>Belum dicek</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleStatusChange(item.kode, 'tidak_ditemukan')}
-                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                              status === 'tidak_ditemukan'
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                              isClear
                                 ? 'bg-[#263024] text-white'
                                 : 'text-neutral-600 hover:text-[#1F261E]'
                             }`}
                           >
-                            Tidak ditemukan
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Tidak ditemukan</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleStatusChange(item.kode, 'ada_temuan')}
-                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                              status === 'ada_temuan'
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                              hasFinding
                                 ? 'bg-[#F3DF7C] text-[#1F261E] ring-1 ring-[#263024]/25'
                                 : 'text-neutral-600 hover:text-[#1F261E]'
                             }`}
                           >
-                            Ada temuan
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            <span>Ada temuan</span>
                           </button>
                         </div>
 
@@ -339,10 +474,10 @@ export default function CekLahanPage() {
                           <button
                             type="button"
                             onClick={() => goToAddNote(item.kode)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#263024] px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1B231A]"
                           >
-                            <Plus className="h-3.5 w-3.5" />
-                            Catat Temuan
+                            <Plus className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                            <span>Catat Temuan</span>
                           </button>
                         )}
                       </div>
@@ -351,7 +486,45 @@ export default function CekLahanPage() {
                 })}
               </div>
 
-              <p className="mt-5 text-xs text-neutral-500">
+              {/* Next Step Bar once user completes or finds items */}
+              {checkedCount > 0 && (
+                <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#DCE2D8] bg-[#F7F9F5] p-4 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-sm font-bold text-[#1F261E]">
+                      {allChecked
+                        ? 'Pemeriksaan blok selesai tersimpan!'
+                        : `Tersimpan otomatis (${checkedCount}/5 poin diperiksa).`}
+                    </p>
+                    <p className="text-xs text-neutral-600">
+                      {findingsCount > 0
+                        ? `Ada ${findingsCount} temuan — dokumentasikan foto di Catatan lalu bagikan Ringkasan ke WhatsApp.`
+                        : 'Anda dapat langsung melihat atau membagikan Ringkasan Fakta ke penyuluh/desa.'}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {findingsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/catatan?block=${selectedBlock?.id || ''}`)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3DF7C] px-4 py-2.5 text-xs font-bold text-[#1F261E] hover:bg-[#E7D065]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Buka Catatan</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/ringkasan')}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#263024] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1B231A]"
+                    >
+                      <span>Lihat Ringkasan</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-4 text-xs text-neutral-500">
                 Catatan pemeriksaan pengguna — belum diverifikasi, bukan status resmi PVMBG.
               </p>
             </div>
@@ -389,7 +562,7 @@ export default function CekLahanPage() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <ul className="mt-4 space-y-3 text-xs leading-relaxed text-neutral-600">
+              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-neutral-600">
                 <li>
                   <strong>1. PVMBG — Badan Geologi, Kementerian ESDM:</strong> Pengenalan Gerakan
                   Tanah &amp; Tanda-tanda Awal Lereng (retakan tanah, tiang/pohon miring, perubahan

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Camera,
@@ -52,6 +52,18 @@ export default function CatatanPage() {
   const [gpsStatus, setGpsStatus] = useState('');
   const [savedFeedback, setSavedFeedback] = useState('');
   const [filterBlockId, setFilterBlockId] = useState('all');
+
+  // Keep selected blockId valid whenever user switches region/blocks
+  useEffect(() => {
+    if (blocks.length === 0) return;
+    const exists = blocks.some((b) => b.id === blockId);
+    if (!exists) {
+      const target = blocks[0];
+      setBlockId(target.id);
+      setCoords({ lat: target.lat, lng: target.lng, accuracy: null });
+      setFilterBlockId('all');
+    }
+  }, [blocks, blockId]);
 
   function toggleTag(tag) {
     setSelectedTags((prev) =>
@@ -121,10 +133,14 @@ export default function CatatanPage() {
     setTimeout(() => setSavedFeedback(''), 3000);
   }
 
+  // Only display notes belonging to active region's blocks (zero orphaned notes!)
+  const activeBlockIds = useMemo(() => new Set(blocks.map((b) => b.id)), [blocks]);
+
   const filteredNotes = useMemo(() => {
-    if (filterBlockId === 'all') return notes;
-    return notes.filter((n) => n.block_id === filterBlockId);
-  }, [notes, filterBlockId]);
+    const validNotes = notes.filter((n) => activeBlockIds.has(n.block_id));
+    if (filterBlockId === 'all') return validNotes;
+    return validNotes.filter((n) => n.block_id === filterBlockId);
+  }, [notes, activeBlockIds, filterBlockId]);
 
   const blockNameMap = useMemo(() => {
     const map = {};
@@ -361,7 +377,7 @@ export default function CatatanPage() {
                             : 'bg-[#F3F5F1] text-neutral-600 hover:bg-neutral-200'
                         }`}
                       >
-                        {b.name.split('(')[0].trim()}
+                        {b.name.split('—')[0].split('(')[0].trim()}
                       </button>
                     ))}
                   </div>
@@ -385,9 +401,7 @@ export default function CatatanPage() {
                   </div>
                 ) : (
                   filteredNotes.map((note) => {
-                    const blockTitle = (blockNameMap[note.block_id] || 'Blok')
-                      .split('(')[0]
-                      .trim();
+                    const blockTitle = blockNameMap[note.block_id] || 'Blok Lahan';
                     const primaryTag = (note.tags && note.tags[0]) || 'Catatan';
 
                     return (
