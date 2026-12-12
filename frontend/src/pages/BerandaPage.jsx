@@ -211,9 +211,9 @@ export default function BerandaPage() {
               controlsPositionClass={`left-4 bottom-4 transition-all duration-300 ${
                 reportsWidgetOpen
                   ? displayedReports.length > 0
-                    ? 'lg:bottom-[198px]'
-                    : 'lg:bottom-[122px]'
-                  : 'lg:bottom-[72px]'
+                    ? 'lg:bottom-[224px]'
+                    : 'lg:bottom-[144px]'
+                  : 'lg:bottom-[84px]'
               }`}
             />
 
