@@ -19,9 +19,6 @@ import {
   Calendar,
 } from 'lucide-react';
 import { buildMitigationAdvice } from '../utils/mitigationAdvisor.js';
-import { DEFAULT_CHECKLIST_ITEMS } from '../services/localStore.js';
-
-const CHECK_LABELS = Object.fromEntries(DEFAULT_CHECKLIST_ITEMS.map((i) => [i.kode, i.judul]));
 
 /**
  * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) geological
@@ -143,53 +140,22 @@ export default function MagmaStatusCards({
   const [showAllFindings, setShowAllFindings] = useState(false);
   const [activeFinding, setActiveFinding] = useState(null);
 
-  // Build unified factual findings list for this block (Catatan notes + Cek Lahan findings)
+  // Show ONLY actual user notes (Catatan) for this block
   const blockFindings = useMemo(() => {
-    const list = [];
-    (blockNotes || []).forEach((n) => {
-      list.push({
-        id: `note-${n.id}`,
-        kind: 'catatan',
-        title: `${(n.tags && n.tags[0]) || 'Temuan Lapangan'}${
-          n.crack_width_mm != null && n.crack_width_mm !== '' ? ` • ${n.crack_width_mm} mm` : ''
-        }`,
-        summary: n.note_text || 'Catatan lapangan tersimpan.',
-        photo: n.photo_data_url || '',
-        reporter: n.reporter || 'Koordinator',
-        date: n.observed_at || '',
-        lat: n.lat,
-        lng: n.lng,
-      });
-    });
-
-    // Include Cek Lahan items marked "ada_temuan" from latest check
-    const latestCheck = (blockChecks || [])[0];
-    if (latestCheck?.items) {
-      const checkDate = latestCheck.checked_at
-        ? new Date(latestCheck.checked_at).toLocaleDateString('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          })
-        : '';
-      latestCheck.items
-        .filter((it) => it.status === 'ada_temuan')
-        .forEach((it) => {
-          list.push({
-            id: `check-${latestCheck.id}-${it.kode}`,
-            kind: 'cek',
-            title: 'Temuan Cek Lahan',
-            summary: CHECK_LABELS[it.kode] || it.kode,
-            photo: '',
-            reporter: 'Pemeriksaan Rutin',
-            date: checkDate,
-            lat: block?.lat,
-            lng: block?.lng,
-          });
-        });
-    }
-    return list;
-  }, [blockNotes, blockChecks, block?.lat, block?.lng]);
+    return (blockNotes || []).map((n) => ({
+      id: `note-${n.id}`,
+      kind: 'catatan',
+      title: `${(n.tags && n.tags[0]) || 'Catatan Lapangan'}${
+        n.crack_width_mm != null && n.crack_width_mm !== '' ? ` • ${n.crack_width_mm} mm` : ''
+      }`,
+      summary: n.note_text || 'Catatan lapangan tersimpan.',
+      photo: n.photo_data_url || '',
+      reporter: n.reporter || 'Koordinator',
+      date: n.observed_at || '',
+      lat: n.lat,
+      lng: n.lng,
+    }));
+  }, [blockNotes]);
 
   const visibleFindings = showAllFindings ? blockFindings : blockFindings.slice(0, 1);
 
