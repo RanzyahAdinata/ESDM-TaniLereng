@@ -385,4 +385,108 @@ router.get('/wms', async (req, res, next) => {
   }
 });
 
+/**
+ * GET /api/cuaca?lat=&lng=
+ * Open-source Open-Meteo rainfall & 3-day precipitation forecast proxy (AGPLv3 / CC BY 4.0).
+ * Server-side cached (30 min TTL) & strictly separated from official MAGMA PVMBG status.
+ */
+router.get('/cuaca', async (req, res, next) => {
+  try {
+    const parsed = latLngSchema.safeParse({
+      lat: req.query.lat,
+      lng: req.query.lng,
+    });
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Koordinat tidak valid.' });
+    }
+
+    const lat = parsed.data.lat.toFixed(3);
+    const lng = parsed.data.lng.toFixed(3);
+    const cacheKey = `weather:${lat},${lng}`;
+
+    const cached = cacheService.get(cacheKey);
+    if (cached) {
+      return res.json({
+        data: cached.data,
+        meta: {
+          sumber: 'Open-Meteo (CC BY 4.0)',
+          diambil_pada: cached.fetchedAt,
+          kedaluwarsa: false,
+          cached: true,
+        },
+      });
+    }
+
+    const params = new URLSearchParams({
+      latitude: lat,
+      longitude: lng,
+      current: 'rain,precipitation',
+      hourly: 'precipitation',
+      daily: 'precipitation_sum,precipitation_probability_max',
+      past_days: '1',
+      forecast_days: '3',
+      timezone: 'Asia/Jakarta',
+    });
+
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`, {
+      headers: {
+        'User-Agent': 'TaniLereng-Hackathon2026/1.0',
+        Accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'Gagal memuat data curah hujan.' });
+    }
+
+    const raw = await response.json();
+
+    // Compute exact last 24h precipitation sum from hourly data (factual total mm)
+    const hourlyTimes = raw?.hourly?.time || [];
+    const hourlyPrecip = raw?.hourly?.precipitation || [];
+    const nowMs = Date.now();
+    let last24hMm = 0;
+    for (let i = 0; i < hourlyTimes.length; i++) {
+      const tMs = new Date(`${hourlyTimes[i]}+07:00`).getTime();
+      if (tMs <= nowMs && tMs >= nowMs - 24 * 3600 * 1000) {
+        last24hMm += Number(hourlyPrecip[i] || 0);
+      }
+    }
+
+    const dailyDates = raw?.daily?.time || [];
+    const dailySums = raw?.daily?.precipitation_sum || [];
+    const dailyProbs = raw?.daily?.precipitation_probability_max || [];
+
+    // Skip index 0 (yesterday from past_days=1) to get today + next 2 days
+    const daily = dailyDates.slice(1, 4).map((date, idx) => ({
+      date,
+      precipitationMm: Number((dailySums[idx + 1] ?? 0).toFixed(1)),
+      probabilityPct: Number(dailyProbs[idx + 1] ?? 0),
+    }));
+
+    const payload = {
+      currentRainMm: Number((raw?.current?.rain ?? raw?.current?.precipitation ?? 0).toFixed(1)),
+      last24hMm: Number(last24hMm.toFixed(1)),
+      todayMm: daily[0]?.precipitationMm ?? 0,
+      todayProbPct: daily[0]?.probabilityPct ?? 0,
+      heavyRainTrigger: last24hMm >= 20 || (daily[0]?.precipitationMm ?? 0) >= 20,
+      daily,
+    };
+
+    const stored = cacheService.set(cacheKey, payload, 1800); // 30-min cache
+
+    return res.json({
+      data: stored.data,
+      meta: {
+        sumber: 'Open-Meteo (CC BY 4.0)',
+        diambil_pada: stored.fetchedAt,
+        kedaluwarsa: false,
+        cached: false,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 export default router;

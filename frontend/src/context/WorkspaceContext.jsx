@@ -10,6 +10,7 @@ import { buildRegionBundle } from '../data/regionPresets.js';
 import {
   fetchMagmaReports,
   fetchMagmaZone,
+  fetchRainfallForecast,
   fetchWorkspace,
   removeRemoteBlock,
   removeRemoteNote,
@@ -38,6 +39,7 @@ export function WorkspaceProvider({ children }) {
 
   // Official MAGMA data state (verbatim from backend proxy)
   const [zoneByBlock, setZoneByBlock] = useState({});
+  const [weatherByBlock, setWeatherByBlock] = useState({});
   const [reports, setReports] = useState([]);
   const [reportsMeta, setReportsMeta] = useState(null);
   const [magmaLoading, setMagmaLoading] = useState(false);
@@ -59,13 +61,14 @@ export function WorkspaceProvider({ children }) {
     let active = true;
     (async () => {
       await localStore.requestPersistence();
-      const [savedCard, savedBlocks, savedChecks, savedNotes, savedZones, savedReports] =
+      const [savedCard, savedBlocks, savedChecks, savedNotes, savedZones, savedWeather, savedReports] =
         await Promise.all([
           localStore.get('farmCard', DEFAULT_FARM_CARD),
           localStore.get('blocks', DEFAULT_BLOCKS),
           localStore.get('checks', DEFAULT_CHECKS),
           localStore.get('notes', DEFAULT_NOTES),
           localStore.get('zoneByBlock', {}),
+          localStore.get('weatherByBlock', {}),
           localStore.get('reportsCache', null),
         ]);
 
@@ -78,6 +81,7 @@ export function WorkspaceProvider({ children }) {
       setNotes(Array.isArray(savedNotes) ? savedNotes : DEFAULT_NOTES);
       setSelectedBlockId(safeBlocks[0].id);
       if (savedZones) setZoneByBlock(savedZones);
+      if (savedWeather) setWeatherByBlock(savedWeather);
       if (savedReports) {
         setReports(savedReports.items || []);
         setReportsMeta(savedReports.meta || null);
@@ -183,6 +187,25 @@ export function WorkspaceProvider({ children }) {
     }
   }, [isOnline, farmCard?.province_id, farmCard?.city_id]);
 
+  // 3b. Fetch Open-Meteo Rainfall data for a block (cached offline in IndexedDB)
+  const loadWeatherForBlock = useCallback(
+    async (block) => {
+      if (!block || !isOnline) return;
+      try {
+        const res = await fetchRainfallForecast(block.lat, block.lng);
+        if (!res?.data) return;
+        setWeatherByBlock((prev) => {
+          const next = { ...prev, [block.id]: res };
+          localStore.set('weatherByBlock', next);
+          return next;
+        });
+      } catch {
+        // Keep cached weather if offline
+      }
+    },
+    [isOnline]
+  );
+
   // Trigger MAGMA zone fetch for all blocks that don't have a cached zone yet
   useEffect(() => {
     if (!ready || !isOnline) return;
@@ -192,6 +215,15 @@ export function WorkspaceProvider({ children }) {
       }
     });
   }, [ready, isOnline, blocks, zoneByBlock, loadZoneForBlock]);
+
+  // Trigger Open-Meteo rainfall fetch for selected block
+  useEffect(() => {
+    if (!ready || !isOnline) return;
+    const current = blocks.find((b) => b.id === selectedBlockId) || blocks[0];
+    if (current && !weatherByBlock[current.id]) {
+      loadWeatherForBlock(current);
+    }
+  }, [ready, isOnline, selectedBlockId, blocks, weatherByBlock, loadWeatherForBlock]);
 
   useEffect(() => {
     if (!ready || !isOnline) return;
@@ -363,12 +395,15 @@ export function WorkspaceProvider({ children }) {
     setSelectedBlockId(newBlocks[0].id);
     await localStore.set('blocks', newBlocks);
 
-    // Clear old zone cache for replaced blocks and fetch fresh MAGMA zones for all new blocks
+    // Clear old zone & weather cache for replaced blocks and fetch fresh data
     setZoneByBlock({});
+    setWeatherByBlock({});
     await localStore.set('zoneByBlock', {});
+    await localStore.set('weatherByBlock', {});
 
     if (isOnline) {
       newBlocks.forEach((b) => loadZoneForBlock(b));
+      loadWeatherForBlock(newBlocks[0]);
       loadMagmaReports();
     }
 
@@ -379,6 +414,7 @@ export function WorkspaceProvider({ children }) {
 
   const selectedBlock = blocks.find((b) => b.id === selectedBlockId) || blocks[0] || null;
   const selectedZone = selectedBlock ? zoneByBlock[selectedBlock.id] || null : null;
+  const selectedWeather = selectedBlock ? weatherByBlock[selectedBlock.id] || null : null;
 
   return (
     <WorkspaceContext.Provider
@@ -392,7 +428,9 @@ export function WorkspaceProvider({ children }) {
         selectedBlockId,
         selectedBlock,
         selectedZone,
+        selectedWeather,
         zoneByBlock,
+        weatherByBlock,
         reports,
         reportsMeta,
         magmaLoading,
@@ -404,6 +442,7 @@ export function WorkspaceProvider({ children }) {
         saveNote,
         deleteNote,
         loadZoneForBlock,
+        loadWeatherForBlock,
         loadMagmaReports,
         exportBackupJson,
         relocateArea,

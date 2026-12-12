@@ -37,6 +37,7 @@ export default function PetaPage() {
     blocks,
     selectedBlock,
     selectedZone,
+    selectedWeather,
     zoneByBlock,
     setSelectedBlockId,
     saveBlock,
@@ -459,6 +460,7 @@ export default function PetaPage() {
                 <MagmaStatusCards
                   embedded
                   zoneEntry={selectedZone}
+                  weatherEntry={selectedWeather}
                   block={selectedBlock}
                   onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
                 />

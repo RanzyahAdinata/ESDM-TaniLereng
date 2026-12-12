@@ -57,6 +57,7 @@ export default function BerandaPage() {
     notes,
     selectedBlock,
     selectedZone,
+    selectedWeather,
     zoneByBlock,
     reports,
     reportsMeta,
@@ -64,6 +65,7 @@ export default function BerandaPage() {
     setSelectedBlockId,
     saveFarmCard,
     loadZoneForBlock,
+    loadWeatherForBlock,
     loadMagmaReports,
     relocateArea,
   } = useWorkspace();
@@ -276,7 +278,12 @@ export default function BerandaPage() {
                   headerRight={
                     <button
                       type="button"
-                      onClick={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                      onClick={() => {
+                        if (selectedBlock) {
+                          loadZoneForBlock(selectedBlock);
+                          loadWeatherForBlock(selectedBlock);
+                        }
+                      }}
                       title="Perbarui data resmi MAGMA"
                       className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024]"
                     >
@@ -287,9 +294,15 @@ export default function BerandaPage() {
                   <MagmaStatusCards
                     embedded
                     zoneEntry={selectedZone}
+                    weatherEntry={selectedWeather}
                     block={selectedBlock}
                     fieldSummary={selectedFieldSummary}
-                    onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                    onRefresh={() => {
+                      if (selectedBlock) {
+                        loadZoneForBlock(selectedBlock);
+                        loadWeatherForBlock(selectedBlock);
+                      }
+                    }}
                   />
                 </CollapsibleWidget>
               </div>
@@ -466,9 +479,15 @@ export default function BerandaPage() {
               <MagmaStatusCards
                 embedded
                 zoneEntry={selectedZone}
+                weatherEntry={selectedWeather}
                 block={selectedBlock}
                 fieldSummary={selectedFieldSummary}
-                onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
+                onRefresh={() => {
+                  if (selectedBlock) {
+                    loadZoneForBlock(selectedBlock);
+                    loadWeatherForBlock(selectedBlock);
+                  }
+                }}
               />
             </CollapsibleWidget>
 

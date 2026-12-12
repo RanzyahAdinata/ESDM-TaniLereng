@@ -16,6 +16,7 @@ export default function CekLahanPage() {
     blocks,
     checks,
     selectedBlock,
+    selectedWeather,
     setSelectedBlockId,
     saveCheck,
   } = useWorkspace();
@@ -181,6 +182,24 @@ export default function CekLahanPage() {
               <p className="mt-1 text-xs text-neutral-500">
                 Aktifkan pemeriksaan di luar jadwal rutin bila diperlukan.
               </p>
+
+              {selectedWeather?.data && (
+                <div className="mt-3 rounded-2xl border border-sky-200/80 bg-sky-50/60 p-3 text-xs">
+                  <div className="flex items-center justify-between font-bold text-[#1F261E]">
+                    <span>Curah Hujan 24 Jam</span>
+                    <span>{selectedWeather.data.last24hMm} mm</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-neutral-600">
+                    Hari ini: {selectedWeather.data.todayMm} mm ({selectedWeather.data.todayProbPct}
+                    %) &bull; Sumber: Open-Meteo
+                  </p>
+                  {selectedWeather.data.heavyRainTrigger && (
+                    <p className="mt-1.5 rounded-lg bg-[#FAF2C3] px-2.5 py-1 text-[11px] font-semibold text-[#1F261E]">
+                      Hujan lebat tercatat (&ge;20 mm). Disarankan cek &ldquo;Habis hujan lebat&rdquo;.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="mt-3.5 space-y-2.5">
                 <button

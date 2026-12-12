@@ -1,4 +1,4 @@
-import { Clock, RefreshCw, AlertTriangle, Layers, ClipboardList } from 'lucide-react';
+import { Clock, RefreshCw, AlertTriangle, Layers, ClipboardList, CloudRain } from 'lucide-react';
 
 /**
  * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) geological
@@ -72,6 +72,7 @@ export function getZoneTheme(label) {
 
 export default function MagmaStatusCards({
   zoneEntry,
+  weatherEntry = null,
   block = null,
   fieldSummary = null,
   loading = false,
@@ -224,6 +225,40 @@ export default function MagmaStatusCards({
                 </p>
               </div>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Section C: Hyperlocal Rainfall Facts (Open-Meteo — strictly separate from PVMBG status) */}
+      {weatherEntry?.data && (
+        <div className="mt-2.5 rounded-xl border border-sky-200/80 bg-sky-50/50 p-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#1F261E]">
+              <CloudRain className="h-3.5 w-3.5 text-sky-700" />
+              Curah Hujan Blok
+            </span>
+            <span className="text-[10px] font-medium text-neutral-500">Open-Meteo</span>
+          </div>
+
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <div className="rounded-lg bg-white/90 px-2.5 py-1.5">
+              <span className="block text-[10px] text-neutral-500">24 Jam Terakhir</span>
+              <span className="text-xs font-bold text-[#1F261E]">
+                {weatherEntry.data.last24hMm} mm
+              </span>
+            </div>
+            <div className="rounded-lg bg-white/90 px-2.5 py-1.5">
+              <span className="block text-[10px] text-neutral-500">Prakiraan Hari Ini</span>
+              <span className="text-xs font-bold text-[#1F261E]">
+                {weatherEntry.data.todayMm} mm ({weatherEntry.data.todayProbPct}%)
+              </span>
+            </div>
+          </div>
+
+          {weatherEntry.data.heavyRainTrigger && (
+            <p className="mt-1.5 rounded-lg bg-[#FAF2C3] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F261E]">
+              Hujan lebat (&ge;20 mm) tercatat — disarankan Cek Tambahan: Habis hujan lebat.
+            </p>
           )}
         </div>
       )}
