@@ -148,17 +148,15 @@ export default function SlopeMap({
     });
   }, [blocks, selectedBlockId, drawingMode, onSelectBlock]);
 
-  // Pan smoothly to newly selected block
+  // Pan smoothly to newly selected or relocated block
+  const selectedBlockObj = blocks.find((b) => b.id === selectedBlockId);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || drawingMode) return;
-    const selected = blocks.find((b) => b.id === selectedBlockId);
-    if (selected) {
-      map.flyTo([selected.lat, selected.lng], Math.max(map.getZoom(), 14), {
-        duration: 0.65,
-      });
-    }
-  }, [selectedBlockId]);
+    if (!map || drawingMode || !selectedBlockObj) return;
+    map.flyTo([selectedBlockObj.lat, selectedBlockObj.lng], Math.max(map.getZoom(), 14), {
+      duration: 0.75,
+    });
+  }, [selectedBlockId, selectedBlockObj?.lat, selectedBlockObj?.lng]);
 
   // Render Draft Polygon Vertices during Edit/Draw Mode
   useEffect(() => {

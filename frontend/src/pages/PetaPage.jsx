@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { SlidersHorizontal, Plus, Trash2, MapPin, Undo2 } from 'lucide-react';
+import { SlidersHorizontal, Plus, Trash2, MapPin, Undo2, ArrowRightLeft } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
 import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
+import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { estimatePolygonAreaHa } from '../services/localStore.js';
 
@@ -20,7 +21,10 @@ export default function PetaPage() {
     saveBlock,
     deleteBlock,
     loadZoneForBlock,
+    relocateArea,
   } = useWorkspace();
+
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
 
   const [editingId, setEditingId] = useState(selectedBlock?.id || null);
   const [name, setName] = useState(selectedBlock?.name || '');
@@ -110,17 +114,35 @@ export default function PetaPage() {
         {/* Left Sidebar: Pengaturan Area + Daftar Lahan / Blok (matches TaniLereng — Peta Kebun.png) */}
         <aside className="flex w-full flex-col justify-between border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:w-[330px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[350px]">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1F261E] sm:text-base">Area Lahan Kebun</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#1F261E]">Area Lahan Kebun</h2>
               <button
                 type="button"
                 onClick={startNewBlock}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3.5 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Blok
               </button>
             </div>
+
+            {/* Quick Pindah Wilayah Bar (cth: Lembang -> Wonosobo) */}
+            <button
+              type="button"
+              onClick={() => setLocationModalOpen(true)}
+              className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-[#D9DDD7] bg-[#F8F9F7] px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFEFE9]"
+            >
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium text-neutral-500">
+                  Pindah Lokasi Wilayah (cth: Lembang → Wonosobo)
+                </span>
+                <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-[#1F261E]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
+                  {farmCard.district_name}, {farmCard.city_name}
+                </span>
+              </div>
+              <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#263024]" />
+            </button>
 
             {/* Pengaturan Area Card */}
             <form
@@ -307,6 +329,15 @@ export default function PetaPage() {
           </div>
         </section>
       </PageTransition>
+
+      <LocationSwitcherModal
+        open={locationModalOpen}
+        onClose={() => setLocationModalOpen(false)}
+        currentAreaLabel={`${farmCard.district_name || ''}${
+          farmCard.city_name ? `, ${farmCard.city_name}` : ''
+        }`}
+        onSelectLocation={relocateArea}
+      />
     </AppShell>
   );
 }

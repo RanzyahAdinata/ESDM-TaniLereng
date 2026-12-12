@@ -1,12 +1,146 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { fetchMagmaEndpoint, MAGMA_API_BASE } from '../services/magmaService.js';
+import { cacheService } from '../services/cacheService.js';
 
 const router = Router();
 
 const SEVEN_DAYS = 7 * 24 * 3600;
 const ONE_DAY = 24 * 3600;
 const ONE_HOUR = 3600;
+
+// Popular Indonesian highland/slope agricultural areas for instant search & offline fallback
+const PRESET_LOCATIONS = [
+  {
+    name: 'Lembang, Kab. Bandung Barat, Jawa Barat',
+    district: 'Kec. Lembang',
+    city: 'Kab. Bandung Barat',
+    province: 'Jawa Barat',
+    lat: -6.8115,
+    lng: 107.6175,
+  },
+  {
+    name: 'Pangalengan, Kab. Bandung, Jawa Barat',
+    district: 'Kec. Pangalengan',
+    city: 'Kab. Bandung',
+    province: 'Jawa Barat',
+    lat: -7.1765,
+    lng: 107.5812,
+  },
+  {
+    name: 'Wonosobo, Jawa Tengah',
+    district: 'Kec. Wonosobo',
+    city: 'Kab. Wonosobo',
+    province: 'Jawa Tengah',
+    lat: -7.3632,
+    lng: 109.9001,
+  },
+  {
+    name: 'Dieng, Kejajar, Kab. Wonosobo, Jawa Tengah',
+    district: 'Kec. Kejajar (Dieng)',
+    city: 'Kab. Wonosobo',
+    province: 'Jawa Tengah',
+    lat: -7.2055,
+    lng: 109.9073,
+  },
+  {
+    name: 'Argosari, Senduro, Kab. Lumajang, Jawa Timur',
+    district: 'Kec. Senduro (Argosari)',
+    city: 'Kab. Lumajang',
+    province: 'Jawa Timur',
+    lat: -8.0328,
+    lng: 112.9922,
+  },
+  {
+    name: 'Cisarua, Kab. Bandung Barat, Jawa Barat',
+    district: 'Kec. Cisarua',
+    city: 'Kab. Bandung Barat',
+    province: 'Jawa Barat',
+    lat: -6.8034,
+    lng: 107.5621,
+  },
+  {
+    name: 'Batu, Jawa Timur',
+    district: 'Kec. Bumiaji / Batu',
+    city: 'Kota Batu',
+    province: 'Jawa Timur',
+    lat: -7.8671,
+    lng: 112.5239,
+  },
+  {
+    name: 'Garut (Cikajang), Jawa Barat',
+    district: 'Kec. Cikajang',
+    city: 'Kab. Garut',
+    province: 'Jawa Barat',
+    lat: -7.3612,
+    lng: 107.7918,
+  },
+];
+
+/**
+ * GET /api/lokasi/cari?q=wonosobo
+ * Open-source OpenStreetMap Nominatim geocoding (Indonesia only) with caching
+ * + instant preset highland farming areas.
+ */
+router.get('/lokasi/cari', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  if (!q) {
+    return res.json({ results: PRESET_LOCATIONS, source: 'preset' });
+  }
+
+  const lower = q.toLowerCase();
+  const presetMatches = PRESET_LOCATIONS.filter((p) => p.name.toLowerCase().includes(lower));
+
+  const cacheKey = `geo:${lower}`;
+  const cached = cacheService.get(cacheKey);
+  if (cached) {
+    return res.json({ results: cached.data, source: 'cache' });
+  }
+
+  try {
+    const params = new URLSearchParams({
+      q,
+      format: 'jsonv2',
+      addressdetails: '1',
+      countrycodes: 'id',
+      limit: '6',
+    });
+
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+      headers: {
+        'User-Agent': 'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
+        Accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      return res.json({ results: presetMatches, source: 'preset' });
+    }
+
+    const items = await response.json();
+    const mapped = (Array.isArray(items) ? items : []).map((item) => {
+      const addr = item.address || {};
+      const district =
+        addr.suburb || addr.village || addr.municipality || addr.city_district || addr.town || '';
+      const city = addr.county || addr.city || addr.regency || '';
+      const province = addr.state || '';
+      return {
+        name: item.display_name,
+        district: district ? (district.startsWith('Kec.') ? district : `Kec. ${district}`) : '',
+        city,
+        province,
+        lat: Number(Number(item.lat).toFixed(5)),
+        lng: Number(Number(item.lon).toFixed(5)),
+      };
+    });
+
+    const combined = [...presetMatches, ...mapped].slice(0, 8);
+    cacheService.set(cacheKey, combined, ONE_DAY);
+    return res.json({ results: combined, source: 'openstreetmap' });
+  } catch {
+    return res.json({ results: presetMatches, source: 'preset' });
+  }
+});
 
 // Strict Indonesia bounding box validation
 const latLngSchema = z.object({

@@ -2,62 +2,125 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  LayoutDashboard,
-  Map as MapIcon,
-  ClipboardCheck,
-  NotebookPen,
-  FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight,
   BookOpen,
   Info,
   ShieldAlert,
-  CheckCircle2,
 } from 'lucide-react';
 
-const GUIDE_STEPS = [
+/**
+ * Visual, low-text Illustrated Guide designed for farmers & non-technical users.
+ * Zero developer/technical jargon.
+ */
+const VISUAL_SLIDES = [
   {
-    step: 'Langkah 1',
-    icon: LayoutDashboard,
-    title: 'Pantau Info Resmi di Beranda',
-    summary: 'Lihat informasi zona kerentanan gerakan tanah resmi PVMBG dan laporan kejadian sekitar.',
-    tips: [
-      'Pilih salah satu blok kebun di sebelah kiri untuk melihat data zonanya.',
-      'Pastikan kontak BPBD, penyuluh (PPL), dan titik kumpul sudah diisi di Kartu Kebun.',
-    ],
+    step: 1,
+    badge: 'Langkah 1 dari 4',
+    title: 'Lihat Info Resmi Lereng',
+    shortDesc: 'Pilih blok kebun Anda di Beranda untuk melihat zona gerakan tanah resmi dari PVMBG.',
+    actionHint: 'Ketuk nama blok di sisi kiri → Status resmi langsung muncul.',
+    illustration: (
+      <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
+        <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
+        {/* Stylized terraced hill */}
+        <path d="M10 102 Q80 65 150 88 T270 76 L270 130 L10 130 Z" fill="#C98A63" opacity="0.45" />
+        <path d="M10 112 Q95 85 180 104 T270 96 L270 130 L10 130 Z" fill="#8C5335" opacity="0.55" />
+        {/* Map pin */}
+        <circle cx="115" cy="70" r="16" fill="#F3DF7C" stroke="#263024" strokeWidth="3" />
+        <circle cx="115" cy="70" r="5" fill="#263024" />
+        {/* Info card */}
+        <rect x="152" y="26" width="102" height="58" rx="12" fill="#FFFFFF" stroke="#D5DBD2" strokeWidth="2" />
+        <rect x="162" y="36" width="46" height="8" rx="4" fill="#263024" />
+        <rect x="214" y="35" width="30" height="10" rx="5" fill="#F3DF7C" />
+        <rect x="162" y="52" width="76" height="6" rx="3" fill="#CBD2C8" />
+        <rect x="162" y="64" width="58" height="6" rx="3" fill="#CBD2C8" />
+      </svg>
+    ),
   },
   {
-    step: 'Langkah 2',
-    icon: MapIcon,
-    title: 'Tandai Lokasi Blok di Peta',
-    summary: 'Simpan nama dan batas petak kebun agar mudah dipantau bersama kelompok tani.',
-    tips: [
-      'Tekan "+ Tambah Blok" lalu ketuk titik-titik batas lahan di peta.',
-      'Gunakan tombol tumpukan peta di pojok kanan bawah untuk melihat peta zona resmi PVMBG.',
-    ],
+    step: 2,
+    badge: 'Langkah 2 dari 4',
+    title: 'Pindah Wilayah & Tandai Lahan',
+    shortDesc: 'Kebun pindah dari Lembang ke Wonosobo? Cari nama wilayahnya di tombol "Pindah Wilayah", lalu tandai petak di Peta.',
+    actionHint: 'Bisa pindah lokasi kapan saja atau tambah blok di daerah baru.',
+    illustration: (
+      <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
+        <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
+        {/* Search pill */}
+        <rect x="34" y="24" width="212" height="28" rx="14" fill="#FFFFFF" stroke="#263024" strokeWidth="2" />
+        <circle cx="52" cy="38" r="5" stroke="#263024" strokeWidth="2" />
+        <rect x="66" y="34" width="96" height="8" rx="4" fill="#CBD2C8" />
+        <rect x="196" y="29" width="44" height="18" rx="9" fill="#F3DF7C" />
+        {/* Polygon plot on map */}
+        <polygon points="88,72 152,64 186,90 160,118 96,112" fill="#FFFFFF" fillOpacity="0.8" stroke="#263024" strokeWidth="2.5" strokeDasharray="5 3" />
+        <rect x="83" y="67" width="10" height="10" rx="3" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+        <rect x="147" y="59" width="10" height="10" rx="3" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+        <rect x="181" y="85" width="10" height="10" rx="3" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+        <rect x="155" y="113" width="10" height="10" rx="3" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+        <rect x="91" y="107" width="10" height="10" rx="3" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+      </svg>
+    ),
   },
   {
-    step: 'Langkah 3',
-    icon: ClipboardCheck,
-    title: 'Lakukan Cek Lahan Rutin',
-    summary: 'Periksa 5 tanda lapangan setiap pekan, atau segera setelah hujan lebat.',
-    tips: [
-      'Pilih "Tidak ditemukan" atau "Ada temuan" pada setiap poin pemeriksaan.',
-      'Jika ada tanda di lapangan, tekan "+ Catat Temuan" agar langsung tersimpan ke jurnal.',
-    ],
+    step: 3,
+    badge: 'Langkah 3 dari 4',
+    title: 'Periksa 5 Tanda di Lahan',
+    shortDesc: 'Seminggu sekali (atau habis hujan lebat), buka menu Cek Lahan dan pilih kondisi tiap poin: parit, retakan, rembesan, pohon miring, lereng atas.',
+    actionHint: 'Cukup 5 menit per blok. Bila ada tanda, tekan "+ Catat Temuan".',
+    illustration: (
+      <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
+        <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
+        <rect x="44" y="22" width="192" height="96" rx="14" fill="#FFFFFF" stroke="#D5DBD2" strokeWidth="2" />
+        {/* Row 1 checked */}
+        <rect x="58" y="36" width="18" height="18" rx="6" fill="#263024" />
+        <path d="M63 45 L66 48 L72 41" stroke="#F3DF7C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="86" y="41" width="90" height="8" rx="4" fill="#263024" />
+        <rect x="186" y="38" width="38" height="14" rx="7" fill="#263024" />
+        {/* Row 2 finding */}
+        <rect x="58" y="63" width="18" height="18" rx="6" fill="#F3DF7C" stroke="#263024" strokeWidth="2" />
+        <rect x="86" y="68" width="78" height="8" rx="4" fill="#263024" />
+        <rect x="176" y="65" width="48" height="14" rx="7" fill="#F3DF7C" />
+        {/* Row 3 unchecked */}
+        <rect x="58" y="90" width="18" height="18" rx="6" fill="#ECEEE9" />
+        <rect x="86" y="95" width="102" height="8" rx="4" fill="#CBD2C8" />
+      </svg>
+    ),
   },
   {
-    step: 'Langkah 4',
-    icon: NotebookPen,
-    title: 'Simpan Catatan & Bagikan Ringkasan',
-    summary: 'Tetap bisa mencatat beserta foto walau sedang tanpa sinyal internet (luring).',
-    tips: [
-      'Di menu Catatan, ambil foto langsung dari kamera atau pilih foto kiriman WhatsApp dari galeri.',
-      'Buka menu Ringkasan untuk mengirim laporan fakta ke WhatsApp penyuluh/desa atau cetak PDF.',
-    ],
+    step: 4,
+    badge: 'Langkah 4 dari 4',
+    title: 'Foto Temuan & Kirim ke WhatsApp',
+    shortDesc: 'Foto retakan atau parit tersumbat (tetap bisa tanpa sinyal), lalu buka Ringkasan untuk langsung kirim ke WhatsApp penyuluh atau desa.',
+    actionHint: 'Bisa dari kamera HP atau foto kiriman galeri WhatsApp.',
+    illustration: (
+      <svg viewBox="0 0 280 140" className="h-36 w-full" fill="none">
+        <rect x="10" y="10" width="260" height="120" rx="18" fill="#F3F5F1" />
+        {/* Camera card */}
+        <rect x="36" y="30" width="84" height="80" rx="14" fill="#263024" />
+        <rect x="54" y="50" width="48" height="36" rx="8" fill="#F3DF7C" />
+        <circle cx="78" cy="68" r="10" fill="#263024" />
+        <circle cx="78" cy="68" r="4" fill="#FFFFFF" />
+        {/* Arrow */}
+        <path d="M130 70 H152 M146 63 L153 70 L146 77" stroke="#263024" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Share summary card */}
+        <rect x="164" y="28" width="82" height="84" rx="14" fill="#FFFFFF" stroke="#D5DBD2" strokeWidth="2" />
+        <rect x="176" y="40" width="54" height="8" rx="4" fill="#263024" />
+        <rect x="176" y="55" width="58" height="6" rx="3" fill="#CBD2C8" />
+        <rect x="176" y="67" width="46" height="6" rx="3" fill="#CBD2C8" />
+        <rect x="176" y="84" width="58" height="18" rx="9" fill="#F3DF7C" />
+      </svg>
+    ),
   },
 ];
 
 export default function GuideModal({ open, onClose }) {
   const [tab, setTab] = useState('panduan');
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  const slide = VISUAL_SLIDES[slideIdx];
+  const isFirst = slideIdx === 0;
+  const isLast = slideIdx === VISUAL_SLIDES.length - 1;
 
   return (
     <AnimatePresence>
@@ -75,193 +138,196 @@ export default function GuideModal({ open, onClose }) {
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-2xl"
+            className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-2xl"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#ECEEE9] px-6 py-4">
+            {/* Friendly Header with Pak Tani */}
+            <div className="flex items-center justify-between border-b border-[#ECEEE9] px-5 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <img
-                  src="/assets/logo-tanilereng.png"
-                  alt="TaniLereng"
-                  className="h-7 w-auto object-contain"
+                  src="/assets/maskot-petani.png"
+                  alt="Pak Tani"
+                  className="h-11 w-11 rounded-2xl border border-[#E5E7E3] bg-[#FDFBED] object-cover object-top"
                 />
-                <span className="rounded-full bg-[#F3DF7C] px-3 py-0.5 text-[11px] font-bold text-[#1F261E]">
-                  Buku Panduan
-                </span>
+                <div>
+                  <h3 className="text-base font-bold text-[#1F261E]">Panduan Singkat TaniLereng</h3>
+                  <p className="text-xs text-neutral-500">4 langkah mudah menjaga kesiapsiagaan kebun</p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+                className="cursor-pointer rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                 aria-label="Tutup buku panduan"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-2 border-b border-[#ECEEE9] bg-[#F8F9F7] px-6 py-2.5">
+            {/* Clean 2-Tab Bar */}
+            <div className="flex gap-2 border-b border-[#ECEEE9] bg-[#F8F9F7] px-5 py-2.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => setTab('panduan')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                   tab === 'panduan'
                     ? 'bg-[#263024] text-white'
                     : 'bg-white text-neutral-600 hover:bg-neutral-100'
                 }`}
               >
-                <BookOpen className="h-3.5 w-3.5" />
-                Cara Menggunakan
+                <BookOpen className="h-4 w-4" />
+                Cara Pakai
               </button>
               <button
                 type="button"
                 onClick={() => setTab('tentang')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                   tab === 'tentang'
                     ? 'bg-[#263024] text-white'
                     : 'bg-white text-neutral-600 hover:bg-neutral-100'
                 }`}
               >
-                <Info className="h-3.5 w-3.5" />
-                Tentang &amp; Sumber Resmi
+                <Info className="h-4 w-4" />
+                Sumber Resmi
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
               {tab === 'panduan' ? (
-                <>
-                  <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
-                    <p className="text-xs font-semibold text-[#1F261E] sm:text-sm">
-                      Selamat datang di TaniLereng!
-                    </p>
-                    <p className="mt-1 text-xs text-neutral-600">
-                      Aplikasi ini membantu kelompok tani lereng memantau informasi resmi gerakan
-                      tanah dari <strong>MAGMA Indonesia (PVMBG)</strong>, memeriksa kondisi kebun
-                      secara rutin, dan menyusun ringkasan fakta untuk penyuluh, perangkat desa,
-                      atau BPBD.
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    {GUIDE_STEPS.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <div
-                          key={item.step}
-                          className="rounded-2xl border border-[#E5E7E3] bg-white p-4 shadow-2xs"
-                        >
-                          <div className="flex items-start gap-3.5">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#263024] text-[#F3DF7C]">
-                              <Icon className="h-5 w-5" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <span className="inline-block rounded-full bg-[#FAF2C3] px-2.5 py-0.5 text-[10px] font-bold text-[#1F261E]">
-                                {item.step}
-                              </span>
-                              <h4 className="mt-1 text-sm font-bold text-[#1F261E]">
-                                {item.title}
-                              </h4>
-                              <p className="mt-0.5 text-xs text-neutral-600">{item.summary}</p>
-                              <ul className="mt-2.5 space-y-1.5">
-                                {item.tips.map((tip) => (
-                                  <li
-                                    key={tip}
-                                    className="flex items-start gap-1.5 text-xs text-neutral-700"
-                                  >
-                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
-                                    <span>{tip}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
-                    <div className="flex items-center gap-2 font-bold">
-                      <ShieldAlert className="h-4 w-4 text-amber-700" />
-                      <span>Hal Penting untuk Diketahui</span>
-                    </div>
-                    <p className="mt-1.5 text-amber-900">
-                      TaniLereng <strong>bukan kanal peringatan resmi PVMBG</strong> dan tidak
-                      memberikan penilaian atau skor kondisi lahan. Catatan yang dibuat di aplikasi
-                      merupakan catatan fakta lapangan pengguna untuk memudahkan koordinasi.
-                    </p>
-                  </div>
-                </>
-              ) : (
                 <div className="space-y-4">
-                  <section className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
-                    <h4 className="text-sm font-bold text-[#1F261E]">Tentang TaniLereng</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                      <strong>TaniLereng</strong> adalah alat bantu kesiapsiagaan kelompok tani di
-                      kawasan lereng. Aplikasi ini memudahkan koordinator menerjemahkan informasi
-                      resmi gerakan tanah menjadi jadwal pemeriksaan rutin per blok, pencatatan
-                      temuan di lapangan (bisa digunakan tanpa sinyal), serta penyusunan ringkasan
-                      fakta yang rapi untuk diteruskan ke penyuluh (PPL), perangkat desa, atau BPBD.
+                  {/* Illustrated Carousel Slide */}
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={slide.step}
+                      initial={{ opacity: 0, x: 18 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -18 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-4"
+                    >
+                      <div className="overflow-hidden rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-2">
+                        {slide.illustration}
+                      </div>
+
+                      <div className="text-center">
+                        <span className="inline-block rounded-full bg-[#F3DF7C] px-3 py-1 text-xs font-bold text-[#1F261E]">
+                          {slide.badge}
+                        </span>
+                        <h4 className="mt-2 text-lg font-extrabold text-[#1F261E] sm:text-xl">
+                          {slide.title}
+                        </h4>
+                        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-neutral-600">
+                          {slide.shortDesc}
+                        </p>
+                        <p className="mt-3 inline-block rounded-xl bg-[#F3F5F1] px-4 py-2 text-xs font-semibold text-[#263024]">
+                          Tip: {slide.actionHint}
+                        </p>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Step Indicator Dots */}
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    {VISUAL_SLIDES.map((s, idx) => (
+                      <button
+                        key={s.step}
+                        type="button"
+                        onClick={() => setSlideIdx(idx)}
+                        aria-label={`Langkah ${s.step}`}
+                        className={`h-2.5 cursor-pointer rounded-full transition-all ${
+                          idx === slideIdx ? 'w-8 bg-[#263024]' : 'w-2.5 bg-neutral-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4 text-sm leading-relaxed text-neutral-600">
+                  <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
+                    <h4 className="font-bold text-[#1F261E]">Sumber Data Kebencanaan</h4>
+                    <p className="mt-1 text-xs sm:text-sm">
+                      Seluruh zona kerentanan dan laporan gerakan tanah berasal langsung dari{' '}
+                      <strong>MAGMA Indonesia, PVMBG</strong> (
+                      <a
+                        href="https://magma.esdm.go.id"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#2E7D2B] underline"
+                      >
+                        magma.esdm.go.id
+                      </a>
+                      ).
                     </p>
-                  </section>
+                  </div>
 
-                  <section className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
-                    <h4 className="text-sm font-bold text-[#1F261E]">
-                      Sumber Informasi &amp; Pedoman Resmi
-                    </h4>
-                    <ul className="mt-2 space-y-2 text-xs text-neutral-600">
-                      <li className="flex items-start gap-2">
-                        <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-[#263024]" />
-                        <span>
-                          <strong>Data Kebencanaan Geologi:</strong> MAGMA Indonesia, Pusat
-                          Vulkanologi dan Mitigasi Bencana Geologi (PVMBG) —{' '}
-                          <a
-                            href="https://magma.esdm.go.id"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-[#2E7D2B] underline"
-                          >
-                            magma.esdm.go.id
-                          </a>
-                          .
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-[#263024]" />
-                        <span>
-                          <strong>Daftar Periksa Lahan:</strong> Merujuk pada panduan pengenalan
-                          tanda awal gerakan tanah PVMBG, Buku Saku Tanggap Tangkas Tangguh BNPB,
-                          dan pedoman pemeliharaan saluran lahan lereng Kementerian Pertanian.
-                        </span>
-                      </li>
-                    </ul>
-                  </section>
+                  <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
+                    <h4 className="font-bold text-[#1F261E]">Pedoman Daftar Periksa</h4>
+                    <p className="mt-1 text-xs sm:text-sm">
+                      Poin pemeriksaan lahan disusun berdasarkan panduan tanda awal gerakan tanah
+                      dari <strong>PVMBG</strong>, Buku Saku Tanggap Bencana <strong>BNPB</strong>,
+                      dan pedoman konservasi lahan lereng <strong>Kementerian Pertanian</strong>.
+                    </p>
+                  </div>
 
-                  <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
-                    <h4 className="font-bold">Batasan Layanan</h4>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 sm:text-sm">
+                    <div className="flex items-center gap-2 font-bold">
+                      <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+                      <span>Bukan Kanal Peringatan Resmi</span>
+                    </div>
                     <p className="mt-1 text-amber-900">
-                      Aplikasi ini <strong>bukan kanal peringatan resmi PVMBG</strong>. Untuk
-                      keputusan evakuasi dan informasi kedaruratan resmi, selalu ikuti arahan PVMBG,
-                      BPBD, dan pemerintah daerah setempat.
+                      TaniLereng hanya membantu pencatatan dan kesiapsiagaan kelompok tani. Untuk
+                      peringatan dan keputusan evakuasi resmi, selalu ikuti arahan PVMBG, BPBD, dan
+                      perangkat desa setempat.
                     </p>
-                  </section>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[#ECEEE9] bg-white px-6 py-3.5">
-              <span className="text-[11px] text-neutral-400">
-                Sumber data: MAGMA Indonesia, PVMBG
-              </span>
-              <button
-                type="button"
-                onClick={onClose}
-                className="cursor-pointer rounded-xl bg-[#263024] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1A2218]"
-              >
-                Mengerti, Mulai Gunakan
-              </button>
+            {/* Navigation Footer */}
+            <div className="flex items-center justify-between border-t border-[#ECEEE9] bg-white px-5 py-4 sm:px-6">
+              {tab === 'panduan' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={isFirst}
+                    onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-neutral-300 px-4 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Sebelumnya
+                  </button>
+
+                  {isLast ? (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="cursor-pointer rounded-xl bg-[#F3DF7C] px-6 py-2.5 text-sm font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065]"
+                    >
+                      Siap, Mulai Pakai!
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSlideIdx((i) => Math.min(VISUAL_SLIDES.length - 1, i + 1))}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#263024] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1A2218]"
+                    >
+                      Lanjut
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="flex w-full justify-end">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="cursor-pointer rounded-xl bg-[#263024] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A2218]"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              )}
             </div>
           </motion.div>
         </motion.div>

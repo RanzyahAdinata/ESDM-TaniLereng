@@ -10,12 +10,15 @@ import {
   ExternalLink,
   X,
   Loader2,
+  MapPin,
+  ArrowRightLeft,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
 import SlopeMap from '../components/SlopeMap.jsx';
 import MagmaStatusCards, { extractZoneLabel } from '../components/MagmaStatusCards.jsx';
 import FarmCardModal from '../components/FarmCardModal.jsx';
+import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { fetchMagmaReportDetail } from '../services/api.js';
 
@@ -43,9 +46,11 @@ export default function BerandaPage() {
     saveFarmCard,
     loadZoneForBlock,
     loadMagmaReports,
+    relocateArea,
   } = useWorkspace();
 
   const [cardModalOpen, setCardModalOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [activeReport, setActiveReport] = useState(null);
   const [reportDetailLoading, setReportDetailLoading] = useState(false);
 
@@ -92,6 +97,27 @@ export default function BerandaPage() {
         {/* Left Sidebar: Daftar Lahan / Blok + Laporan Sekitar + Kontak Setempat */}
         <aside className="flex w-full flex-col justify-between border-b border-[#E5E7E3] bg-white p-4 sm:p-5 lg:w-[320px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[340px]">
           <div className="space-y-4">
+            {/* Wilayah Aktif + Tombol Pindah Wilayah */}
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-neutral-500">Wilayah Lahan Aktif</p>
+                <p className="flex items-center gap-1 truncate text-sm font-bold text-[#1F261E]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2E7D2B]" />
+                  <span className="truncate">
+                    {farmCard.district_name || farmCard.city_name || 'Pilih Wilayah'}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocationModalOpen(true)}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#263024] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
+              >
+                <ArrowRightLeft className="h-3 w-3" />
+                Pindah
+              </button>
+            </div>
+
             {/* Daftar Lahan / Blok */}
             <div>
               <div className="mb-3 flex items-center justify-between">
@@ -436,6 +462,16 @@ export default function BerandaPage() {
         onClose={() => setCardModalOpen(false)}
         farmCard={farmCard}
         onSave={saveFarmCard}
+      />
+
+      {/* Pindah / Tambah Wilayah Lahan Modal */}
+      <LocationSwitcherModal
+        open={locationModalOpen}
+        onClose={() => setLocationModalOpen(false)}
+        currentAreaLabel={`${farmCard.district_name || ''}${
+          farmCard.city_name ? `, ${farmCard.city_name}` : ''
+        }`}
+        onSelectLocation={relocateArea}
       />
 
       {/* Official PVMBG Report Detail Modal */}

@@ -77,6 +77,10 @@ export function fetchMagmaReportDetail(id) {
   return apiGet(`/laporan/${encodeURIComponent(id)}`);
 }
 
+export function searchIndonesiaLocations(query = '') {
+  return apiGet(`/lokasi/cari?q=${encodeURIComponent(query)}`);
+}
+
 // --- Authenticated Workspace Sync (Supabase via Backend) ---
 
 function authHeaders(token) {
