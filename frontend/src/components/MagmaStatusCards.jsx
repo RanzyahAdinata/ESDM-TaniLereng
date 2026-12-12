@@ -381,11 +381,9 @@ export default function MagmaStatusCards({
                       {fieldSummary ? (
                         <>
                           Cek lapangan: <strong>{fieldSummary.checkedPoints}/5 poin</strong>
-                          {blockFindings.length > 0
-                            ? ` • ${blockFindings.length} temuan`
-                            : fieldSummary.findingsCount > 0
-                              ? ` • ${fieldSummary.findingsCount} temuan`
-                              : ' • Belum ada temuan'}
+                          {blockFindings.length === 0 && fieldSummary.findingsCount === 0
+                            ? ' • Belum ada temuan'
+                            : ''}
                         </>
                       ) : (
                         <>
