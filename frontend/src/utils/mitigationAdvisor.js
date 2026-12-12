@@ -128,7 +128,7 @@ export function buildMitigationAdvice({
 
   if (hasSeepage) {
     mitigationSteps.push(
-      `Tercatat rembesan/air keruh di ${blockShort} (salah satu tanda awal gerakan tanah BNPB). Alirkan rembesan ke saluran stabil dan foto perubahan warna air untuk dilaporkan ke PPL/BPBD.`
+      `Tercatat rembesan/air keruh di ${blockShort} (salah satu tanda awal gerakan tanah BNPB). Alirkan rembesan ke saluran pembuangan yang baik dan foto perubahan warna air untuk dilaporkan ke PPL/BPBD.`
     );
   }
 
