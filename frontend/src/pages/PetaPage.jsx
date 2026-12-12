@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import {
   SlidersHorizontal,
   Plus,
@@ -14,6 +14,7 @@ import {
   Minimize2,
   Mountain,
   RefreshCw,
+  GripVertical,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -46,6 +47,7 @@ export default function PetaPage() {
     setSelectedBlockId,
     saveBlock,
     deleteBlock,
+    reorderBlocks,
     loadZoneForBlock,
     loadWeatherForBlock,
     magmaLoading,
@@ -375,7 +377,7 @@ export default function PetaPage() {
           {editorOpen && !editingId && renderAreaForm(false)}
         </AnimatePresence>
 
-        <div className="space-y-2.5">
+        <div>
           {blocks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D5DBD1] bg-[#F8FAF6] p-4 text-center">
               <p className="text-xs font-semibold text-[#1F261E]">
@@ -387,84 +389,27 @@ export default function PetaPage() {
               </p>
             </div>
           ) : (
-            blocks.map((block) => {
-            const isSelected = block.id === selectedBlock?.id;
-            const isEditingThis = editorOpen && editingId === block.id;
-            const zLabel = extractZoneLabel(zoneByBlock[block.id]);
-            return (
-              <div
-                key={block.id}
-                onClick={() => setSelectedBlockId(block.id)}
-                className={`cursor-pointer overflow-hidden rounded-2xl border transition-all ${
-                  isSelected
-                    ? 'border-[#1F261E] bg-white ring-1 ring-[#1F261E]'
-                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
-                }`}
-              >
-                <div className="p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
-                        {block.name}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs leading-snug text-neutral-500">
-                        {block.land_type || 'Pertanian Lereng'}
-                        {block.owner_name ? ` • ${block.owner_name}` : ''}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {zLabel && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
-                        >
-                          {zLabel}
-                        </span>
-                      )}
-                      {blocks.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteBlock(block.id);
-                          }}
-                          title="Hapus blok"
-                          className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-1 text-[11px] text-neutral-500">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span>
-                        {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
-                      </span>
-                    </p>
-                    {isSelected && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          startEditBlock(block);
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
-                      >
-                        <SlidersHorizontal className="h-3 w-3" />
-                        {isEditingThis ? 'Tutup' : 'Atur Area'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Attached Edit Form expanding smoothly underneath this selected card */}
-                <AnimatePresence initial={false}>
-                  {isEditingThis && renderAreaForm(true)}
-                </AnimatePresence>
-              </div>
-            );
-          })
+            <Reorder.Group
+              axis="y"
+              values={blocks}
+              onReorder={reorderBlocks}
+              className="space-y-2.5"
+            >
+              {blocks.map((block) => (
+                <DraggablePetaBlockCard
+                  key={block.id}
+                  block={block}
+                  isSelected={block.id === selectedBlock?.id}
+                  isEditingThis={editorOpen && editingId === block.id}
+                  zLabel={extractZoneLabel(zoneByBlock[block.id])}
+                  canDelete={blocks.length > 1}
+                  onSelect={() => setSelectedBlockId(block.id)}
+                  onDelete={() => deleteBlock(block.id)}
+                  onToggleEdit={() => startEditBlock(block)}
+                  editForm={renderAreaForm(true)}
+                />
+              ))}
+            </Reorder.Group>
           )}
         </div>
       </div>
@@ -671,5 +616,119 @@ export default function PetaPage() {
         onClose={() => setPreview3DBlock(null)}
       />
     </AppShell>
+  );
+}
+
+function DraggablePetaBlockCard({
+  block,
+  isSelected,
+  isEditingThis,
+  zLabel,
+  canDelete,
+  onSelect,
+  onDelete,
+  onToggleEdit,
+  editForm,
+}) {
+  const dragControls = useDragControls();
+
+  return (
+    <Reorder.Item
+      value={block}
+      dragListener={false}
+      dragControls={dragControls}
+      layout="position"
+      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+      whileDrag={{
+        scale: 1.025,
+        zIndex: 40,
+        boxShadow: '0 14px 28px -8px rgba(31,38,30,0.22)',
+      }}
+      onClick={onSelect}
+      className={`cursor-pointer select-none overflow-hidden rounded-2xl border transition-colors ${
+        isSelected
+          ? 'border-[#1F261E] bg-white ring-1 ring-[#1F261E]'
+          : 'border-[#E5E7E3] bg-white hover:border-neutral-400'
+      }`}
+    >
+      <div className="p-3">
+        <div className="flex items-start gap-2">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              dragControls.start(e);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            title="Tahan & geser untuk ubah urutan blok"
+            aria-label={`Geser urutan ${block.name}`}
+            className="mt-0.5 flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-[#EEF2EB] hover:text-[#263024] active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block truncate text-xs font-bold text-[#1F261E] sm:text-sm">
+                  {block.name}
+                </span>
+                <span className="mt-0.5 block truncate text-xs leading-snug text-neutral-500">
+                  {block.land_type || 'Pertanian Lereng'}
+                  {block.owner_name ? ` • ${block.owner_name}` : ''}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {zLabel && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                  >
+                    {zLabel}
+                  </span>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete();
+                    }}
+                    title="Hapus blok"
+                    className="cursor-pointer rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1 text-[11px] text-neutral-500">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span>
+                  {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
+                </span>
+              </p>
+              {isSelected && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleEdit();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
+                >
+                  <SlidersHorizontal className="h-3 w-3" />
+                  {isEditingThis ? 'Tutup' : 'Atur Area'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Attached Edit Form expanding smoothly underneath this selected card */}
+      <AnimatePresence initial={false}>{isEditingThis && editForm}</AnimatePresence>
+    </Reorder.Item>
   );
 }

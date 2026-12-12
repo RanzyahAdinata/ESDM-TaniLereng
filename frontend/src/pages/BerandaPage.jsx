@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import {
   Calendar,
   Check,
@@ -8,6 +8,7 @@ import {
   Eye,
   Edit3,
   Pencil,
+  GripVertical,
   ExternalLink,
   X,
   Loader2,
@@ -68,6 +69,7 @@ export default function BerandaPage() {
     reportsMeta,
     magmaLoading,
     setSelectedBlockId,
+    reorderBlocks,
     saveFarmCard,
     loadZoneForBlock,
     loadWeatherForBlock,
@@ -255,6 +257,7 @@ export default function BerandaPage() {
                         reports={reports}
                         magmaLoading={magmaLoading}
                         setSelectedBlockId={setSelectedBlockId}
+                        onReorderBlocks={reorderBlocks}
                         onOpenLocation={() => setLocationModalOpen(true)}
                         onOpenCard={() => setCardModalOpen(true)}
                         onGoToPeta={() => navigate('/peta')}
@@ -885,6 +888,7 @@ function SidebarContent({
   reports,
   magmaLoading,
   setSelectedBlockId,
+  onReorderBlocks,
   onOpenLocation,
   onOpenCard,
   onGoToPeta,
@@ -939,7 +943,7 @@ function SidebarContent({
           </button>
         </div>
 
-        <div className="space-y-2.5">
+        <div>
           {blocks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D5DBD1] bg-[#F8FAF6] p-4 text-center">
               <p className="text-xs font-semibold text-[#1F261E]">
@@ -957,74 +961,24 @@ function SidebarContent({
               </button>
             </div>
           ) : (
-            blocks.map((block) => {
-            const isSelected = block.id === selectedBlock?.id;
-            const blockNotesCount = notes.filter((n) => n.block_id === block.id).length;
-            const lastCheck = checks.find((c) => c.block_id === block.id && c.submitted === true);
-            const days = daysSince(lastCheck?.checked_at);
-            const overdue = days === null || days > 7;
-            const zLabel = extractZoneLabel(zoneByBlock[block.id]);
-
-            const parts = block.name.split('—');
-            const codeTitle = parts[0]?.trim() || block.name;
-            const areaSubtitle = parts[1]?.trim() || '';
-
-            return (
-              <motion.button
-                key={block.id}
-                type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.985 }}
-                onClick={() => setSelectedBlockId(block.id)}
-                className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-[#263024] bg-[#FAFBF8] shadow-xs ring-1 ring-[#263024]/70'
-                    : 'border-[#E5E7E3] bg-white hover:border-neutral-400 hover:bg-[#FCFDFB]'
-                }`}
-              >
-                {isSelected && (
-                  <span className="absolute top-2.5 bottom-2.5 left-0 w-1 rounded-r-full bg-[#6B855D]" />
-                )}
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5 text-xs">
-                    <span className="shrink-0 font-extrabold tracking-wide text-[#6B855D] uppercase">
-                      {codeTitle}
-                    </span>
-                    <span className="text-neutral-300">&bull;</span>
-                    <span className="truncate font-medium text-neutral-500">
-                      {block.land_type || 'Pertanian Lereng'}
-                    </span>
-                  </div>
-                  {zLabel && (
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
-                    >
-                      {zLabel}
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-1 text-sm font-bold leading-snug text-[#1F261E]">
-                  {areaSubtitle || block.name}
-                </p>
-
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
-                  {overdue ? (
-                    <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 text-[11px] font-semibold text-[#1F261E]">
-                      Belum dicek &gt; 7 hari
-                    </span>
-                  ) : (
-                    <span className="font-medium text-neutral-700">
-                      Cek: {days === 0 ? 'Hari ini' : `${days} hari lalu`}
-                    </span>
-                  )}
-                  <span className="text-neutral-300">&bull;</span>
-                  <span>{blockNotesCount} Catatan</span>
-                </div>
-              </motion.button>
-            );
-          })
+            <Reorder.Group
+              axis="y"
+              values={blocks}
+              onReorder={onReorderBlocks}
+              className="space-y-2.5"
+            >
+              {blocks.map((block) => (
+                <DraggableBerandaBlockCard
+                  key={block.id}
+                  block={block}
+                  isSelected={block.id === selectedBlock?.id}
+                  blockNotesCount={notes.filter((n) => n.block_id === block.id).length}
+                  lastCheck={checks.find((c) => c.block_id === block.id && c.submitted === true)}
+                  zLabel={extractZoneLabel(zoneByBlock[block.id])}
+                  onSelect={() => setSelectedBlockId(block.id)}
+                />
+              ))}
+            </Reorder.Group>
           )}
         </div>
       </div>
@@ -1078,5 +1032,102 @@ function SidebarContent({
         <p className="mt-3 text-xs text-neutral-500">Diisi oleh pengelola setempat</p>
       </div>
     </div>
+  );
+}
+
+function DraggableBerandaBlockCard({
+  block,
+  isSelected,
+  blockNotesCount,
+  lastCheck,
+  zLabel,
+  onSelect,
+}) {
+  const dragControls = useDragControls();
+  const days = daysSince(lastCheck?.checked_at);
+  const overdue = days === null || days > 7;
+  const parts = block.name.split('—');
+  const codeTitle = parts[0]?.trim() || block.name;
+  const areaSubtitle = parts[1]?.trim() || '';
+
+  return (
+    <Reorder.Item
+      value={block}
+      dragListener={false}
+      dragControls={dragControls}
+      layout="position"
+      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+      whileDrag={{
+        scale: 1.025,
+        zIndex: 40,
+        boxShadow: '0 14px 28px -8px rgba(31,38,30,0.22)',
+      }}
+      onClick={onSelect}
+      className={`relative w-full cursor-pointer select-none overflow-hidden rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+        isSelected
+          ? 'border-[#263024] bg-[#FAFBF8] shadow-xs ring-1 ring-[#263024]/70'
+          : 'border-[#E5E7E3] bg-white hover:border-neutral-400 hover:bg-[#FCFDFB]'
+      }`}
+    >
+      {isSelected && (
+        <span className="absolute top-2.5 bottom-2.5 left-0 w-1 rounded-r-full bg-[#6B855D]" />
+      )}
+
+      <div className="flex items-start gap-2">
+        {/* Smooth Drag Handle */}
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            dragControls.start(e);
+          }}
+          onClick={(e) => e.stopPropagation()}
+          title="Tahan & geser untuk ubah urutan blok"
+          aria-label={`Geser urutan ${block.name}`}
+          className="mt-0.5 flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-[#EEF2EB] hover:text-[#263024] active:cursor-grabbing"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-xs">
+              <span className="shrink-0 font-extrabold tracking-wide text-[#6B855D] uppercase">
+                {codeTitle}
+              </span>
+              <span className="text-neutral-300">&bull;</span>
+              <span className="truncate font-medium text-neutral-500">
+                {block.land_type || 'Pertanian Lereng'}
+              </span>
+            </div>
+            {zLabel && (
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+              >
+                {zLabel}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1 text-sm font-bold leading-snug text-[#1F261E]">
+            {areaSubtitle || block.name}
+          </p>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
+            {overdue ? (
+              <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 text-[11px] font-semibold text-[#1F261E]">
+                Belum dicek &gt; 7 hari
+              </span>
+            ) : (
+              <span className="font-medium text-neutral-700">
+                Cek: {days === 0 ? 'Hari ini' : `${days} hari lalu`}
+              </span>
+            )}
+            <span className="text-neutral-300">&bull;</span>
+            <span>{blockNotesCount} Catatan</span>
+          </div>
+        </div>
+      </div>
+    </Reorder.Item>
   );
 }

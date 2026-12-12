@@ -25,6 +25,25 @@ import { useAuth } from './AuthContext.jsx';
 
 const WorkspaceContext = createContext(null);
 const PENDING_REGION_KEY = 'tanilereng_pending_initial_region';
+const BLOCK_ORDER_KEY = 'tanilereng_block_order_v1';
+
+function applySavedBlockOrder(list) {
+  if (!Array.isArray(list) || list.length <= 1) return list;
+  try {
+    const raw = localStorage.getItem(BLOCK_ORDER_KEY);
+    if (!raw) return list;
+    const order = JSON.parse(raw);
+    if (!Array.isArray(order) || order.length === 0) return list;
+    const rank = new Map(order.map((id, idx) => [id, idx]));
+    return [...list].sort((a, b) => {
+      const ra = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER;
+      const rb = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER;
+      return ra - rb;
+    });
+  } catch {
+    return list;
+  }
+}
 
 export function WorkspaceProvider({ children }) {
   const { user, token, isAuthenticated } = useAuth();
@@ -162,11 +181,12 @@ export function WorkspaceProvider({ children }) {
           await localStore.set('farmCard', remote.farmCard);
         }
         if (Array.isArray(remote.blocks) && remote.blocks.length > 0) {
-          setBlocks(remote.blocks);
+          const orderedRemote = applySavedBlockOrder(remote.blocks);
+          setBlocks(orderedRemote);
           setSelectedBlockId((prev) =>
-            remote.blocks.some((b) => b.id === prev) ? prev : remote.blocks[0].id
+            orderedRemote.some((b) => b.id === prev) ? prev : orderedRemote[0].id
           );
-          await localStore.set('blocks', remote.blocks);
+          await localStore.set('blocks', orderedRemote);
         }
         if (Array.isArray(remote.checks) && remote.checks.length > 0) {
           setChecks(remote.checks);
@@ -347,6 +367,17 @@ export function WorkspaceProvider({ children }) {
     });
     if (isAuthenticated && token && isOnline) {
       removeRemoteBlock(token, id).catch(() => {});
+    }
+  }
+
+  function reorderBlocks(nextBlocks) {
+    if (!Array.isArray(nextBlocks)) return;
+    setBlocks(nextBlocks);
+    localStore.set('blocks', nextBlocks);
+    try {
+      localStorage.setItem(BLOCK_ORDER_KEY, JSON.stringify(nextBlocks.map((b) => b.id)));
+    } catch {
+      // Ignore storage quota errors
     }
   }
 
@@ -559,6 +590,7 @@ export function WorkspaceProvider({ children }) {
         saveFarmCard,
         saveBlock,
         deleteBlock,
+        reorderBlocks,
         saveCheck,
         saveNote,
         deleteNote,
