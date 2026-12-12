@@ -60,7 +60,7 @@ export default function RingkasanPage() {
   // Combine real Cek Lahan results + real Catatan Observasi + real MAGMA Zone per block
   const rows = useMemo(() => {
     return scopedBlocks.map((b) => {
-      const bChecks = checks.filter((c) => c.block_id === b.id);
+      const bChecks = checks.filter((c) => c.block_id === b.id && c.submitted === true);
       const lastCheck = bChecks[0] || null;
       const checkItems = lastCheck?.items || [];
       const totalCheckPoints = checkItems.length || 5;

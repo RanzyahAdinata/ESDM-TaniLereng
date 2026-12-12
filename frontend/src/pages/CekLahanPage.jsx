@@ -13,6 +13,9 @@ import {
   CircleDashed,
   CheckCircle2,
   AlertCircle,
+  Lock,
+  Send,
+  ShieldAlert,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '../components/AppShell.jsx';
@@ -77,6 +80,7 @@ export default function CekLahanPage() {
     ['rutin', 'hujan_lebat', 'tanda_baru'].includes(initialMode) ? initialMode : 'rutin'
   );
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
   const monthKey = cal.monthKey;
   const selectedWeekInfo = cal.weeks.find((w) => w.week === selectedWeek) || cal.weeks[0];
@@ -86,9 +90,21 @@ export default function CekLahanPage() {
       (c) =>
         c.block_id === selectedBlock?.id &&
         c.check_type === checkMode &&
-        (checkMode !== 'rutin' || (c.week_number === selectedWeek && c.month_key === monthKey))
+        c.month_key === monthKey &&
+        c.week_number === selectedWeek
     );
   }, [checks, selectedBlock?.id, checkMode, selectedWeek, monthKey]);
+
+  const isSubmitted = Boolean(activeCheckRecord?.submitted);
+  const submittedTimeLabel = activeCheckRecord?.submitted_at
+    ? new Date(activeCheckRecord.submitted_at).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }) + ' WIB'
+    : '';
 
   const activeItems = useMemo(() => {
     const allowed = MODE_ITEM_CODES[checkMode] || MODE_ITEM_CODES.rutin;
@@ -110,6 +126,7 @@ export default function CekLahanPage() {
   const allChecked = checkedCount === activeItems.length;
   const currentModeMeta = MODE_META[checkMode] || MODE_META.rutin;
 
+  // Only mark week completed (✓) AFTER user formally submits the checklist for this month
   const completedWeeks = useMemo(() => {
     const set = new Set();
     checks.forEach((c) => {
@@ -117,7 +134,7 @@ export default function CekLahanPage() {
         c.block_id === selectedBlock?.id &&
         c.check_type === 'rutin' &&
         c.month_key === monthKey &&
-        (c.items || []).some((i) => i.status !== 'belum_dicek')
+        c.submitted === true
       ) {
         set.add(c.week_number);
       }
@@ -125,8 +142,8 @@ export default function CekLahanPage() {
     return set;
   }, [checks, selectedBlock?.id, monthKey]);
 
-  async function saveItems(updatedItems) {
-    if (!selectedBlock) return;
+  async function saveItems(updatedItems, { submitted = false } = {}) {
+    if (!selectedBlock || isSubmitted) return;
     await saveCheck({
       id: activeCheckRecord?.id,
       block_id: selectedBlock.id,
@@ -135,10 +152,25 @@ export default function CekLahanPage() {
       month_key: monthKey,
       inspector: 'Koordinator',
       items: updatedItems,
+      submitted,
+      submitted_at: submitted ? new Date().toISOString() : null,
     });
   }
 
+  async function handleConfirmSubmit() {
+    if (!selectedBlock || isSubmitted || !allChecked) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const finalItems = activeItems.map((it) => ({
+      kode: it.kode,
+      status: itemStates[it.kode],
+      tanggal: activeCheckRecord?.items?.find((x) => x.kode === it.kode)?.tanggal || today,
+    }));
+    await saveItems(finalItems, { submitted: true });
+    setConfirmSubmitOpen(false);
+  }
+
   async function handleStatusChange(kode, newStatus) {
+    if (isSubmitted) return;
     const today = new Date().toISOString().slice(0, 10);
     const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
@@ -154,6 +186,7 @@ export default function CekLahanPage() {
   }
 
   async function handleMarkAllClear() {
+    if (isSubmitted) return;
     const today = new Date().toISOString().slice(0, 10);
     const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
@@ -164,6 +197,7 @@ export default function CekLahanPage() {
   }
 
   async function handleResetAll() {
+    if (isSubmitted) return;
     const updatedItems = activeItems.map((it) => ({
       kode: it.kode,
       status: 'belum_dicek',
@@ -367,28 +401,46 @@ export default function CekLahanPage() {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleMarkAllClear}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F5F1] px-3.5 py-2.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#E4EAE0]"
-                  >
-                    <CheckCheck className="h-4 w-4 text-[#6B855D]" />
-                    <span>Tandai Semua Tidak Ada Tanda</span>
-                  </button>
-                  {checkedCount > 0 && (
+                {!isSubmitted && (
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleResetAll}
-                      title="Ulangi pemeriksaan"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E2E5DF] px-3 py-2.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50"
+                      onClick={handleMarkAllClear}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F5F1] px-3.5 py-2.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#E4EAE0]"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Ulangi</span>
+                      <CheckCheck className="h-4 w-4 text-[#6B855D]" />
+                      <span>Tandai Semua Tidak Ada Tanda</span>
                     </button>
-                  )}
-                </div>
+                    {checkedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleResetAll}
+                        title="Ulangi pemeriksaan"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E2E5DF] px-3 py-2.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Ulangi</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
+
+              {/* Submitted / Locked Banner */}
+              {isSubmitted && (
+                <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#CFE0C9] bg-[#F2F8F0] px-4 py-3 text-xs text-[#1F261E]">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#4E6642]" />
+                  <div>
+                    <p className="font-bold">
+                      Daftar Periksa Pekan {selectedWeek} ({cal.monthYearLabel}) Sudah Disubmit
+                    </p>
+                    <p className="mt-0.5 text-neutral-600">
+                      Terkunci{submittedTimeLabel ? ` pada ${submittedTimeLabel}` : ''} dan tidak
+                      dapat diubah lagi hingga berganti pekan berikutnya.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Mode Context Banner (makes Rutin vs Tambahan purpose crystal clear) */}
               <div
@@ -480,11 +532,18 @@ export default function CekLahanPage() {
 
                       {/* 3 Neutral Status Buttons with Icons */}
                       <div className="flex flex-wrap items-center gap-2 pl-8 xl:pl-0">
-                        <div className="inline-flex rounded-xl border border-[#DCE0D9] bg-white p-1">
+                        <div
+                          className={`inline-flex rounded-xl border border-[#DCE0D9] bg-white p-1 ${
+                            isSubmitted ? 'opacity-70' : ''
+                          }`}
+                        >
                           <button
                             type="button"
+                            disabled={isSubmitted}
                             onClick={() => handleStatusChange(item.kode, 'belum_dicek')}
-                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
+                            } ${
                               status === 'belum_dicek'
                                 ? 'bg-[#ECEEE9] text-[#1F261E]'
                                 : 'text-neutral-500 hover:text-[#1F261E]'
@@ -495,8 +554,11 @@ export default function CekLahanPage() {
                           </button>
                           <button
                             type="button"
+                            disabled={isSubmitted}
                             onClick={() => handleStatusChange(item.kode, 'tidak_ditemukan')}
-                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
+                            } ${
                               isClear
                                 ? 'bg-[#263024] text-white'
                                 : 'text-neutral-600 hover:text-[#1F261E]'
@@ -507,8 +569,11 @@ export default function CekLahanPage() {
                           </button>
                           <button
                             type="button"
+                            disabled={isSubmitted}
                             onClick={() => handleStatusChange(item.kode, 'ada_temuan')}
-                            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
+                            } ${
                               hasFinding
                                 ? 'bg-[#F3DF7C] text-[#1F261E] ring-1 ring-[#263024]/25'
                                 : 'text-neutral-600 hover:text-[#1F261E]'
@@ -535,14 +600,35 @@ export default function CekLahanPage() {
                 })}
               </div>
 
-              {/* Next Step Bar once user completes or finds items */}
-              {checkedCount > 0 && (
+              {/* Submit Bar (when not yet submitted) OR Post-Submit Next Actions */}
+              {!isSubmitted ? (
                 <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#DCE2D8] bg-[#F7F9F5] p-4 sm:flex-row sm:items-center">
                   <div>
                     <p className="text-sm font-bold text-[#1F261E]">
                       {allChecked
-                        ? 'Pemeriksaan blok selesai tersimpan!'
-                        : `Tersimpan otomatis (${checkedCount}/${activeItems.length} poin diperiksa).`}
+                        ? 'Semua poin sudah diisi — siap disubmit!'
+                        : `Lengkapi pemeriksaan (${checkedCount}/${activeItems.length} poin) sebelum submit.`}
+                    </p>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                      Setelah disubmit, jadwal <strong>Pekan {selectedWeek}</strong> akan ditandai
+                      centang (&checkmark;) dan terkunci hingga berganti pekan.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!allChecked}
+                    onClick={() => setConfirmSubmitOpen(true)}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#6B855D] px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#5A724E] disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-500"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span>Submit Daftar Periksa</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#CFE0C9] bg-[#F2F8F0] p-4 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-sm font-bold text-[#1F261E]">
+                      Pemeriksaan Pekan {selectedWeek} telah disubmit &amp; ditandai selesai!
                     </p>
                     <p className="text-xs text-neutral-600">
                       {findingsCount > 0
@@ -580,6 +666,71 @@ export default function CekLahanPage() {
           </div>
         </div>
       </PageTransition>
+
+      {/* Submit Confirmation Alert Modal */}
+      <AnimatePresence>
+        {confirmSubmitOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirmSubmitOpen(false)}
+            className="fixed inset-0 z-[1250] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border border-[#E5E7E3] bg-white p-6 shadow-2xl"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+                  <ShieldAlert className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#1F261E]">
+                    Submit &amp; Kunci Daftar Periksa?
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
+                    Setelah disubmit, isi pemeriksaan untuk{' '}
+                    <strong className="text-[#1F261E]">
+                      Pekan {selectedWeek} ({cal.monthYearLabel})
+                    </strong>{' '}
+                    pada blok ini <strong>tidak dapat diubah lagi</strong> hingga berganti pekan
+                    berikutnya.
+                  </p>
+                  <p className="mt-2 rounded-xl bg-[#F8F9F7] px-3 py-2 text-xs text-neutral-600">
+                    Hasil saat ini: <strong>{checkedCount}/{activeItems.length} poin</strong>
+                    {findingsCount > 0
+                      ? ` (${findingsCount} poin ada temuan)`
+                      : ' (tidak ditemukan tanda)'}
+                    .
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmSubmitOpen(false)}
+                  className="cursor-pointer rounded-xl border border-neutral-300 bg-white py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
+                >
+                  Periksa Lagi
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmSubmit}
+                  className="cursor-pointer rounded-xl bg-[#6B855D] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#5A724E]"
+                >
+                  Ya, Submit Sekarang
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Official Sources Modal */}
       <AnimatePresence>

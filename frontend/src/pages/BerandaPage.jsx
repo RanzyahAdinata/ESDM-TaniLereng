@@ -111,21 +111,28 @@ export default function BerandaPage() {
     [checks, selectedBlock?.id, currentMonthKey]
   );
 
+  // Checkmark (✓) ONLY when user formally submitted the checklist for that week in current month
+  // Automatically resets to 0/4 when month changes!
   const completedWeeks = useMemo(() => {
     const set = new Set();
     selectedBlockChecks.forEach((c) => {
-      if (c.check_type === 'rutin') set.add(c.week_number);
+      if (c.check_type === 'rutin' && c.submitted === true) {
+        set.add(c.week_number);
+      }
     });
     return set;
   }, [selectedBlockChecks]);
 
+  // Current active week & month progress (resets to 0/5 automatically on new week or new month)
   const selectedFieldSummary = useMemo(() => {
-    const latestCheck = checks.find((c) => c.block_id === selectedBlock?.id);
-    const items = latestCheck?.items || [];
+    const currentWeekCheck = selectedBlockChecks.find(
+      (c) => c.check_type === 'rutin' && c.week_number === cal.currentWeek
+    );
+    const items = currentWeekCheck?.items || [];
     const checkedPoints = items.filter((i) => i.status !== 'belum_dicek').length;
     const findingsCount = items.filter((i) => i.status === 'ada_temuan').length;
     return { checkedPoints, findingsCount };
-  }, [checks, selectedBlock?.id]);
+  }, [selectedBlockChecks, cal.currentWeek]);
 
   async function handleOpenReportDetail(report) {
     setActiveReport(report);
@@ -822,7 +829,7 @@ function SidebarContent({
             blocks.map((block) => {
             const isSelected = block.id === selectedBlock?.id;
             const blockNotesCount = notes.filter((n) => n.block_id === block.id).length;
-            const lastCheck = checks.find((c) => c.block_id === block.id);
+            const lastCheck = checks.find((c) => c.block_id === block.id && c.submitted === true);
             const days = daysSince(lastCheck?.checked_at);
             const overdue = days === null || days > 7;
             const zLabel = extractZoneLabel(zoneByBlock[block.id]);
