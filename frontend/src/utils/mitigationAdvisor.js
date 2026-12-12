@@ -5,7 +5,8 @@
  * - Real Open-Meteo 24h & 3-day rainfall accumulation
  * - Block agricultural profile (`land_type`, `area_ha`)
  * - Real field check items (`ada_temuan`, overdue days)
- * - Real field observation history (`tags`, `crack_width_mm` progression)
+ * - Real field observation notes: tags, full Indonesian `note_text` description,
+ *   `crack_width_mm` progression, AND attached field photo visual indicators.
  * - Local Kartu Kebun (`assembly_point`, `bpbd_contact`, `ppl_contact`)
  *
  * Grounded strictly in official BNPB (Buku Saku Tanggap Tangkas Tangguh),
@@ -27,6 +28,108 @@ function daysSince(isoDate) {
   return Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / (1000 * 60 * 60 * 24)));
 }
 
+/**
+ * Lightweight, 100% offline HTML5 Canvas visual cue analyzer for attached field photos.
+ * Extracts objective visual traits (exposed soil/earth ratio, green vegetation ratio,
+ * dark crevice/shadow contrast, low-light rainy lighting) without any external API.
+ */
+export function analyzeFieldPhoto(dataUrl) {
+  return new Promise((resolve) => {
+    if (!dataUrl || typeof Image === 'undefined' || typeof document === 'undefined') {
+      resolve(null);
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const size = 48;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, size, size);
+        const { data } = ctx.getImageData(0, 0, size, size);
+        const total = size * size;
+
+        let soilPx = 0;
+        let greenPx = 0;
+        let darkPx = 0;
+        let lumSum = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          lumSum += lum;
+
+          if (lum < 58) darkPx += 1;
+          if (g > r + 10 && g > b + 8 && g > 50) greenPx += 1;
+          // Earth / mud / brown soil hue band
+          if (r > g && g >= b - 8 && r - b >= 14 && lum >= 45 && lum <= 205) {
+            soilPx += 1;
+          }
+        }
+
+        const avgLum = Math.round(lumSum / total);
+        const soilRatio = soilPx / total;
+        const greenRatio = greenPx / total;
+        const darkRatio = darkPx / total;
+
+        const visualNotes = [];
+        if (soilRatio >= 0.34) {
+          visualNotes.push('dominasi permukaan tanah/lereng terbuka');
+        } else if (greenRatio >= 0.35) {
+          visualNotes.push('tutupan vegetasi/tanaman kebun cukup rapat');
+        }
+        if (darkRatio >= 0.28) {
+          visualNotes.push('kontras gelap/bayangan celah cukup tinggi');
+        }
+        if (avgLum < 85) {
+          visualNotes.push('pencahayaan redup/mendung');
+        }
+
+        resolve({
+          soilRatio: Number(soilRatio.toFixed(2)),
+          greenRatio: Number(greenRatio.toFixed(2)),
+          darkRatio: Number(darkRatio.toFixed(2)),
+          avgLum,
+          summary:
+            visualNotes.length > 0
+              ? visualNotes.join(', ')
+              : 'kondisi visual permukaan lahan terekam jelas',
+        });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+function parseIndonesianDescription(text) {
+  const lower = String(text || '').toLowerCase();
+  return {
+    crack: /retak|rekah|belah|celah|renggang|memanjang|melebar/.test(lower),
+    drainage: /parit|saluran|got|selokan|sumbat|tersumbat|meluap|genang|banjir|lumpur|ranting/.test(
+      lower
+    ),
+    seepage: /rembes|bocor|mata air|keruh|berlumpur|aliran air|becek|basah/.test(lower),
+    tilted: /miring|condong|roboh|tumbang|pohon|tiang|pagar/.test(lower),
+    groundShift:
+      /amblas|ambles|turun|longsor|runtuh|gugur|kerikil|gemuruh|bergeser|geser|terkikis|tebing/.test(
+        lower
+      ),
+    structure: /dinding|tembok|rumah|gudang|saung|pondasi|jalan|jembatan|pintu|jendela/.test(lower),
+  };
+}
+
 export function buildMitigationAdvice({
   zoneLabel,
   weatherData,
@@ -34,7 +137,7 @@ export function buildMitigationAdvice({
   farmCard,
   blockNotes = [],
   blockChecks = [],
-  fieldSummary = null,
+  photoAnalysis = null,
 }) {
   const seg = resolveZoneSegment(zoneLabel);
   const rain24h = Number(weatherData?.last24hMm ?? 0);
@@ -47,8 +150,8 @@ export function buildMitigationAdvice({
   const heavyRain = Boolean(weatherData?.heavyRainTrigger || rain24h >= 20 || rainToday >= 20);
   const sustainedRain = rain3DayTotal >= 35;
 
-  // Analyze real field check findings
-  const latestCheck = blockChecks[0] || null;
+  // Analyze real field check findings (submitted checks only)
+  const latestCheck = blockChecks.find((c) => c.submitted === true) || blockChecks[0] || null;
   const checkDaysAgo = daysSince(latestCheck?.checked_at);
   const overdueCheck = checkDaysAgo === null || checkDaysAgo > 7;
   const findingCodes = new Set(
@@ -57,9 +160,19 @@ export function buildMitigationAdvice({
       .map((it) => it.kode)
   );
 
-  // Analyze real historical notes & crack width trend
+  // Analyze real historical notes: tags, full description text, crack width, and photo evidence
   const tagCounts = {};
   const crackMeasurements = [];
+  const textCues = {
+    crack: false,
+    drainage: false,
+    seepage: false,
+    tilted: false,
+    groundShift: false,
+    structure: false,
+  };
+  let photosCount = 0;
+
   blockNotes.forEach((n) => {
     (n.tags || []).forEach((t) => {
       const k = t.toLowerCase();
@@ -71,18 +184,35 @@ export function buildMitigationAdvice({
         date: n.observed_at || n.created_at?.slice(0, 10) || '',
       });
     }
+    if (n.photo_data_url) {
+      photosCount += 1;
+    }
+    const parsed = parseIndonesianDescription(n.note_text);
+    Object.keys(textCues).forEach((key) => {
+      if (parsed[key]) textCues[key] = true;
+    });
   });
 
+  const latestNote = blockNotes[0] || null;
   const latestCrack = crackMeasurements[0] || null;
   const prevCrack = crackMeasurements[1] || null;
   const crackWidening =
     latestCrack && prevCrack ? Number((latestCrack.mm - prevCrack.mm).toFixed(1)) : 0;
 
-  const hasCrack = Boolean(tagCounts['retakan tanah'] || findingCodes.has('retakan_tanah'));
-  const hasDrainageIssue = Boolean(tagCounts['sumbatan parit'] || findingCodes.has('saluran_air'));
-  const hasSeepage = Boolean(tagCounts['rembesan air'] || findingCodes.has('rembesan_air'));
-  const hasTiltedTree = Boolean(tagCounts['pohon miring'] || findingCodes.has('pohon_miring'));
-  const hasUpperSlopeChange = findingCodes.has('lereng_atas');
+  const hasCrack = Boolean(
+    tagCounts['retakan tanah'] || findingCodes.has('retakan_tanah') || textCues.crack
+  );
+  const hasDrainageIssue = Boolean(
+    tagCounts['sumbatan parit'] || findingCodes.has('saluran_air') || textCues.drainage
+  );
+  const hasSeepage = Boolean(
+    tagCounts['rembesan air'] || findingCodes.has('rembesan_air') || textCues.seepage
+  );
+  const hasTiltedTree = Boolean(
+    tagCounts['pohon miring'] || findingCodes.has('pohon_miring') || textCues.tilted
+  );
+  const hasUpperSlopeChange = Boolean(findingCodes.has('lereng_atas') || textCues.groundShift);
+  const hasStructureCue = Boolean(textCues.structure);
 
   const landType = (block?.land_type || 'Pertanian Lereng').toLowerCase();
   const blockShort = block?.name?.split('—')[0]?.trim() || 'blok ini';
@@ -94,64 +224,109 @@ export function buildMitigationAdvice({
     zoneLabel ? `Zona PVMBG: ${zoneLabel}` : 'Zona: Di luar peta',
     weatherData ? `Hujan 24j: ${rain24h} mm` : 'Data hujan: Luring',
     `Catatan: ${blockNotes.length}`,
+    photosCount > 0 ? `Foto: ${photosCount}` : null,
     latestCrack ? `Retakan: ${latestCrack.mm} mm` : null,
   ].filter(Boolean);
+
+  // Build concise actual conclusion from the user's latest note description & attached photo
+  let noteConclusion = null;
+  if (latestNote) {
+    const snippet =
+      latestNote.note_text && latestNote.note_text.length > 85
+        ? `${latestNote.note_text.slice(0, 82).trim()}...`
+        : latestNote.note_text || '';
+    const detectedThemes = [];
+    if (hasCrack) detectedThemes.push('retakan tanah');
+    if (hasDrainageIssue) detectedThemes.push('hambatan saluran/parit');
+    if (hasSeepage) detectedThemes.push('rembesan/air keruh');
+    if (hasTiltedTree) detectedThemes.push('kemiringan pohon/tiang');
+    if (hasUpperSlopeChange) detectedThemes.push('perubahan/amblesan lereng');
+    if (hasStructureCue) detectedThemes.push('dampak pada jalan/bangunan kebun');
+
+    const themeText =
+      detectedThemes.length > 0
+        ? `Mencatat indikasi ${detectedThemes.join(', ')}`
+        : 'Mencatat observasi lapangan terbaru';
+
+    const photoPart =
+      photosCount > 0
+        ? photoAnalysis?.summary
+          ? ` • Foto (${photosCount}): ${photoAnalysis.summary}.`
+          : ` • ${photosCount} foto dokumentasi siap dilampirkan ke BPBD/PPL.`
+        : ' • Belum ada foto terlampir (disarankan unggah foto untuk verifikasi PPL/BPBD).';
+
+    noteConclusion = `${themeText}${snippet ? ` ("${snippet}")` : ''}${photoPart}`;
+  }
 
   const mitigationSteps = [];
   const evacuationSteps = [];
 
-  // --- A. MITIGASI TERCEPAT DI LAHAN (berdasarkan data real blok + kiat BNPB/PVMBG/Kementan) ---
+  // --- A. MITIGASI TERCEPAT DI LAHAN (berdasarkan catatan + foto + hujan + zona PVMBG + kiat BNPB) ---
 
   if (hasCrack) {
     if (crackWidening > 0) {
       mitigationSteps.push(
-        `Tercatat retakan melebar +${crackWidening} mm (kini ${latestCrack.mm} mm) di ${blockShort}. Sesuai kiat BNPB, segera tutup rekahan dengan tanah liat padat agar air hujan tidak masuk ke bidang gelincir dan pantau setiap hari.`
+        `Retakan tercatat melebar +${crackWidening} mm (kini ${latestCrack.mm} mm) di ${blockShort}. Sesuai kiat BNPB, segera tutup rekahan dengan tanah liat padat agar air hujan tidak masuk ke bidang gelincir dan pantau setiap hari.`
+      );
+    } else if (latestCrack && latestCrack.mm >= 15) {
+      mitigationSteps.push(
+        `Catatan lapangan menunjukkan retakan cukup lebar (${latestCrack.mm} mm) di ${blockShort}. Tutup segera rekahan dengan tanah liat/kedap air (kiat BNPB), alihkan air permukaan menjauhi rekahan, dan kirim foto ke ${bpbdContact}.`
       );
     } else if (latestCrack) {
       mitigationSteps.push(
-        `Tercatat retakan tanah (${latestCrack.mm} mm) di ${blockShort}. Tutup segera rekahan dengan tanah liat/kedap air (kiat BNPB) dan arahkan aliran air menjauhi retakan.`
+        `Tercatat retakan tanah (${latestCrack.mm} mm) di ${blockShort}. Tutup segera rekahan dengan tanah liat padat (kiat BNPB) dan arahkan aliran air menjauhi retakan.`
       );
     } else {
       mitigationSteps.push(
-        `Ada catatan retakan tanah di ${blockShort}. Segera tutup rekahan dengan tanah liat padat agar air permukaan tidak meresap ke dalam lereng (kiat BNPB).`
+        `Deskripsi catatan lapangan menyebut adanya retakan di ${blockShort}. Segera ukur lebarnya, tutup rekahan dengan tanah liat padat agar air hujan tidak meresap ke lereng (kiat BNPB).`
       );
     }
   }
 
   if (hasDrainageIssue || heavyRain || sustainedRain) {
     mitigationSteps.push(
-      heavyRain
-        ? `Curah hujan ${rain24h} mm (24 jam) / ${rainToday} mm (hari ini) tercatat di ${blockShort}. Bersihkan segera parit dan saluran pembuangan terasering dari lumpur/ranting agar air tidak menggenang di lereng (kiat BNPB).`
-        : `Terdapat catatan sumbatan parit / prakiraan hujan 3 hari (${rain3DayTotal} mm). Pastikan saluran drainase terasering terbuka lancar menjauhi tebing.`
+      hasDrainageIssue && heavyRain
+        ? `Terdapat sumbatan parit bersamaan dengan hujan ${rain24h} mm (24 jam) di ${blockShort}. Prioritaskan pembersihan lumpur/ranting di parit terasering segera setelah hujan reda agar air tidak meluap ke lereng (kiat BNPB).`
+        : heavyRain
+          ? `Curah hujan ${rain24h} mm (24 jam) / ${rainToday} mm (hari ini) tercatat di ${blockShort}. Periksa dan bersihkan saluran pembuangan terasering agar air mengalir lancar menjauhi tebing (kiat BNPB).`
+          : `Catatan lapangan menunjukkan hambatan parit/saluran di ${blockShort}. Bersihkan endapan lumpur/ranting secara berkala sebelum hujan berikutnya turun (kiat BNPB & Kementan).`
     );
   }
 
   if (hasSeepage) {
     mitigationSteps.push(
-      `Tercatat rembesan/air keruh di ${blockShort} (salah satu tanda awal gerakan tanah BNPB). Alirkan rembesan ke saluran pembuangan yang baik dan foto perubahan warna air untuk dilaporkan ke PPL/BPBD.`
+      `Tercatat rembesan/air keruh di ${blockShort} (salah satu tanda awal gerakan tanah BNPB). Alirkan rembesan ke saluran pembuangan yang baik dan dokumentasikan perubahan warna air untuk dilaporkan ke PPL/BPBD.`
     );
   }
 
-  if (hasTiltedTree || hasUpperSlopeChange) {
+  if (hasTiltedTree || hasUpperSlopeChange || hasStructureCue) {
     mitigationSteps.push(
-      `Tercatat pohon/tiang miring atau perubahan lereng atas (tanda awal BNPB). Hindari berdiri di bawah lereng tersebut dan dokumentasikan kondisi dari jarak yang leluasa.`
+      `Catatan lapangan menyebut perubahan lereng/amblesan atau pohon/struktur miring di ${blockShort}. Hindari beraktivitas tepat di bawah lereng tersebut dan laporkan kondisi beserta foto ke perangkat desa/BPBD.`
+    );
+  }
+
+  if (photosCount > 0 && photoAnalysis?.soilRatio >= 0.34 && mitigationSteps.length < 3) {
+    mitigationSteps.push(
+      `Foto lapangan memperlihatkan permukaan tanah terbuka cukup luas di ${blockShort}. Perkuat permukaan lereng dengan mulsa/tanaman penutup berakar dalam (rumput vetiver) untuk mengurangi erosi air hujan (kiat Kementan & BNPB).`
     );
   }
 
   // Crop / land-type specific slope mitigation (Kementan + BNPB)
-  if (landType.includes('kentang') || landType.includes('sayur') || landType.includes('palawija')) {
-    mitigationSteps.push(
-      `Untuk lahan ${block?.land_type || 'sayur/palawija'} di lereng: terapkan bedengan memotong lereng (kontur) dan perkuat bibir teras dengan tanaman berakar dalam/rumput vetiver (kiat BNPB & Kementan).`
-    );
-  } else {
-    mitigationSteps.push(
-      `Untuk lahan ${block?.land_type || 'terasering'}: hindari pemotongan kaki lereng saat tanah basah/jenuh air dan jaga tutupan vegetasi berakar kuat (kiat BNPB).`
-    );
+  if (mitigationSteps.length < 3) {
+    if (landType.includes('kentang') || landType.includes('sayur') || landType.includes('palawija')) {
+      mitigationSteps.push(
+        `Untuk lahan ${block?.land_type || 'sayur/palawija'} di lereng: terapkan bedengan memotong lereng (kontur) dan perkuat bibir teras dengan tanaman berakar dalam/rumput vetiver (kiat BNPB & Kementan).`
+      );
+    } else {
+      mitigationSteps.push(
+        `Untuk lahan ${block?.land_type || 'terasering'}: hindari pemotongan kaki lereng saat tanah jenuh air dan jaga tutupan vegetasi berakar kuat (kiat BNPB).`
+      );
+    }
   }
 
   if (overdueCheck && mitigationSteps.length < 3) {
     mitigationSteps.push(
-      `Blok ini belum diperiksa rutin lebih dari 7 hari. Lakukan Cek Lahan 5 poin (5 menit) agar tanda awal tercatat sejak dini.`
+      `Blok ini belum memiliki pemeriksaan rutin tersubmit dalam 7 hari terakhir. Lakukan Cek Lahan 5 poin agar tanda awal tercatat sejak dini.`
     );
   }
 
@@ -160,19 +335,23 @@ export function buildMitigationAdvice({
   const highAttention =
     seg === 'tinggi' ||
     crackWidening > 0 ||
+    (latestCrack && latestCrack.mm >= 15) ||
     hasUpperSlopeChange ||
+    hasStructureCue ||
     (seg === 'menengah' && heavyRain) ||
-    (heavyRain && (hasCrack || hasSeepage || hasTiltedTree));
+    (heavyRain && (hasCrack || hasSeepage || hasTiltedTree || hasDrainageIssue));
 
   if (highAttention) {
     evacuationSteps.push(
-      `Kiat BNPB saat hujan deras / tanda awal aktif: segera hentikan aktivitas di ${blockShort} dan menjauh dari kaki maupun bibir tebing.`
+      `Kiat BNPB saat tanda awal aktif / hujan lebat: segera hentikan aktivitas di ${blockShort} dan menjauh dari kaki maupun bibir tebing.`
     );
     evacuationSteps.push(
-      `Arah evakuasi cepat (BNPB): bergerak menyamping/tegak lurus menjauhi jalur alur longsoran menuju tempat lebih tinggi & datar di ${assemblyPoint}.`
+      `Arah evakuasi cepat (BNPB): bergerak menyamping/tegak lurus menjauhi alur longsoran menuju area datar dan lebih tinggi di ${assemblyPoint}.`
     );
     evacuationSteps.push(
-      `Waspadai suara gemuruh, kerikil jatuh, atau air sungai/parit mendadak keruh — segera hubungi ${bpbdContact} dan kirim Ringkasan Fakta lewat WhatsApp.`
+      photosCount > 0
+        ? `Segera hubungi ${bpbdContact} dan kirim Ringkasan Fakta beserta ${photosCount} foto temuan lewat WhatsApp untuk pengecekan petugas.`
+        : `Waspadai suara gemuruh, kerikil jatuh, atau air parit mendadak keruh — segera hubungi ${bpbdContact} dan kirim Ringkasan Fakta lewat WhatsApp.`
     );
   } else {
     evacuationSteps.push(
@@ -195,10 +374,11 @@ export function buildMitigationAdvice({
 
   return {
     focusTitle,
+    noteConclusion,
     dataSignals,
     mitigationSteps: mitigationSteps.slice(0, 3),
     evacuationSteps: evacuationSteps.slice(0, 3),
     sourceNote:
-      'Disusun otomatis dari data real blok ini berdasarkan Buku Saku Tanggap Tangkas Tangguh BNPB, PVMBG & Kementan (bukan peringatan resmi).',
+      'Disusun otomatis dari zona PVMBG, curah hujan, deskripsi catatan & foto lapangan blok ini berdasarkan Buku Saku Tanggap Tangkas Tangguh BNPB, PVMBG & Kementan (bukan peringatan resmi).',
   };
 }

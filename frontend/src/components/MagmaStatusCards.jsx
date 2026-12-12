@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Clock,
@@ -18,7 +18,7 @@ import {
   User,
   Calendar,
 } from 'lucide-react';
-import { buildMitigationAdvice } from '../utils/mitigationAdvisor.js';
+import { analyzeFieldPhoto, buildMitigationAdvice } from '../utils/mitigationAdvisor.js';
 
 /**
  * Unified, calm, highly legible official MAGMA Indonesia (PVMBG) geological
@@ -139,6 +139,26 @@ export default function MagmaStatusCards({
   const [descExpanded, setDescExpanded] = useState(false);
   const [showAllFindings, setShowAllFindings] = useState(false);
   const [activeFinding, setActiveFinding] = useState(null);
+  const [photoAnalysis, setPhotoAnalysis] = useState(null);
+
+  const latestPhotoUrl = useMemo(() => {
+    const withPhoto = (blockNotes || []).find((n) => n.photo_data_url);
+    return withPhoto?.photo_data_url || '';
+  }, [blockNotes]);
+
+  useEffect(() => {
+    let active = true;
+    if (!latestPhotoUrl) {
+      setPhotoAnalysis(null);
+      return;
+    }
+    analyzeFieldPhoto(latestPhotoUrl).then((res) => {
+      if (active) setPhotoAnalysis(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [latestPhotoUrl]);
 
   // Show ONLY actual user notes (Catatan) for this block
   const blockFindings = useMemo(() => {
@@ -173,7 +193,7 @@ export default function MagmaStatusCards({
     farmCard,
     blockNotes,
     blockChecks,
-    fieldSummary,
+    photoAnalysis,
   });
 
   const formattedTime = meta?.diambil_pada
@@ -490,6 +510,16 @@ export default function MagmaStatusCards({
                 </span>
               ))}
             </div>
+
+            {/* Synthesized Conclusion from Actual Field Note Description & Photo */}
+            {advice.noteConclusion && (
+              <div className="rounded-xl border border-[#DCE4D7] bg-[#F8FAF6] px-3 py-2 text-xs leading-relaxed text-[#1F261E]">
+                <span className="block font-bold text-[#4E6642]">
+                  Kesimpulan Catatan &amp; Foto Lapangan:
+                </span>
+                <p className="mt-0.5 text-neutral-700">{advice.noteConclusion}</p>
+              </div>
+            )}
 
             <div>
               <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F261E]">
