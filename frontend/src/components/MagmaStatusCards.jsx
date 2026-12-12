@@ -160,79 +160,52 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
   const baseLevel =
     segment === 'sangat_rendah' ? 1 : segment === 'rendah' ? 2 : segment === 'menengah' ? 3 : 4;
 
-  // 1. Kemiringan Lereng (relevan secara geologis PVMBG, singkat & tidak terpotong)
+  // 1. Kemiringan Lereng (1 baris ringkas, bebas wrap)
   const slopeBySeg = {
-    sangat_rendah: '< 5°–15° • datar–landai',
-    rendah: '5°–15° • landai, cek tepi tebing',
-    menengah: '15°–30° • agak curam, peka erosi',
-    tinggi: '> 30° • curam, rawan tergelincir',
+    sangat_rendah: '< 5°–15° (datar–landai)',
+    rendah: '5°–15° (landai)',
+    menengah: '15°–30° (agak curam)',
+    tinggi: '> 30° (curam)',
   };
 
-  // 2. Karakter Tanah & Daya Ikat Akar (relevan dengan tanaman aktual blok)
+  // 2. Karakter Tanah & Akar (1 baris ringkas, sesuai tanaman blok)
   let soilText =
     segment === 'tinggi'
-      ? 'Pelapukan tebal • cepat jenuh air'
+      ? 'Pelapukan tebal, cepat jenuh'
       : segment === 'menengah'
-        ? 'Pelapukan sedang • mudah tergerus'
+        ? 'Pelapukan sedang, peka erosi'
         : segment === 'sangat_rendah'
-          ? 'Batuan/tanah kompak • rapat'
-          : 'Pelapukan tipis • relatif padat';
+          ? 'Batuan & tanah kompak'
+          : 'Pelapukan tipis, relatif padat';
 
-  if (landType.includes('kentang')) {
-    soilText = 'Gembur berbedengan • akar dangkal';
-  } else if (landType.includes('sayur') || landType.includes('hortikultura')) {
-    soilText = 'Gembur sering diolah • akar dangkal';
+  if (landType.includes('kentang') || landType.includes('sayur') || landType.includes('hortikultura')) {
+    soilText = 'Gembur olahan, akar dangkal';
   } else if (landType.includes('palawija') || landType.includes('jagung')) {
-    soilText = 'Olahan musiman • perlu penahan erosi';
+    soilText = 'Olahan musiman, butuh mulsa';
   } else if (landType.includes('teh') || landType.includes('kopi') || landType.includes('perkebunan')) {
-    soilText = 'Akar dalam • menahan lapisan atas';
+    soilText = 'Akar dalam, menahan tanah';
   } else if (landType.includes('sawah')) {
-    soilText = 'Petak berair • beban di pematang';
+    soilText = 'Petak berair di pematang';
   }
 
-  // 3. Kejenuhan & Pemicu Hujan Aktual (Open-Meteo real-time)
-  let rainText =
-    segment === 'tinggi'
-      ? 'Sangat sensitif hujan lebat'
-      : segment === 'menengah'
-        ? 'Aktif saat hujan di atas normal'
-        : 'Terkendali bila parit lancar';
-  let rainLevel = baseLevel;
-
-  if (rain24h != null) {
-    if (rain24h >= 20) {
-      rainText = `${rain24h} mm/24j • tanah jenuh air`;
-      rainLevel = 4;
-    } else if (rain24h >= 8) {
-      rainText = `${rain24h} mm/24j • tanah mulai lembap`;
-      rainLevel = Math.max(baseLevel, 3);
-    } else if (rain24h > 0) {
-      rainText = `${rain24h} mm/24j • hujan ringan`;
-      rainLevel = Math.min(baseLevel, 2);
-    } else {
-      rainText = '0 mm/24j • permukaan kering';
-      rainLevel = 1;
-    }
-  }
-
-  // 4. Potensi & Kondisi Lapangan (PVMBG + temuan aktual blok)
+  // 3. Potensi & Kondisi Lapangan (1 baris ringkas, PVMBG + temuan blok)
   let historyText =
     segment === 'tinggi'
-      ? 'Longsoran baru/lama mudah aktif'
+      ? 'Longsoran baru/lama aktif'
       : segment === 'menengah'
-        ? 'Rawan di tebing & bekas longsoran'
+        ? 'Tebing & bekas longsoran'
         : segment === 'sangat_rendah'
-          ? 'Hampir tanpa jejak pergerakan'
-          : 'Longsor kecil di tebing/saluran';
+          ? 'Hampir tanpa jejak longsor'
+          : 'Longsor kecil di tebing';
   let historyLevel = baseLevel;
 
   if (findingsCount > 0 || notesCount > 0) {
-    historyText = `${notesCount} catatan${findingsCount > 0 ? ` • ${findingsCount} temuan` : ''} lapangan`;
+    historyText = `${notesCount} catatan${findingsCount > 0 ? ` • ${findingsCount} temuan` : ''}`;
     historyLevel = Math.min(4, Math.max(baseLevel, findingsCount > 0 ? 3 : 2));
   } else if (rawDesc.includes('longsoran lama') || rawDesc.includes('aktif kembali')) {
-    historyText = 'Longsoran lama bisa aktif saat hujan';
+    historyText = 'Longsoran lama bisa aktif';
   } else if (rawDesc.includes('lembah') || rawDesc.includes('tebing')) {
-    historyText = 'Peka di lembah sungai & tebing jalan';
+    historyText = 'Lembah sungai & tebing jalan';
   }
 
   return [
@@ -251,14 +224,6 @@ function buildActualZoneFactors({ segment, gm, block, weatherData, blockNotes = 
       value: soilText,
       level: landType.includes('teh') || landType.includes('kopi') ? Math.max(1, baseLevel - 1) : baseLevel,
       iconTone: 'text-amber-700',
-    },
-    {
-      key: 'rain',
-      icon: CloudRain,
-      label: 'Hujan',
-      value: rainText,
-      level: rainLevel,
-      iconTone: 'text-sky-600',
     },
     {
       key: 'history',
@@ -525,12 +490,12 @@ export default function MagmaStatusCards({
                   FACTOR_CONTAINER_TONE[segment] || 'border-[#E5E8E2] bg-[#FAFBF9]'
                 }`}
               >
-                <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[10.5px] font-extrabold tracking-wide text-[#1F261E] uppercase">
-                    Faktor Aktual Blok
+                    Faktor Geologis Blok
                   </span>
                   <span className="text-[10px] font-semibold text-neutral-500">
-                    PVMBG &bull; Hujan &bull; Lahan
+                    PVMBG &bull; Lahan
                   </span>
                 </div>
                 <div className="divide-y divide-black/[0.06]">
