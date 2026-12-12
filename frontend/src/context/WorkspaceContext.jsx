@@ -6,7 +6,7 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
-import { buildRegionBundle } from '../data/regionPresets.js';
+import { buildRegionBundle, REGION_PRESETS } from '../data/regionPresets.js';
 import {
   fetchMagmaReports,
   fetchMagmaZone,
@@ -15,6 +15,7 @@ import {
   fetchWorkspace,
   removeRemoteBlock,
   removeRemoteNote,
+  searchIndonesiaLocations,
   syncBlock,
   syncCheck,
   syncFarmCard,
@@ -23,9 +24,10 @@ import {
 import { useAuth } from './AuthContext.jsx';
 
 const WorkspaceContext = createContext(null);
+const PENDING_REGION_KEY = 'tanilereng_pending_initial_region';
 
 export function WorkspaceProvider({ children }) {
-  const { token, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
 
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -95,14 +97,66 @@ export function WorkspaceProvider({ children }) {
     };
   }, []);
 
-  // 2. Sync workspace from Supabase when authenticated & online
+  // 2. Sync workspace from Supabase when authenticated & apply initial registration region if pending
   useEffect(() => {
-    if (!ready || !isAuthenticated || !token || !isOnline) return;
+    if (!ready || !isAuthenticated || !token) return;
     let active = true;
 
-    fetchWorkspace(token)
-      .then(async (remote) => {
+    async function hydrateAuthenticatedWorkspace() {
+      // Priority 1: Apply exact region selected during brand-new account registration
+      const pendingRaw = localStorage.getItem(PENDING_REGION_KEY);
+      if (pendingRaw) {
+        localStorage.removeItem(PENDING_REGION_KEY);
+        try {
+          const pendingRegion = JSON.parse(pendingRaw);
+          if (pendingRegion && pendingRegion.lat != null && pendingRegion.lng != null) {
+            await relocateArea(pendingRegion, 'move');
+            return;
+          }
+        } catch {
+          // Ignore malformed storage entry and continue normal sync
+        }
+      }
+
+      if (!isOnline) return;
+
+      try {
+        const remote = await fetchWorkspace(token);
         if (!active) return;
+
+        const hasRemoteWorkspace = Boolean(
+          remote.farmCard || (Array.isArray(remote.blocks) && remote.blocks.length > 0)
+        );
+
+        // Priority 2: Brand-new account with no workspace yet in Supabase, but has farmLocation on profile
+        if (!hasRemoteWorkspace && user?.farmLocation?.trim()) {
+          const locText = user.farmLocation.trim();
+          const lower = locText.toLowerCase();
+          let resolved =
+            REGION_PRESETS.find(
+              (p) =>
+                p.name.toLowerCase().includes(lower) ||
+                p.district.toLowerCase().includes(lower) ||
+                p.city.toLowerCase().includes(lower)
+            ) || null;
+
+          if (!resolved) {
+            try {
+              const searchRes = await searchIndonesiaLocations(locText);
+              if (Array.isArray(searchRes?.results) && searchRes.results.length > 0) {
+                resolved = searchRes.results[0];
+              }
+            } catch {
+              // Ignore lookup errors
+            }
+          }
+
+          if (resolved && active) {
+            await relocateArea(resolved, 'move');
+            return;
+          }
+        }
+
         if (remote.farmCard) {
           setFarmCard(remote.farmCard);
           await localStore.set('farmCard', remote.farmCard);
@@ -123,15 +177,18 @@ export function WorkspaceProvider({ children }) {
           setNotes(marked);
           await localStore.set('notes', marked);
         }
-      })
-      .catch(() => {
+      } catch {
         // Offline or server unavailable — keep local IndexedDB data intact
-      });
+      }
+    }
+
+    hydrateAuthenticatedWorkspace();
 
     return () => {
       active = false;
     };
-  }, [ready, isAuthenticated, token, isOnline]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, isAuthenticated, token, isOnline, user?.id, user?.farmLocation]);
 
   // 3. Fetch Official MAGMA Zone for selected block (with offline cache fallback + real-time refresh)
   const loadZoneForBlock = useCallback(

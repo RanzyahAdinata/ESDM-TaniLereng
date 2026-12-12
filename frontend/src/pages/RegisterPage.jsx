@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
   Mail,
@@ -12,12 +12,28 @@ import {
   Loader2,
   AlertCircle,
   Check,
+  CheckCircle2,
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
 import AuthBackdrop from '../components/AuthBackdrop.jsx';
 import TermsModal from '../components/TermsModal.jsx';
 import AttributionBadge from '../components/AttributionBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { REGION_PRESETS } from '../data/regionPresets.js';
+import { searchIndonesiaLocations } from '../services/api.js';
+
+const QUICK_REGIONS = REGION_PRESETS.map((p) => ({
+  key: p.key,
+  shortName: p.shortName,
+  name: p.name,
+  district: p.district,
+  city: p.city,
+  province: p.province,
+  lat: p.lat,
+  lng: p.lng,
+}));
+
+const PENDING_REGION_KEY = 'tanilereng_pending_initial_region';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -38,6 +54,89 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [termsOpen, setTermsOpen] = useState(false);
+
+  // Region autocomplete state (same dataset & live search as LocationSwitcherModal)
+  const regionBoxRef = useRef(null);
+  const [selectedRegion, setSelectedRegion] = useState(null);
+  const [regionDropdownOpen, setRegionDropdownOpen] = useState(false);
+  const [regionSuggestions, setRegionSuggestions] = useState(QUICK_REGIONS);
+  const [searchingRegion, setSearchingRegion] = useState(false);
+
+  // Close region suggestion dropdown when clicking outside
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (regionBoxRef.current && !regionBoxRef.current.contains(event.target)) {
+        setRegionDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  // Live autocomplete per keystroke: instant preset match + 300ms debounced Indonesia search
+  useEffect(() => {
+    if (!regionDropdownOpen) return;
+
+    const trimmed = form.farmLocation.trim();
+    if (!trimmed) {
+      setRegionSuggestions(QUICK_REGIONS);
+      setSearchingRegion(false);
+      return;
+    }
+
+    const lower = trimmed.toLowerCase();
+    const localMatches = QUICK_REGIONS.filter(
+      (a) =>
+        a.name.toLowerCase().includes(lower) ||
+        a.district.toLowerCase().includes(lower) ||
+        a.city.toLowerCase().includes(lower) ||
+        a.province.toLowerCase().includes(lower)
+    );
+
+    setRegionSuggestions(localMatches);
+
+    if (trimmed.length < 2) {
+      setSearchingRegion(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearchingRegion(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchIndonesiaLocations(trimmed);
+        if (cancelled) return;
+        const remote = Array.isArray(res?.results) ? res.results : [];
+        const seen = new Set(localMatches.map((m) => `${m.lat.toFixed(2)},${m.lng.toFixed(2)}`));
+        const uniqueRemote = remote.filter((r) => {
+          const k = `${Number(r.lat).toFixed(2)},${Number(r.lng).toFixed(2)}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        setRegionSuggestions([...localMatches, ...uniqueRemote].slice(0, 7));
+      } catch {
+        if (!cancelled) setRegionSuggestions(localMatches);
+      } finally {
+        if (!cancelled) setSearchingRegion(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [form.farmLocation, regionDropdownOpen]);
+
+  function handleSelectRegion(item) {
+    const label = [item.district || item.name, item.city, item.province]
+      .filter(Boolean)
+      .join(', ');
+    setSelectedRegion(item);
+    setForm((prev) => ({ ...prev, farmLocation: label || item.name }));
+    setRegionDropdownOpen(false);
+  }
 
   const passwordChecks = useMemo(() => {
     const pwd = form.password;
@@ -76,18 +175,49 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
+      // Resolve initial region from suggestion pick or typed text before entering /beranda
+      let initialRegion = selectedRegion;
+      const typedLocation = form.farmLocation.trim();
+      if (!initialRegion && typedLocation) {
+        const lower = typedLocation.toLowerCase();
+        initialRegion =
+          QUICK_REGIONS.find(
+            (a) =>
+              a.name.toLowerCase().includes(lower) ||
+              a.district.toLowerCase().includes(lower) ||
+              a.city.toLowerCase().includes(lower)
+          ) || null;
+        if (!initialRegion) {
+          try {
+            const res = await searchIndonesiaLocations(typedLocation);
+            if (Array.isArray(res?.results) && res.results.length > 0) {
+              initialRegion = res.results[0];
+            }
+          } catch {
+            // Proceed gracefully if offline
+          }
+        }
+      }
+
+      if (initialRegion) {
+        localStorage.setItem(PENDING_REGION_KEY, JSON.stringify(initialRegion));
+      } else {
+        localStorage.removeItem(PENDING_REGION_KEY);
+      }
+
       await register({
         fullName: form.fullName,
         email: form.email,
         phone: form.phone,
-        farmLocation: form.farmLocation,
+        farmLocation: typedLocation,
         password: form.password,
         acceptTerms: true,
       });
       // Trigger one-time Guide Book popup right after first account registration
       localStorage.setItem('tanilereng_show_guide_after_register', '1');
-      navigate('/dashboard', { replace: true });
+      navigate('/beranda', { replace: true });
     } catch (err) {
+      localStorage.removeItem(PENDING_REGION_KEY);
       setError(err.message || 'Registrasi gagal. Mohon periksa kembali data Anda.');
     } finally {
       setSubmitting(false);
@@ -123,7 +253,7 @@ export default function RegisterPage() {
           initial={{ opacity: 0, y: 18, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full overflow-hidden rounded-[28px] border border-white/85 bg-white/94 shadow-[0_24px_60px_-18px_rgba(28,42,26,0.22)] ring-1 ring-[#263024]/8 backdrop-blur-xl"
+          className="w-full overflow-visible rounded-[28px] border border-white/85 bg-white/94 shadow-[0_24px_60px_-18px_rgba(28,42,26,0.22)] ring-1 ring-[#263024]/8 backdrop-blur-xl"
         >
           <div className="px-6 py-7 sm:px-10 sm:py-8">
             <div className="text-center">
@@ -209,7 +339,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <div>
+                <div ref={regionBoxRef} className="relative">
                   <label className="mb-1.5 block text-xs font-semibold text-neutral-700">
                     Wilayah Lereng <span className="font-normal text-neutral-400">(Opsional)</span>
                   </label>
@@ -218,12 +348,79 @@ export default function RegisterPage() {
                     <input
                       type="text"
                       name="farmLocation"
+                      autoComplete="off"
                       value={form.farmLocation}
-                      onChange={(e) => updateField('farmLocation', e.target.value)}
-                      placeholder="cth: Lembang, Bandung"
-                      className={inputClass}
+                      onFocus={() => setRegionDropdownOpen(true)}
+                      onChange={(e) => {
+                        setSelectedRegion(null);
+                        updateField('farmLocation', e.target.value);
+                        setRegionDropdownOpen(true);
+                      }}
+                      placeholder="Ketik kec./kab. (cth: Lembang)"
+                      className={`${inputClass} ${selectedRegion ? 'pr-9' : ''}`}
                     />
+                    {selectedRegion && (
+                      <CheckCircle2
+                        title="Wilayah lereng terpilih"
+                        className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#4E6642]"
+                      />
+                    )}
                   </div>
+
+                  {/* Live Region Suggestion Dropdown */}
+                  <AnimatePresence>
+                    {regionDropdownOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 4 }}
+                        transition={{ duration: 0.16 }}
+                        className="absolute right-0 left-0 z-50 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-[#DCE2D8] bg-white p-1.5 shadow-xl"
+                      >
+                        <div className="flex items-center justify-between px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">
+                          <span>
+                            {form.farmLocation.trim()
+                              ? 'Hasil Pencarian Wilayah'
+                              : 'Wilayah Lereng Populer'}
+                          </span>
+                          {searchingRegion && (
+                            <Loader2 className="h-3 w-3 animate-spin text-[#6B855D]" />
+                          )}
+                        </div>
+
+                        {regionSuggestions.length === 0 && !searchingRegion ? (
+                          <p className="px-3 py-2.5 text-xs text-neutral-500">
+                            Wilayah tidak ditemukan. Coba ketik nama kecamatan atau kabupaten lain.
+                          </p>
+                        ) : (
+                          <div className="space-y-0.5">
+                            {regionSuggestions.map((item, idx) => (
+                              <button
+                                key={item.key || `${item.lat}-${item.lng}-${idx}`}
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  handleSelectRegion(item);
+                                }}
+                                className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[#F3F6F1]"
+                              >
+                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-[#1F261E]">
+                                    {item.district || item.shortName || item.name}
+                                  </p>
+                                  <p className="truncate text-[11px] text-neutral-500">
+                                    {[item.city, item.province].filter(Boolean).join(', ') ||
+                                      item.name}
+                                  </p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
