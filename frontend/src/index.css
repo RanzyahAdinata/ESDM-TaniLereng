@@ -110,6 +110,29 @@
   animation: birdWingFlap 0.95s ease-in-out infinite;
 }
 
+/* Natural irregular human eye-blink cycle (single blink + soft double blink) */
+@keyframes mascotBlink {
+  0%,
+  42%,
+  47%,
+  83%,
+  87%,
+  90%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  44.5%,
+  85%,
+  92% {
+    opacity: 1;
+  }
+}
+
+.animate-mascot-blink {
+  animation: mascotBlink 6.4s ease-in-out infinite;
+}
+
 /* Exact A4 PDF styling for Ringkasan Fakta Kondisi Lahan */
 @page {
   size: A4 portrait;

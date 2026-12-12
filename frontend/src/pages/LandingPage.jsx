@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import PageTransition from '../components/PageTransition.jsx';
 import AttributionBadge from '../components/AttributionBadge.jsx';
+import AnimatedMascot from '../components/AnimatedMascot.jsx';
 
 const containerStagger = {
   hidden: { opacity: 0 },
@@ -294,21 +295,7 @@ export default function LandingPage() {
           transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
           className="relative w-[275px] sm:w-[340px]"
         >
-          <motion.img
-            src="/assets/maskot-petani.png"
-            alt="Maskot Petani TaniLereng menyapa"
-            animate={{
-              scaleY: [1, 1.014, 1],
-              rotate: [-0.6, 0.9, -0.6],
-            }}
-            transition={{
-              duration: 5.4,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            style={{ transformOrigin: 'bottom center' }}
-            className="block w-full select-none object-contain object-bottom drop-shadow-[0_12px_22px_rgba(31,38,30,0.18)] will-change-transform"
-          />
+          <AnimatedMascot className="w-full drop-shadow-[0_12px_22px_rgba(31,38,30,0.18)]" />
         </motion.div>
       </div>
 
@@ -319,21 +306,7 @@ export default function LandingPage() {
         transition={{ duration: 0.82, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
         className="pointer-events-none absolute right-[3%] -bottom-3 z-[18] hidden md:block lg:right-[6%] xl:right-[8%]"
       >
-        <motion.img
-          src="/assets/maskot-petani.png"
-          alt="Maskot Petani TaniLereng menyapa"
-          animate={{
-            scaleY: [1, 1.014, 1],
-            rotate: [-0.6, 0.9, -0.6],
-          }}
-          transition={{
-            duration: 5.4,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          style={{ transformOrigin: 'bottom center' }}
-          className="block h-[76vh] max-h-[840px] w-auto select-none object-contain object-bottom drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] will-change-transform lg:h-[84vh] xl:h-[87vh]"
-        />
+        <AnimatedMascot className="h-[76vh] max-h-[840px] drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] lg:h-[84vh] xl:h-[87vh]" />
       </motion.div>
 
       {/* Refined Mandatory Attribution Pill Tucked Neatly at Bottom-Left */}
