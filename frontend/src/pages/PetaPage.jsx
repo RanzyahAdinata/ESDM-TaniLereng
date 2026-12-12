@@ -35,6 +35,8 @@ export default function PetaPage() {
   const {
     farmCard,
     blocks,
+    checks,
+    notes,
     selectedBlock,
     selectedZone,
     selectedWeather,
@@ -463,6 +465,8 @@ export default function PetaPage() {
                   weatherEntry={selectedWeather}
                   block={selectedBlock}
                   farmCard={farmCard}
+                  blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
+                  blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
                   onRefresh={() => selectedBlock && loadZoneForBlock(selectedBlock)}
                 />
               </CollapsibleWidget>

@@ -298,6 +298,7 @@ export default function BerandaPage() {
                     block={selectedBlock}
                     farmCard={farmCard}
                     blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
+                    blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
                     fieldSummary={selectedFieldSummary}
                     onRefresh={() => {
                       if (selectedBlock) {
@@ -485,6 +486,7 @@ export default function BerandaPage() {
                 block={selectedBlock}
                 farmCard={farmCard}
                 blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
+                blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
                 fieldSummary={selectedFieldSummary}
                 onRefresh={() => {
                   if (selectedBlock) {

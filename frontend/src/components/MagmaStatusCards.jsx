@@ -90,6 +90,7 @@ export default function MagmaStatusCards({
   block = null,
   farmCard = null,
   blockNotes = [],
+  blockChecks = [],
   fieldSummary = null,
   loading = false,
   onRefresh,
@@ -110,6 +111,7 @@ export default function MagmaStatusCards({
     block,
     farmCard,
     blockNotes,
+    blockChecks,
     fieldSummary,
   });
 
@@ -310,6 +312,18 @@ export default function MagmaStatusCards({
         {advisorOpen && (
           <div className="space-y-2.5 border-t border-[#E2E7DF] bg-white px-3 py-2.5">
             <p className="text-[11px] font-bold text-[#263024]">{advice.focusTitle}</p>
+
+            {/* Real Data Signals Used */}
+            <div className="flex flex-wrap gap-1">
+              {advice.dataSignals.map((sig) => (
+                <span
+                  key={sig}
+                  className="rounded-full bg-[#F3F5F1] px-2 py-0.5 text-[10px] font-semibold text-[#263024]"
+                >
+                  {sig}
+                </span>
+              ))}
+            </div>
 
             <div>
               <p className="flex items-center gap-1 text-[11px] font-bold text-[#1F261E]">
