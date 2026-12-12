@@ -296,18 +296,359 @@ export const REGION_PRESETS = [
       },
     ],
   },
+  // --- SUMATERA HIGHLAND AGRICULTURAL SLOPES ---
+  {
+    key: 'berastagi',
+    name: 'Berastagi, Kab. Karo, Sumatera Utara',
+    shortName: 'Berastagi',
+    aliases: ['karo', 'sumatera utara', 'sinabung', 'sibayak'],
+    groupName: 'Kelompok Tani Lereng Karo',
+    district: 'Kec. Berastagi',
+    city: 'Kab. Karo',
+    province: 'Sumatera Utara',
+    lat: 3.1925,
+    lng: 98.5085,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Karo (0628) 20933',
+      ppl_contact: 'PPL BPP Kec. Berastagi',
+      village_head_contact: 'Kantor Desa Gundaling II',
+      assembly_point: 'Lapangan Merdeka Berastagi',
+      emergency_number: '112 / BPBD Kab. Karo',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Jeruk & Sayur Gundaling',
+        owner_name: 'Pak Ginting',
+        land_type: 'Kebun Hortikultura',
+        lat: 3.1925,
+        lng: 98.5085,
+        area_ha: 1.5,
+        polygon: makePlotPolygon(3.1925, 98.5085, 0.0021),
+      },
+      {
+        name: 'Blok B — Teras Kentang Lereng Sibayak',
+        owner_name: 'Bu Sembiring',
+        land_type: 'Terasering Kentang',
+        lat: 3.201,
+        lng: 98.516,
+        area_ha: 1.2,
+        polygon: makePlotPolygon(3.201, 98.516, 0.002),
+      },
+      {
+        name: 'Blok C — Kebun Kubis Tongkoh',
+        owner_name: 'Pak Tarigan',
+        land_type: 'Terasering Sayur',
+        lat: 3.184,
+        lng: 98.523,
+        area_ha: 1.1,
+        polygon: makePlotPolygon(3.184, 98.523, 0.0019),
+      },
+    ],
+  },
+  {
+    key: 'bukittinggi',
+    name: 'Sungai Puar / Agam (Bukittinggi), Sumatera Barat',
+    shortName: 'Bukittinggi',
+    aliases: ['agam', 'sumatera barat', 'sumbar', 'marapi', 'singgalang', 'sungai puar'],
+    groupName: 'Kelompok Tani Lereng Marapi',
+    district: 'Kec. Sungai Puar',
+    city: 'Kab. Agam',
+    province: 'Sumatera Barat',
+    lat: -0.3545,
+    lng: 100.415,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Agam (0752) 76311',
+      ppl_contact: 'PPL BPP Kec. Sungai Puar',
+      village_head_contact: 'Kantor Wali Nagari Sungai Puar',
+      assembly_point: 'Balai Nagari Sungai Puar',
+      emergency_number: '112 / BPBD Kab. Agam',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Teras Sayur Lereng Marapi',
+        owner_name: 'Pak Datuak',
+        land_type: 'Terasering Sayur',
+        lat: -0.3545,
+        lng: 100.415,
+        area_ha: 1.3,
+        polygon: makePlotPolygon(-0.3545, 100.415, 0.002),
+      },
+      {
+        name: 'Blok B — Kebun Cabai Batagak',
+        owner_name: 'Bu Rahma',
+        land_type: 'Kebun Hortikultura',
+        lat: -0.361,
+        lng: 100.408,
+        area_ha: 1.0,
+        polygon: makePlotPolygon(-0.361, 100.408, 0.0019),
+      },
+      {
+        name: 'Blok C — Sawah Terasering Sariak',
+        owner_name: 'Pak Hendri',
+        land_type: 'Sawah Terasering',
+        lat: -0.348,
+        lng: 100.422,
+        area_ha: 1.2,
+        polygon: makePlotPolygon(-0.348, 100.422, 0.002),
+      },
+    ],
+  },
+  {
+    key: 'kerinci',
+    name: 'Kayu Aro, Kab. Kerinci, Jambi',
+    shortName: 'Kerinci',
+    aliases: ['kayu aro', 'jambi', 'gunung kerinci'],
+    groupName: 'Kelompok Tani Lereng Kerinci',
+    district: 'Kec. Kayu Aro',
+    city: 'Kab. Kerinci',
+    province: 'Jambi',
+    lat: -1.789,
+    lng: 101.264,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Kerinci (0748) 21113',
+      ppl_contact: 'PPL Kec. Kayu Aro',
+      village_head_contact: 'Kantor Desa Kersik Tuo',
+      assembly_point: 'Lapangan Desa Kersik Tuo',
+      emergency_number: '112 / BPBD Kab. Kerinci',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Teh Lereng Kersik Tuo',
+        owner_name: 'Pak Arman',
+        land_type: 'Perkebunan Teh',
+        lat: -1.789,
+        lng: 101.264,
+        area_ha: 2.1,
+        polygon: makePlotPolygon(-1.789, 101.264, 0.0023),
+      },
+      {
+        name: 'Blok B — Teras Kentang Kayu Aro',
+        owner_name: 'Bu Yanti',
+        land_type: 'Terasering Kentang',
+        lat: -1.796,
+        lng: 101.272,
+        area_ha: 1.4,
+        polygon: makePlotPolygon(-1.796, 101.272, 0.002),
+      },
+    ],
+  },
+  {
+    key: 'takengon',
+    name: 'Takengon (Gayo), Kab. Aceh Tengah, Aceh',
+    shortName: 'Takengon',
+    aliases: ['aceh tengah', 'gayo', 'aceh'],
+    groupName: 'Kelompok Tani Kopi Gayo',
+    district: 'Kec. Bebesen',
+    city: 'Kab. Aceh Tengah',
+    province: 'Aceh',
+    lat: 4.618,
+    lng: 96.835,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Aceh Tengah (0643) 21113',
+      ppl_contact: 'PPL Kec. Bebesen',
+      village_head_contact: 'Kantor Reje Kampung',
+      assembly_point: 'Lapangan Musara Alun',
+      emergency_number: '112 / BPBD Aceh Tengah',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Kopi Arabika Lereng Gayo',
+        owner_name: 'Pak Aman',
+        land_type: 'Perkebunan Kopi',
+        lat: 4.618,
+        lng: 96.835,
+        area_ha: 1.8,
+        polygon: makePlotPolygon(4.618, 96.835, 0.0022),
+      },
+      {
+        name: 'Blok B — Kebun Kopi & Alpukat Bebesen',
+        owner_name: 'Bu Salma',
+        land_type: 'Perkebunan Kopi',
+        lat: 4.611,
+        lng: 96.843,
+        area_ha: 1.4,
+        polygon: makePlotPolygon(4.611, 96.843, 0.002),
+      },
+    ],
+  },
+  {
+    key: 'pagaralam',
+    name: 'Pagar Alam (Lereng Dempo), Sumatera Selatan',
+    shortName: 'Pagar Alam',
+    aliases: ['dempo', 'sumatera selatan', 'sumsel'],
+    groupName: 'Kelompok Tani Lereng Dempo',
+    district: 'Kec. Dempo Utara',
+    city: 'Kota Pagar Alam',
+    province: 'Sumatera Selatan',
+    lat: -4.028,
+    lng: 103.188,
+    contacts: {
+      bpbd_contact: 'BPBD Kota Pagar Alam (0730) 622-113',
+      ppl_contact: 'PPL Kec. Dempo Utara',
+      village_head_contact: 'Kantor Lurah Pagar Wangi',
+      assembly_point: 'Lapangan Dempo Utara',
+      emergency_number: '112 / BPBD Pagar Alam',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Teh Lereng Dempo',
+        owner_name: 'Pak Hendra',
+        land_type: 'Perkebunan Teh',
+        lat: -4.028,
+        lng: 103.188,
+        area_ha: 2.0,
+        polygon: makePlotPolygon(-4.028, 103.188, 0.0022),
+      },
+      {
+        name: 'Blok B — Kebun Kopi Robusta Dempo',
+        owner_name: 'Bu Kartini',
+        land_type: 'Perkebunan Kopi',
+        lat: -4.035,
+        lng: 103.196,
+        area_ha: 1.5,
+        polygon: makePlotPolygon(-4.035, 103.196, 0.002),
+      },
+    ],
+  },
+  // --- BALI, NUSA TENGGARA & SULAWESI HIGHLAND SLOPES ---
+  {
+    key: 'kintamani',
+    name: 'Kintamani, Kab. Bangli, Bali',
+    shortName: 'Kintamani',
+    aliases: ['bangli', 'bali', 'batur'],
+    groupName: 'Subak Abian Lereng Batur',
+    district: 'Kec. Kintamani',
+    city: 'Kab. Bangli',
+    province: 'Bali',
+    lat: -8.248,
+    lng: 115.332,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Bangli (0366) 91113',
+      ppl_contact: 'PPL Kec. Kintamani',
+      village_head_contact: 'Kantor Perbekel Batur Tengah',
+      assembly_point: 'Wantilan Desa Batur',
+      emergency_number: '112 / BPBD Bangli',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Jeruk & Kopi Kintamani',
+        owner_name: 'Pak Wayan',
+        land_type: 'Perkebunan Kopi',
+        lat: -8.248,
+        lng: 115.332,
+        area_ha: 1.4,
+        polygon: makePlotPolygon(-8.248, 115.332, 0.002),
+      },
+      {
+        name: 'Blok B — Teras Bawang & Kubis Songan',
+        owner_name: 'Bu Made',
+        land_type: 'Terasering Sayur',
+        lat: -8.241,
+        lng: 115.341,
+        area_ha: 1.1,
+        polygon: makePlotPolygon(-8.241, 115.341, 0.0019),
+      },
+    ],
+  },
+  {
+    key: 'sembalun',
+    name: 'Sembalun, Kab. Lombok Timur, NTB',
+    shortName: 'Sembalun',
+    aliases: ['lombok', 'lombok timur', 'rinjani', 'ntb'],
+    groupName: 'Kelompok Tani Lereng Rinjani',
+    district: 'Kec. Sembalun',
+    city: 'Kab. Lombok Timur',
+    province: 'Nusa Tenggara Barat',
+    lat: -8.368,
+    lng: 116.535,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Lombok Timur (0376) 21113',
+      ppl_contact: 'PPL BPP Kec. Sembalun',
+      village_head_contact: 'Kantor Desa Sembalun Lawang',
+      assembly_point: 'Lapangan Umum Sembalun',
+      emergency_number: '112 / BPBD Lombok Timur',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Lahan Bawang Putih Sembalun',
+        owner_name: 'Pak Lalu',
+        land_type: 'Terasering Sayur',
+        lat: -8.368,
+        lng: 116.535,
+        area_ha: 1.3,
+        polygon: makePlotPolygon(-8.368, 116.535, 0.002),
+      },
+      {
+        name: 'Blok B — Kebun Kentang & Stroberi Lawang',
+        owner_name: 'Bu Baiq',
+        land_type: 'Kebun Hortikultura',
+        lat: -8.361,
+        lng: 116.528,
+        area_ha: 1.0,
+        polygon: makePlotPolygon(-8.361, 116.528, 0.0019),
+      },
+    ],
+  },
+  {
+    key: 'malino',
+    name: 'Malino (Tinggimoncong), Kab. Gowa, Sulawesi Selatan',
+    shortName: 'Malino',
+    aliases: ['gowa', 'sulawesi selatan', 'sulsel', 'bawakaraeng', 'tinggimoncong'],
+    groupName: 'Kelompok Tani Lereng Bawakaraeng',
+    district: 'Kec. Tinggimoncong',
+    city: 'Kab. Gowa',
+    province: 'Sulawesi Selatan',
+    lat: -5.249,
+    lng: 119.865,
+    contacts: {
+      bpbd_contact: 'BPBD Kab. Gowa (0411) 861-113',
+      ppl_contact: 'PPL Kec. Tinggimoncong',
+      village_head_contact: 'Kantor Kelurahan Malino',
+      assembly_point: 'Lapangan Malino',
+      emergency_number: '112 / BPBD Kab. Gowa',
+    },
+    blocks: [
+      {
+        name: 'Blok A — Kebun Teh Lereng Pattapang',
+        owner_name: 'Pak Daeng',
+        land_type: 'Perkebunan Teh',
+        lat: -5.249,
+        lng: 119.865,
+        area_ha: 1.7,
+        polygon: makePlotPolygon(-5.249, 119.865, 0.0021),
+      },
+      {
+        name: 'Blok B — Kebun Sayur & Stroberi Malino',
+        owner_name: 'Bu Hasnah',
+        land_type: 'Kebun Hortikultura',
+        lat: -5.256,
+        lng: 119.873,
+        area_ha: 1.1,
+        polygon: makePlotPolygon(-5.256, 119.873, 0.0019),
+      },
+    ],
+  },
 ];
 
 export function matchRegionPreset(location) {
-  const lowerName = `${location?.name || ''} ${location?.district || ''} ${location?.city || ''}`.toLowerCase();
+  const lowerName = `${location?.name || ''} ${location?.district || ''} ${location?.city || ''} ${location?.province || ''}`.toLowerCase();
   return (
-    REGION_PRESETS.find(
-      (p) =>
-        p.key === location?.key ||
-        lowerName.includes(p.shortName.toLowerCase()) ||
-        (Math.abs(p.lat - Number(location?.lat)) < 0.03 &&
-          Math.abs(p.lng - Number(location?.lng)) < 0.03)
-    ) || null
+    REGION_PRESETS.find((p) => {
+      if (p.key === location?.key) return true;
+      if (lowerName.includes(p.shortName.toLowerCase())) return true;
+      if (Array.isArray(p.aliases) && p.aliases.some((alias) => lowerName.includes(alias))) {
+        return true;
+      }
+      if (
+        location?.lat != null &&
+        location?.lng != null &&
+        Math.abs(p.lat - Number(location.lat)) < 0.08 &&
+        Math.abs(p.lng - Number(location.lng)) < 0.08
+      ) {
+        return true;
+      }
+      return false;
+    }) || null
   );
 }
 

@@ -280,11 +280,64 @@ router.get('/lokasi/balik', async (req, res) => {
   }
 });
 
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
+async function queryOverpassFarmlands(lat, lng, radiusM = 5000) {
+  const query = `[out:json][timeout:9];
+(
+  way["landuse"~"^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture|allotments|farmyard)$"](around:${radiusM},${lat},${lng});
+  relation["landuse"~"^(farmland|orchard|vineyard)$"](around:${radiusM},${lat},${lng});
+  way["crop"](around:${radiusM},${lat},${lng});
+);
+out body geom 45;`;
+
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'User-Agent':
+            'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(9500),
+      });
+
+      if (!response.ok) continue;
+      const json = await response.json();
+      if (Array.isArray(json?.elements)) {
+        return json.elements;
+      }
+    } catch {
+      // Try next Overpass mirror
+    }
+  }
+  return [];
+}
+
+function extractGeometryFromElement(el) {
+  if (Array.isArray(el.geometry) && el.geometry.length >= 3) {
+    return el.geometry;
+  }
+  // Support OSM multipolygon relations (outer member geometry)
+  if (Array.isArray(el.members)) {
+    const outer = el.members.find(
+      (m) => m.role === 'outer' && Array.isArray(m.geometry) && m.geometry.length >= 3
+    );
+    if (outer) return outer.geometry;
+  }
+  return [];
+}
+
 /**
  * GET /api/lokasi/lahan?lat=&lng=
  * Queries OpenStreetMap Overpass API (ODbL, open source) for ACTUAL mapped
- * agricultural parcels around the selected coordinates.
- * Returns only real farmland parcels (0 if none mapped — never fabricates blocks).
+ * agricultural parcels around the selected coordinates (auto-expands 5km -> 12km
+ * with multi-mirror fallback so Sumatra, Sulawesi, Bali, and rural regions resolve reliably).
  */
 router.get('/lokasi/lahan', async (req, res) => {
   const parsed = latLngSchema.safeParse({ lat: req.query.lat, lng: req.query.lng });
@@ -293,40 +346,22 @@ router.get('/lokasi/lahan', async (req, res) => {
   }
 
   const { lat, lng } = parsed.data;
-  const cacheKey = `osm:farmland:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cacheKey = `osm:farmland:v2:${lat.toFixed(3)},${lng.toFixed(3)}`;
   const cached = cacheService.get(cacheKey);
   if (cached) {
     return res.json({ parcels: cached.data, source: 'openstreetmap-overpass-cache' });
   }
 
-  const query = `[out:json][timeout:10];
-(
-  way["landuse"~"^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture)$"](around:3500,${lat},${lng});
-);
-out body geom 45;`;
-
   try {
-    const response = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        'User-Agent':
-          'TaniLereng-Hackathon2026/1.0 (https://github.com/RanzyahAdinata/ESDM-TaniLereng)',
-      },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(11000),
-    });
-
-    if (!response.ok) {
-      return res.json({ parcels: [], source: 'openstreetmap-overpass' });
+    let elements = await queryOverpassFarmlands(lat, lng, 5000);
+    // If urban/administrative center has no mapped farmland within 5 km, expand to 12 km
+    if (elements.length === 0) {
+      elements = await queryOverpassFarmlands(lat, lng, 12000);
     }
-
-    const json = await response.json();
-    const elements = Array.isArray(json?.elements) ? json.elements : [];
 
     const candidates = [];
     for (const el of elements) {
-      const geom = Array.isArray(el.geometry) ? el.geometry : [];
+      const geom = extractGeometryFromElement(el);
       if (geom.length < 3) continue;
 
       // Downsample vertices to max 16 points for clean map rendering
