@@ -49,8 +49,174 @@ function stripHtml(input) {
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+/**
+ * Safely parses official PVMBG HTML into structured React-friendly blocks
+ * (headings, paragraphs, bullet lists) without altering official PVMBG text
+ * and without using dangerouslySetInnerHTML.
+ */
+function parsePvmbgHtmlToBlocks(rawInput) {
+  if (!rawInput) return [];
+  const raw = Array.isArray(rawInput) ? rawInput.filter(Boolean).join('\n') : String(rawInput);
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  if (!/<[a-z][\s\S]*>/i.test(trimmed)) {
+    return trimmed
+      .split(/\n{2,}/)
+      .map((chunk) => chunk.trim())
+      .filter(Boolean)
+      .map((text) => ({ type: 'paragraph', text }));
+  }
+
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(trimmed, 'text/html');
+    const blocks = [];
+
+    function cleanText(str) {
+      return String(str || '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\s*\n\s*/g, ' ')
+        .trim();
+    }
+
+    function isSectionHeadingText(text) {
+      if (!text || text.length > 95) return false;
+      return (
+        /:$/.test(text) ||
+        /^(lokasi|kondisi|faktor|penyebab|dampak|kesimpulan|rekomendasi|kerentanan|morfologi|geologi|tata guna)/i.test(
+          text
+        )
+      );
+    }
+
+    function collectListItems(listEl) {
+      const items = [];
+      for (const child of Array.from(listEl.children)) {
+        if (child.tagName !== 'LI') continue;
+        const nestedLists = Array.from(child.children).filter(
+          (c) => c.tagName === 'UL' || c.tagName === 'OL'
+        );
+        const clone = child.cloneNode(true);
+        clone.querySelectorAll('ul, ol').forEach((n) => n.remove());
+        const ownText = cleanText(clone.textContent);
+        if (ownText) items.push(ownText);
+        nestedLists.forEach((nl) => {
+          items.push(...collectListItems(nl));
+        });
+      }
+      return items;
+    }
+
+    function walkNodes(parent) {
+      for (const node of Array.from(parent.childNodes)) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const t = cleanText(node.textContent);
+          if (t) blocks.push({ type: 'paragraph', text: t });
+          continue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        const tag = node.tagName;
+
+        if (/^H[1-6]$/.test(tag)) {
+          const t = cleanText(node.textContent);
+          if (t) blocks.push({ type: 'heading', text: t });
+        } else if (tag === 'OL' || tag === 'UL') {
+          const items = collectListItems(node);
+          if (items.length === 1 && isSectionHeadingText(items[0])) {
+            blocks.push({ type: 'heading', text: items[0].replace(/\s*:\s*$/, '') });
+          } else if (items.length > 0) {
+            blocks.push({ type: 'list', ordered: tag === 'OL', items });
+          }
+        } else if (tag === 'P' || tag === 'DIV' || tag === 'BLOCKQUOTE') {
+          const hasBlockChild = Array.from(node.children).some((c) =>
+            ['P', 'DIV', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'].includes(c.tagName)
+          );
+          if (hasBlockChild) {
+            walkNodes(node);
+          } else {
+            const t = cleanText(node.textContent);
+            if (!t) continue;
+            if (isSectionHeadingText(t) && t.length <= 75) {
+              blocks.push({ type: 'heading', text: t.replace(/\s*:\s*$/, '') });
+            } else {
+              blocks.push({ type: 'paragraph', text: t });
+            }
+          }
+        } else {
+          const t = cleanText(node.textContent);
+          if (t) blocks.push({ type: 'paragraph', text: t });
+        }
+      }
+    }
+
+    walkNodes(doc.body);
+    return blocks;
+  } catch {
+    const plain = stripHtml(trimmed);
+    return plain ? [{ type: 'paragraph', text: plain }] : [];
+  }
+}
+
+function PvmbgFormattedContent({ html }) {
+  const blocks = useMemo(() => parsePvmbgHtmlToBlocks(html), [html]);
+  if (blocks.length === 0) return null;
+
+  return (
+    <div className="space-y-3">
+      {blocks.map((block, idx) => {
+        if (block.type === 'heading') {
+          return (
+            <h4
+              key={idx}
+              className="pt-1.5 text-[13.5px] font-extrabold tracking-tight text-[#1F261E] sm:text-sm"
+            >
+              {block.text}
+            </h4>
+          );
+        }
+        if (block.type === 'list') {
+          return (
+            <ul key={idx} className="space-y-2 pl-1">
+              {block.items.map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2.5 text-[13px] leading-[1.68] text-[#2C342B] sm:text-[13.5px]"
+                >
+                  <span
+                    className={`shrink-0 ${
+                      block.ordered
+                        ? 'mt-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#EEF3EB] text-[10px] font-bold text-[#3D5234]'
+                        : 'mt-2 h-1.5 w-1.5 rounded-full bg-[#6B855D]'
+                    }`}
+                  >
+                    {block.ordered ? i + 1 : null}
+                  </span>
+                  <span className="min-w-0 flex-1">{item}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p
+            key={idx}
+            className="text-[13px] leading-[1.72] text-[#2C342B] sm:text-[13.5px]"
+          >
+            {block.text}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function BerandaPage() {
@@ -788,94 +954,154 @@ export default function BerandaPage() {
 
       {/* Official PVMBG Report Detail Modal */}
       <AnimatePresence>
-        {activeReport && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveReport(null)}
-            className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          >
+        {activeReport && (() => {
+          const reportDetail = activeReport.laporan || activeReport;
+          const reportTitle =
+            reportDetail.judul || activeReport.title || activeReport.judul || 'Detail Laporan Gerakan Tanah';
+          const reportLocation = [
+            activeReport.kelurahan,
+            activeReport.kecamatan,
+            activeReport.kabupaten_kota,
+            activeReport.provinsi,
+          ]
+            .filter(Boolean)
+            .join(', ');
+          const reportDateTime = [
+            reportDetail.local_datetime || activeReport.local_datetime || activeReport.date || activeReport.tanggal,
+            reportDetail.time_zone || activeReport.time_zone,
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const reportAuthor = reportDetail.pelapor || activeReport.pelapor || '';
+          const rawDeskripsi =
+            reportDetail.deskripsi || activeReport.deskripsi || activeReport.description || '';
+          const rawKerentanan =
+            reportDetail.tingkat_kerentanan || activeReport.kerentanan || '';
+          const rawRekomendasi = Array.isArray(activeReport.rekomendasi)
+            ? activeReport.rekomendasi.filter(Boolean).join('\n')
+            : activeReport.rekomendasi || activeReport.recommendation || '';
+          const hasKerentanan = Boolean(stripHtml(rawKerentanan));
+          const hasRekomendasi = Boolean(stripHtml(rawRekomendasi));
+
+          return (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-2xl"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setActiveReport(null)}
+              className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
             >
-              <div className="flex items-start justify-between border-b border-[#ECEEE9] px-6 py-4">
-                <div>
-                  <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[10px] font-bold text-[#1F261E]">
-                    Laporan Resmi MAGMA Indonesia, PVMBG
-                  </span>
-                  <h3 className="mt-1.5 text-base font-bold text-[#1F261E]">
-                    {activeReport.title || activeReport.judul || 'Detail Laporan Gerakan Tanah'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveReport(null)}
-                  className="cursor-pointer rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5 text-xs leading-relaxed text-neutral-700 sm:text-sm">
-                {reportDetailLoading && (
-                  <p className="inline-flex items-center gap-2 text-xs text-neutral-500">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Memuat detail lengkap dari MAGMA Indonesia...
-                  </p>
-                )}
-                {activeReport.laporan?.deskripsi || activeReport.deskripsi || activeReport.description ? (
-                  <p className="whitespace-pre-line">
-                    {stripHtml(
-                      activeReport.laporan?.deskripsi ||
-                        activeReport.deskripsi ||
-                        activeReport.description
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-2xl"
+              >
+                {/* Header */}
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#ECEEE9] bg-[#FAFBF9] px-6 py-4">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1F261E]">
+                      Laporan Resmi MAGMA Indonesia, PVMBG
+                    </span>
+                    <h3 className="mt-2 text-base leading-snug font-extrabold text-[#1F261E] sm:text-[17px]">
+                      {reportTitle}
+                    </h3>
+                    {(reportLocation || reportDateTime || reportAuthor) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-neutral-500">
+                        {reportLocation && (
+                          <span className="inline-flex items-center gap-1 font-medium text-[#3B4639]">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#6B855D]" />
+                            <span>{reportLocation}</span>
+                          </span>
+                        )}
+                        {reportDateTime && (
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                            <span>{reportDateTime}</span>
+                          </span>
+                        )}
+                        {reportAuthor && (
+                          <span className="inline-flex items-center gap-1">
+                            <UserCheck className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                            <span>{reportAuthor}</span>
+                          </span>
+                        )}
+                      </div>
                     )}
-                  </p>
-                ) : (
-                  <p className="text-neutral-500">
-                    Informasi ringkas sesuai sumber resmi MAGMA Indonesia, PVMBG.
-                  </p>
-                )}
-
-                {activeReport.rekomendasi || activeReport.recommendation ? (
-                  <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
-                    <h4 className="font-bold text-[#1F261E]">Rekomendasi Resmi PVMBG</h4>
-                    <p className="mt-1 whitespace-pre-line text-xs">
-                      {Array.isArray(activeReport.rekomendasi)
-                        ? stripHtml(activeReport.rekomendasi.join('\n'))
-                        : stripHtml(activeReport.rekomendasi || activeReport.recommendation)}
-                    </p>
                   </div>
-                ) : null}
-
-                {activeReport?.share?.url && (
-                  <a
-                    href={activeReport.share.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#263024] underline"
+                  <button
+                    type="button"
+                    onClick={() => setActiveReport(null)}
+                    aria-label="Tutup detail laporan"
+                    className="shrink-0 cursor-pointer rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-neutral-200/60 hover:text-[#1F261E]"
                   >
-                    Buka halaman asli di MAGMA Indonesia
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                )}
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
 
-                <p className="border-t border-[#ECEEE9] pt-3 text-[11px] text-neutral-400">
-                  Sumber: MAGMA Indonesia, PVMBG &bull; Diambil pada:{' '}
-                  {reportsMeta?.diambil_pada
-                    ? new Date(reportsMeta.diambil_pada).toLocaleString('id-ID')
-                    : '-'}
-                  {' '}&bull; Aplikasi ini bukan kanal peringatan resmi PVMBG.
-                </p>
-              </div>
+                {/* Scrollable Article Body */}
+                <div className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                  {reportDetailLoading && (
+                    <div className="flex items-center gap-2 rounded-xl border border-[#E5E7E3] bg-[#F8F9F7] px-3.5 py-2.5 text-xs font-medium text-neutral-600">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#6B855D]" />
+                      <span>Memuat naskah lengkap laporan resmi MAGMA Indonesia...</span>
+                    </div>
+                  )}
+
+                  {rawDeskripsi ? (
+                    <PvmbgFormattedContent html={rawDeskripsi} />
+                  ) : (
+                    <p className="text-xs text-neutral-500">
+                      Informasi ringkas sesuai sumber resmi MAGMA Indonesia, PVMBG.
+                    </p>
+                  )}
+
+                  {hasKerentanan && (
+                    <div className="rounded-2xl border border-[#DCE5D8] bg-[#F5F9F3] p-4">
+                      <h4 className="mb-1.5 text-xs font-extrabold tracking-wide text-[#2D4424] uppercase">
+                        Kondisi Kerentanan Wilayah
+                      </h4>
+                      <PvmbgFormattedContent html={rawKerentanan} />
+                    </div>
+                  )}
+
+                  {hasRekomendasi && (
+                    <div className="rounded-2xl border border-[#E5E7E3] bg-[#F8F9F7] p-4">
+                      <h4 className="mb-2 text-xs font-extrabold tracking-wide text-[#1F261E] uppercase">
+                        Rekomendasi Resmi PVMBG
+                      </h4>
+                      <PvmbgFormattedContent html={rawRekomendasi} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Clean Fixed Footer */}
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#ECEEE9] bg-[#FAFBF9] px-6 py-3">
+                  <p className="text-[11px] text-neutral-500">
+                    Sumber: <strong className="text-neutral-700">MAGMA Indonesia, PVMBG</strong>
+                    {reportsMeta?.diambil_pada
+                      ? ` • ${new Date(reportsMeta.diambil_pada).toLocaleString('id-ID')}`
+                      : ''}{' '}
+                    &bull; Bukan kanal peringatan resmi PVMBG.
+                  </p>
+                  {activeReport?.share?.url && (
+                    <a
+                      href={activeReport.share.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#263024] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
+                    >
+                      <span>Buka di MAGMA Indonesia</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    </a>
+                  )}
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
     </AppShell>
   );
