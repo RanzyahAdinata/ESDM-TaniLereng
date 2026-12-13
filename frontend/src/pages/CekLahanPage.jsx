@@ -598,49 +598,55 @@ export default function CekLahanPage() {
                             </div>
                           </div>
 
-                          {/* Crisp 2-Choice Tactile Toggle Buttons (tap active again to uncheck) */}
-                          <div className="flex shrink-0 flex-wrap items-center gap-2 pl-13 xl:pl-0">
+                          {/* Crisp 2-Choice Tactile Buttons (color-cued + subtle elevation so unmistakably clickable) */}
+                          <div className="flex shrink-0 flex-wrap items-center gap-2.5 pl-13 xl:pl-0">
                             <motion.button
                               type="button"
                               disabled={isSubmitted}
-                              whileTap={isSubmitted ? undefined : { scale: 0.96 }}
+                              whileHover={isSubmitted ? undefined : { y: -1 }}
+                              whileTap={isSubmitted ? undefined : { scale: 0.96, y: 0.5 }}
                               onClick={() =>
                                 handleStatusChange(
                                   item.kode,
                                   isClear ? 'belum_dicek' : 'tidak_ditemukan'
                                 )
                               }
-                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-extrabold transition-all ${
                                 isSubmitted ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                               } ${
                                 isClear
-                                  ? 'border-[#2E7D2B] bg-[#2E7D2B] text-white shadow-xs'
-                                  : 'border-[#D8DFD4] bg-white text-[#263024] hover:border-[#6B855D] hover:bg-[#F5FAF3]'
+                                  ? 'border-[#246622] bg-[#2E7D2B] text-white shadow-[0_4px_12px_-3px_rgba(46,125,43,0.5)]'
+                                  : 'border-[#B6D3AE] bg-[#EFF7ED] text-[#1F4A1E] shadow-[0_2px_0_0_rgba(46,125,43,0.16)] hover:border-[#6B855D] hover:bg-[#E2F1DE]'
                               }`}
                             >
-                              <CheckCircle2 className="h-4 w-4" />
+                              <CheckCircle2
+                                className={`h-4 w-4 ${isClear ? 'text-[#D8F5D4]' : 'text-[#2E7D2B]'}`}
+                              />
                               <span>Tidak Ada Tanda</span>
                             </motion.button>
 
                             <motion.button
                               type="button"
                               disabled={isSubmitted}
-                              whileTap={isSubmitted ? undefined : { scale: 0.96 }}
+                              whileHover={isSubmitted ? undefined : { y: -1 }}
+                              whileTap={isSubmitted ? undefined : { scale: 0.96, y: 0.5 }}
                               onClick={() =>
                                 handleStatusChange(
                                   item.kode,
                                   hasFinding ? 'belum_dicek' : 'ada_temuan'
                                 )
                               }
-                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-extrabold transition-all ${
                                 isSubmitted ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                               } ${
                                 hasFinding
-                                  ? 'border-amber-400 bg-[#F3DF7C] text-[#1F261E] shadow-xs'
-                                  : 'border-[#D8DFD4] bg-white text-[#263024] hover:border-amber-400 hover:bg-[#FFFDF2]'
+                                  ? 'border-amber-500 bg-[#F3DF7C] text-[#1F261E] shadow-[0_4px_12px_-3px_rgba(202,138,4,0.45)]'
+                                  : 'border-[#E6CC74] bg-[#FFF9E6] text-[#6B4E00] shadow-[0_2px_0_0_rgba(180,130,0,0.18)] hover:border-amber-400 hover:bg-[#FDF0C4]'
                               }`}
                             >
-                              <AlertCircle className="h-4 w-4" />
+                              <AlertCircle
+                                className={`h-4 w-4 ${hasFinding ? 'text-[#1F261E]' : 'text-amber-600'}`}
+                              />
                               <span>Ada Temuan</span>
                             </motion.button>
                           </div>
