@@ -6,7 +6,7 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
-import { buildRegionBundle, REGION_PRESETS } from '../data/regionPresets.js';
+import { buildRegionBundle, formatBlockCode, REGION_PRESETS } from '../data/regionPresets.js';
 import {
   clearRemoteBlocks,
   fetchMagmaReports,
@@ -605,10 +605,10 @@ export function WorkspaceProvider({ children }) {
         firstBlock
           ? {
               ...firstBlock,
-              name: `Blok ${String.fromCharCode(65 + blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || shortPlace}`,
+              name: `${formatBlockCode(blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || shortPlace}`,
             }
           : {
-              name: `Blok ${String.fromCharCode(65 + blocks.length)} — Lahan ${shortPlace}`,
+              name: `${formatBlockCode(blocks.length)} — Lahan ${shortPlace}`,
               owner_name: '',
               land_type: 'Lahan Pertanian',
               lat,

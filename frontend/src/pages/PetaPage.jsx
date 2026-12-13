@@ -29,6 +29,7 @@ import LocationSwitcherModal from '../components/LocationSwitcherModal.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { estimatePolygonAreaHa } from '../services/localStore.js';
 import { searchIndonesiaLocations } from '../services/api.js';
+import { formatBlockCode } from '../data/regionPresets.js';
 
 const LAND_TYPES = [
   'Terasering Sayur',
@@ -146,7 +147,7 @@ export default function PetaPage() {
   function startNewBlock() {
     setInspectedBlockId(null);
     setEditingId(null);
-    setName(`Blok ${String.fromCharCode(65 + blocks.length)} — Lahan Baru`);
+    setName(`${formatBlockCode(blocks.length)} — Lahan Baru`);
     setOwnerName('');
     setLandType('Terasering Sayur');
     setDraftPolygon([]);

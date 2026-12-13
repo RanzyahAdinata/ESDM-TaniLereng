@@ -652,8 +652,14 @@ export function matchRegionPreset(location) {
   );
 }
 
-function formatBlockCode(idx) {
-  return idx < 26 ? `Blok ${String.fromCharCode(65 + idx)}` : `Blok ${idx + 1}`;
+export function formatBlockCode(idx) {
+  let n = Math.max(0, Math.floor(Number(idx) || 0));
+  let letters = '';
+  do {
+    letters = String.fromCharCode(65 + (n % 26)) + letters;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return `Blok ${letters}`;
 }
 
 /**
