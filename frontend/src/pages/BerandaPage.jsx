@@ -387,7 +387,7 @@ export default function BerandaPage() {
 
         {/* Full-Bleed Interactive Map Canvas + Left-Docked Floating Drawer + Floating Widgets */}
         <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5] lg:min-h-0 lg:overflow-hidden">
-          <div className="relative isolate h-[320px] w-full sm:h-[400px] lg:h-full">
+          <div className="relative isolate h-[320px] w-full sm:h-[400px] md:h-[470px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
@@ -735,8 +735,8 @@ export default function BerandaPage() {
             {/* (Cek Pekanan now lives inside the right-side flex column above for guaranteed zero overlap) */}
           </div>
 
-          {/* Mobile Horizontal Swipeable Block Selector Bar (Directly Below Map!) */}
-          <div className="w-full max-w-full overflow-hidden border-y border-[#E5E7E3] bg-white px-3.5 py-3 lg:hidden">
+          {/* Mobile/Tablet Horizontal Swipeable Block Selector Bar (Directly Below Map!) */}
+          <div className="w-full max-w-full overflow-hidden border-y border-[#E5E7E3] bg-white px-3.5 py-3 md:px-6 lg:hidden">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="truncate text-xs font-extrabold text-[#1F261E]">
                 Pilih Blok Lahan ({blocks.length})
@@ -777,7 +777,8 @@ export default function BerandaPage() {
                       <span>{shortCode}</span>
                       {zLabel && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                          title={zLabel}
+                          className={`max-w-[96px] truncate rounded-full px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
                         >
                           {zLabel}
                         </span>
@@ -789,8 +790,8 @@ export default function BerandaPage() {
             )}
           </div>
 
-          {/* Mobile/Tablet Stacked Collapsible Widgets Below Map */}
-          <div className="w-full min-w-0 space-y-3 bg-[#F8F9F7] px-3.5 pt-3.5 pb-24 lg:hidden">
+          {/* Mobile/Tablet Collapsible Widgets Below Map (clean 2-column grid on tablet md:) */}
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3.5 bg-[#F8F9F7] px-3.5 pt-3.5 pb-24 md:grid-cols-2 md:items-start md:gap-4 md:px-6 md:pt-5 md:pb-10 lg:hidden">
             <CollapsibleWidget
               icon={Mountain}
               title="Info Geologis"
@@ -968,7 +969,7 @@ export default function BerandaPage() {
               )}
             </CollapsibleWidget>
 
-            <p className="text-center text-[11px] text-neutral-400">
+            <p className="text-center text-[11px] text-neutral-400 md:col-span-2">
               Sumber data resmi: MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
             </p>
           </div>

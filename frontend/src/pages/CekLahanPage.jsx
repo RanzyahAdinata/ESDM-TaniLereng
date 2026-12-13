@@ -242,8 +242,8 @@ export default function CekLahanPage() {
     <AppShell>
       <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Column: Unified Blok & Jenis Cek + Cuaca & Pedoman */}
-          <div className="space-y-4 lg:col-span-4 xl:col-span-3">
+          {/* Left Column: Unified Blok & Jenis Cek + Cuaca & Pedoman (2-col side-by-side on tablet md:) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:content-start xl:col-span-3">
             {/* Card 1: Blok, Mode Cek & Jadwal Pekanan */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}

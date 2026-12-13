@@ -601,9 +601,9 @@ export default function PetaPage() {
   return (
     <AppShell fullBleed>
       <PageTransition className="flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip lg:h-full lg:min-h-0 lg:overflow-hidden">
-        {/* Full-Bleed Map FIRST on Mobile + Left-Docked Floating Drawer on Desktop */}
+        {/* Full-Bleed Map FIRST on Mobile/Tablet + Left-Docked Floating Drawer on Desktop */}
         <section className="relative w-full max-w-full min-w-0 flex-1 bg-[#E7ECE5] lg:min-h-0 lg:overflow-hidden">
-          <div className="relative isolate h-[340px] w-full sm:h-[420px] lg:h-full">
+          <div className="relative isolate h-[340px] w-full sm:h-[420px] md:h-[480px] lg:h-full">
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
@@ -893,47 +893,61 @@ export default function PetaPage() {
             </AnimatePresence>
           </div>
 
-          {/* Mobile/Tablet Area Controls + Stacked Info Geologis Below Map (only when a block is selected) */}
-          <div className="border-t border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
-
-          <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
-            {showGeoPanel && (
-              <CollapsibleWidget
-                icon={Mountain}
-                title="Info Geologis"
-                badge={
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
-                  >
-                    {activeZoneLabel || 'Di Luar Peta'}
-                  </span>
-                }
-                isOpen={geoWidgetOpen}
-                onToggle={() => setGeoWidgetOpen((prev) => !prev)}
-                headerRight={
-                  <button
-                    type="button"
-                    onClick={() => setInspectedBlockId(null)}
-                    aria-label="Sembunyikan Info Geologis"
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-400 hover:bg-[#F3F5F1]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                }
+          {/* Mobile/Tablet Area Controls + Info Geologis Below Map (balanced 2-column grid on tablet md:) */}
+          <div className="bg-[#F8F9F7] pb-24 md:p-6 md:pb-10 lg:hidden">
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                showGeoPanel ? 'md:grid-cols-12 md:items-start md:gap-5' : ''
+              }`}
+            >
+              <div
+                className={`border-t border-[#E5E7E3] bg-white p-4 sm:p-5 md:rounded-3xl md:border md:shadow-xs ${
+                  showGeoPanel ? 'md:col-span-7' : 'md:mx-auto md:w-full md:max-w-3xl'
+                }`}
               >
-                <MagmaStatusCards
-                  embedded
-                  zoneEntry={selectedZone}
-                  weatherEntry={selectedWeather}
-                  block={inspectedBlock}
-                  farmCard={farmCard}
-                  blockNotes={notes.filter((n) => n.block_id === inspectedBlock?.id)}
-                  blockChecks={checks.filter((c) => c.block_id === inspectedBlock?.id)}
-                  onRefresh={handleRefreshGeo}
-                />
-              </CollapsibleWidget>
-            )}
-            <p className="text-center text-[11px] text-neutral-400">
+                {sidebarBody}
+              </div>
+
+              {showGeoPanel && (
+                <div className="px-4 md:col-span-5 md:px-0">
+                  <CollapsibleWidget
+                    icon={Mountain}
+                    title="Info Geologis"
+                    badge={
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
+                      >
+                        {activeZoneLabel || 'Di Luar Peta'}
+                      </span>
+                    }
+                    isOpen={geoWidgetOpen}
+                    onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+                    headerRight={
+                      <button
+                        type="button"
+                        onClick={() => setInspectedBlockId(null)}
+                        aria-label="Sembunyikan Info Geologis"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-400 hover:bg-[#F3F5F1]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    }
+                  >
+                    <MagmaStatusCards
+                      embedded
+                      zoneEntry={selectedZone}
+                      weatherEntry={selectedWeather}
+                      block={inspectedBlock}
+                      farmCard={farmCard}
+                      blockNotes={notes.filter((n) => n.block_id === inspectedBlock?.id)}
+                      blockChecks={checks.filter((c) => c.block_id === inspectedBlock?.id)}
+                      onRefresh={handleRefreshGeo}
+                    />
+                  </CollapsibleWidget>
+                </div>
+              )}
+            </div>
+            <p className="mt-4 px-4 text-center text-[11px] text-neutral-400">
               Sumber data resmi: MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
             </p>
           </div>

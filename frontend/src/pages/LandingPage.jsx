@@ -245,17 +245,17 @@ export default function LandingPage() {
         </Link>
       </motion.header>
 
-      {/* Hero Copy (Centered on Mobile Portrait, Left-Aligned on Desktop) */}
-      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-6 pt-5 pb-2 sm:px-12 sm:pt-10 md:items-start md:justify-start md:pt-24 lg:px-20 lg:pt-28 xl:pt-32">
+      {/* Hero Copy (Centered on Mobile Portrait, Balanced on Tablet md:, Left-Aligned on Desktop) */}
+      <main className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-6 pt-5 pb-2 sm:px-12 sm:pt-10 md:items-start md:justify-start md:pt-16 lg:px-20 lg:pt-28 xl:pt-32">
         <motion.div
           variants={containerStagger}
           initial="hidden"
           animate="visible"
-          className="flex max-w-xl flex-col items-center text-center md:w-[48%] md:items-start md:text-left lg:w-[46%]"
+          className="flex max-w-xl flex-col items-center text-center md:w-[50%] md:items-start md:text-left lg:w-[46%]"
         >
           <motion.h1
             variants={fadeUpItem}
-            className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-5xl lg:text-[62px] xl:text-[68px]"
+            className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-5xl md:text-[46px] lg:text-[62px] xl:text-[68px]"
           >
             Jujur di Data,
             <br />

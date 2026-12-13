@@ -257,8 +257,8 @@ export default function RingkasanPage() {
       {/* Interactive Web View (hidden during print/PDF export) */}
       <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 print:hidden">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Column: Cakupan Ringkasan + Bagikan & Cetak (hidden on print) */}
-          <div className="space-y-4 lg:col-span-4 xl:col-span-3 print:hidden">
+          {/* Left Column: Cakupan Ringkasan + Bagikan & Cetak (2-col side-by-side on tablet md:, hidden on print) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:content-start xl:col-span-3 print:hidden">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

@@ -109,20 +109,20 @@ export default function AppShell({ children, fullBleed = false }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-2.5 sm:px-5 lg:px-6">
           {/* Left: TaniLereng Logo */}
           <Link to="/beranda" className="inline-flex shrink-0 items-center focus:outline-none">
             <img
               src="/assets/logo-tanilereng.png"
               alt="TaniLereng"
-              className="h-6 w-auto object-contain sm:h-9"
+              className="h-6 w-auto object-contain sm:h-7.5 lg:h-9"
             />
           </Link>
 
-          {/* Center: Dark Olive Pill Navigation (Flex-safe under A+ large text mode so it never overlaps) */}
+          {/* Center: Dark Olive Pill Navigation (Tablet & A+ safe — never overlaps logo or right controls) */}
           <nav
             aria-label="Navigasi utama"
-            className={`hidden items-center gap-0.5 rounded-full bg-[#263024] p-1.5 shadow-xs md:flex lg:gap-1 ${
+            className={`hidden items-center gap-0.5 rounded-full bg-[#263024] p-1 shadow-xs md:flex lg:gap-1 lg:p-1.5 ${
               largeText
                 ? 'mx-auto shrink-0'
                 : 'xl:absolute xl:left-1/2 xl:-translate-x-1/2'
@@ -138,8 +138,8 @@ export default function AppShell({ children, fullBleed = false }) {
                   to={item.path}
                   className={`relative whitespace-nowrap rounded-full font-semibold transition-colors ${
                     largeText
-                      ? 'px-3 py-1.5 text-xs lg:px-3.5'
-                      : 'px-3.5 py-1.5 text-xs lg:px-4.5 lg:text-sm'
+                      ? 'px-2.5 py-1.5 text-[11.5px] lg:px-3.5 lg:text-xs'
+                      : 'px-2.5 py-1.5 text-[11.5px] lg:px-4 lg:text-sm'
                   } ${
                     isActive ? 'text-[#1F261E]' : 'text-neutral-200 hover:text-white'
                   }`}
@@ -176,7 +176,7 @@ export default function AppShell({ children, fullBleed = false }) {
               ) : (
                 <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-700" />
               )}
-              <span>{isOnline ? 'Online' : 'Luring'}</span>
+              <span className="md:hidden lg:inline">{isOnline ? 'Online' : 'Luring'}</span>
             </div>
 
             <button
