@@ -61,6 +61,7 @@ export default function PetaPage() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
+  const [inspectedBlockId, setInspectedBlockId] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
 
   const [editingId, setEditingId] = useState(selectedBlock?.id || null);
@@ -141,6 +142,7 @@ export default function PetaPage() {
   }, [selectedBlock?.id]);
 
   function startNewBlock() {
+    setInspectedBlockId(null);
     setEditingId(null);
     setName(`Blok ${String.fromCharCode(65 + blocks.length)} — Lahan Baru`);
     setOwnerName('');
@@ -155,6 +157,8 @@ export default function PetaPage() {
       handleCancel();
       return;
     }
+    setInspectedBlockId(block.id);
+    setGeoWidgetOpen(true);
     setSelectedBlockId(block.id);
     setEditingId(block.id);
     setName(block.name);
@@ -163,6 +167,16 @@ export default function PetaPage() {
     setDraftPolygon(block.polygon || []);
     setDrawingMode(false);
     setEditorOpen(true);
+  }
+
+  function handleSelectBlockCard(block) {
+    if (inspectedBlockId === block.id) {
+      setInspectedBlockId(null);
+      return;
+    }
+    setInspectedBlockId(block.id);
+    setSelectedBlockId(block.id);
+    setGeoWidgetOpen(true);
   }
 
   function handleAddPoint(latlng) {
@@ -234,9 +248,11 @@ export default function PetaPage() {
       ? estimatePolygonAreaHa(draftPolygon)
       : selectedBlock?.area_ha || 1.4;
 
+  const inspectedBlock = blocks.find((b) => b.id === inspectedBlockId) || null;
+  const showGeoPanel = Boolean(inspectedBlock);
   const activeZoneLabel = extractZoneLabel(selectedZone);
   const activeZoneTheme = getZoneTheme(activeZoneLabel);
-  const anyPanelOpen = sidebarOpen || geoWidgetOpen;
+  const anyPanelOpen = sidebarOpen || (showGeoPanel && geoWidgetOpen);
 
   async function handleRefreshGeo() {
     const target =
@@ -541,12 +557,15 @@ export default function PetaPage() {
                 <DraggablePetaBlockCard
                   key={block.id}
                   block={block}
-                  isSelected={block.id === selectedBlock?.id}
+                  isSelected={block.id === inspectedBlockId}
                   isEditingThis={editorOpen && editingId === block.id}
                   zLabel={extractZoneLabel(zoneByBlock[block.id])}
                   canDelete={blocks.length > 1}
-                  onSelect={() => setSelectedBlockId(block.id)}
-                  onDelete={() => deleteBlock(block.id)}
+                  onSelect={() => handleSelectBlockCard(block)}
+                  onDelete={() => {
+                    if (inspectedBlockId === block.id) setInspectedBlockId(null);
+                    deleteBlock(block.id);
+                  }}
                   onToggleEdit={() => startEditBlock(block)}
                   editForm={renderAreaForm(true)}
                 />
@@ -567,13 +586,17 @@ export default function PetaPage() {
             <SlopeMap
               blocks={blocks}
               zoneByBlock={zoneByBlock}
-              selectedBlockId={selectedBlock?.id}
+              selectedBlockId={inspectedBlock?.id || null}
               fallbackCenter={
                 farmCard.center_lat != null && farmCard.center_lng != null
                   ? [farmCard.center_lat, farmCard.center_lng]
                   : null
               }
-              onSelectBlock={setSelectedBlockId}
+              onSelectBlock={(id) => {
+                setSelectedBlockId(id);
+                setInspectedBlockId(id);
+                setGeoWidgetOpen(true);
+              }}
               drawingMode={drawingMode}
               draftPolygon={draftPolygon}
               onMapClickAddPoint={handleAddPoint}
@@ -642,7 +665,7 @@ export default function PetaPage() {
             <div
               className={`pointer-events-none absolute top-4 left-3 right-3 z-[430] flex flex-wrap items-center gap-2 transition-[left,right] duration-300 ${
                 sidebarOpen ? 'lg:left-[376px]' : 'lg:left-4'
-              } ${geoWidgetOpen ? 'lg:right-[372px] xl:right-[384px]' : 'lg:right-4'}`}
+              } ${showGeoPanel && geoWidgetOpen ? 'lg:right-[372px] xl:right-[384px]' : 'lg:right-4'}`}
             >
               <motion.button
                 type="button"
@@ -783,13 +806,80 @@ export default function PetaPage() {
               )}
             </div>
 
-            {/* Floating Top-Right Foldable Info Geologis Card (matched width to Beranda, internally scrollable) */}
-            <div className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[344px] flex-col lg:flex xl:w-[356px]">
+            {/* Floating Top-Right Foldable Info Geologis Card — shown ONLY when a block is selected */}
+            <AnimatePresence>
+              {showGeoPanel && (
+                <motion.div
+                  key="peta-geo-panel"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute top-4 right-4 bottom-4 z-20 hidden w-[344px] flex-col lg:flex xl:w-[356px]"
+                >
+                  <CollapsibleWidget
+                    icon={Mountain}
+                    title="Info Geologis"
+                    entranceDelay={0}
+                    className="pointer-events-auto flex max-h-full min-h-0 flex-col"
+                    badge={
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
+                      >
+                        {activeZoneLabel || 'Di Luar Peta'}
+                      </span>
+                    }
+                    isOpen={geoWidgetOpen}
+                    onToggle={() => setGeoWidgetOpen((prev) => !prev)}
+                    headerRight={
+                      <div className="flex items-center gap-0.5">
+                        <motion.button
+                          type="button"
+                          disabled={magmaLoading}
+                          whileTap={{ rotate: 180, scale: 0.9 }}
+                          transition={{ duration: 0.3 }}
+                          onClick={handleRefreshGeo}
+                          title="Perbarui data resmi MAGMA & curah hujan secara real-time"
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024] disabled:opacity-60"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
+                        </motion.button>
+                        <button
+                          type="button"
+                          onClick={() => setInspectedBlockId(null)}
+                          title="Sembunyikan Info Geologis"
+                          aria-label="Sembunyikan Info Geologis"
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-400 hover:bg-[#F3F5F1] hover:text-[#1F261E]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    }
+                  >
+                    <MagmaStatusCards
+                      embedded
+                      zoneEntry={selectedZone}
+                      weatherEntry={selectedWeather}
+                      block={inspectedBlock}
+                      farmCard={farmCard}
+                      blockNotes={notes.filter((n) => n.block_id === inspectedBlock?.id)}
+                      blockChecks={checks.filter((c) => c.block_id === inspectedBlock?.id)}
+                      onRefresh={handleRefreshGeo}
+                    />
+                  </CollapsibleWidget>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Mobile/Tablet Area Controls + Stacked Info Geologis Below Map (only when a block is selected) */}
+          <div className="border-t border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
+
+          <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
+            {showGeoPanel && (
               <CollapsibleWidget
                 icon={Mountain}
                 title="Info Geologis"
-                entranceDelay={0.08}
-                className="pointer-events-auto flex max-h-full min-h-0 flex-col"
                 badge={
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
@@ -800,61 +890,28 @@ export default function PetaPage() {
                 isOpen={geoWidgetOpen}
                 onToggle={() => setGeoWidgetOpen((prev) => !prev)}
                 headerRight={
-                  <motion.button
+                  <button
                     type="button"
-                    disabled={magmaLoading}
-                    whileTap={{ rotate: 180, scale: 0.9 }}
-                    transition={{ duration: 0.3 }}
-                    onClick={handleRefreshGeo}
-                    title="Perbarui data resmi MAGMA & curah hujan secara real-time"
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-[#F3F5F1] hover:text-[#263024] disabled:opacity-60"
+                    onClick={() => setInspectedBlockId(null)}
+                    aria-label="Sembunyikan Info Geologis"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-400 hover:bg-[#F3F5F1]"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${magmaLoading ? 'animate-spin' : ''}`} />
-                  </motion.button>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 }
               >
                 <MagmaStatusCards
                   embedded
                   zoneEntry={selectedZone}
                   weatherEntry={selectedWeather}
-                  block={selectedBlock}
+                  block={inspectedBlock}
                   farmCard={farmCard}
-                  blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
-                  blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
+                  blockNotes={notes.filter((n) => n.block_id === inspectedBlock?.id)}
+                  blockChecks={checks.filter((c) => c.block_id === inspectedBlock?.id)}
                   onRefresh={handleRefreshGeo}
                 />
               </CollapsibleWidget>
-            </div>
-          </div>
-
-          {/* Mobile/Tablet Area Controls + Stacked Info Geologis Below Map */}
-          <div className="border-t border-[#E5E7E3] bg-white p-4 sm:p-5 lg:hidden">{sidebarBody}</div>
-
-          <div className="space-y-3 bg-[#F8F9F7] p-4 pb-24 lg:hidden">
-            <CollapsibleWidget
-              icon={Mountain}
-              title="Info Geologis"
-              badge={
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${activeZoneTheme.badgeClass}`}
-                >
-                  {activeZoneLabel || 'Di Luar Peta'}
-                </span>
-              }
-              isOpen={geoWidgetOpen}
-              onToggle={() => setGeoWidgetOpen((prev) => !prev)}
-            >
-              <MagmaStatusCards
-                embedded
-                zoneEntry={selectedZone}
-                weatherEntry={selectedWeather}
-                block={selectedBlock}
-                farmCard={farmCard}
-                blockNotes={notes.filter((n) => n.block_id === selectedBlock?.id)}
-                blockChecks={checks.filter((c) => c.block_id === selectedBlock?.id)}
-                onRefresh={handleRefreshGeo}
-              />
-            </CollapsibleWidget>
+            )}
             <p className="text-center text-[11px] text-neutral-400">
               Sumber data resmi: MAGMA Indonesia, PVMBG | Bukan kanal peringatan resmi PVMBG
             </p>
