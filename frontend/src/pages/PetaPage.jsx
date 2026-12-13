@@ -1079,7 +1079,8 @@ function DraggablePetaBlockCard({
               <div className="flex shrink-0 items-center gap-1">
                 {zLabel && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                    title={zLabel}
+                    className={`max-w-[104px] truncate rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
                   >
                     {zLabel}
                   </span>

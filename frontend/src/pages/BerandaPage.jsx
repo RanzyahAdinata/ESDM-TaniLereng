@@ -1426,18 +1426,19 @@ function DraggableBerandaBlockCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5 text-xs">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">
               <span className="shrink-0 font-extrabold tracking-wide text-[#6B855D] uppercase">
                 {codeTitle}
               </span>
-              <span className="text-neutral-300">&bull;</span>
-              <span className="truncate font-medium text-neutral-500">
+              <span className="shrink-0 text-neutral-300">&bull;</span>
+              <span className="min-w-0 truncate font-medium text-neutral-500">
                 {block.land_type || 'Pertanian Lereng'}
               </span>
             </div>
             {zLabel && (
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
+                title={zLabel}
+                className={`max-w-[112px] shrink-0 truncate rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase ${getZoneTheme(zLabel).badgeClass}`}
               >
                 {zLabel}
               </span>
