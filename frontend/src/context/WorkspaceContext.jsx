@@ -116,7 +116,17 @@ export function WorkspaceProvider({ children }) {
     };
   }, []);
 
-  // 2. Sync workspace from Supabase when authenticated & apply initial registration region if pending
+  // Track last login/online session so live data refreshes automatically on every online login or reconnect
+  const lastAutoRefreshSessionRef = useRef('');
+
+  // Reset auto-refresh guard whenever user logs out or goes offline so next online login/reconnect refreshes automatically
+  useEffect(() => {
+    if (!isAuthenticated || !isOnline) {
+      lastAutoRefreshSessionRef.current = '';
+    }
+  }, [isAuthenticated, isOnline]);
+
+  // 2. Sync workspace from Supabase when authenticated & auto-refresh ALL live data when online
   useEffect(() => {
     if (!ready || !isAuthenticated || !token) return;
     let active = true;
@@ -138,6 +148,9 @@ export function WorkspaceProvider({ children }) {
       }
 
       if (!isOnline) return;
+
+      let activeCard = farmCard;
+      let activeBlocks = blocks;
 
       try {
         const remote = await fetchWorkspace(token);
@@ -177,28 +190,66 @@ export function WorkspaceProvider({ children }) {
         }
 
         if (remote.farmCard) {
+          activeCard = remote.farmCard;
           setFarmCard(remote.farmCard);
           await localStore.set('farmCard', remote.farmCard);
         }
         if (Array.isArray(remote.blocks) && remote.blocks.length > 0) {
           const orderedRemote = applySavedBlockOrder(remote.blocks);
+          activeBlocks = orderedRemote;
           setBlocks(orderedRemote);
           setSelectedBlockId((prev) =>
             orderedRemote.some((b) => b.id === prev) ? prev : orderedRemote[0].id
           );
           await localStore.set('blocks', orderedRemote);
         }
-        if (Array.isArray(remote.checks) && remote.checks.length > 0) {
+        if (Array.isArray(remote.checks)) {
           setChecks(remote.checks);
           await localStore.set('checks', remote.checks);
         }
-        if (Array.isArray(remote.notes) && remote.notes.length > 0) {
+        if (Array.isArray(remote.notes)) {
           const marked = remote.notes.map((n) => ({ ...n, sync_status: 'Tersinkron' }));
           setNotes(marked);
           await localStore.set('notes', marked);
         }
       } catch {
         // Offline or server unavailable — keep local IndexedDB data intact
+      }
+
+      // Priority 3: Automatically refresh ALL live external data (PVMBG reports, MAGMA zone, Open-Meteo rainfall)
+      // on every online login or reconnect so the user never has to click manual refresh first.
+      const sessionKey = `${user?.id || 'user'}|${token.slice(-12)}|online`;
+      if (!active || lastAutoRefreshSessionRef.current === sessionKey) return;
+      lastAutoRefreshSessionRef.current = sessionKey;
+
+      const primaryBlock =
+        activeBlocks.find((b) => b.id === selectedBlockId) || activeBlocks[0] || null;
+
+      // Refresh PVMBG reports + primary block zone & rainfall in parallel immediately
+      const parallelTasks = [loadMagmaReports({ overrideCard: activeCard, refresh: true })];
+      if (primaryBlock) {
+        parallelTasks.push(loadZoneForBlock(primaryBlock, { refresh: true }));
+        parallelTasks.push(loadWeatherForBlock(primaryBlock, { refresh: true }));
+      } else if (activeCard?.center_lat != null && activeCard?.center_lng != null) {
+        const regionPoint = {
+          id: '__region__',
+          lat: Number(activeCard.center_lat),
+          lng: Number(activeCard.center_lng),
+        };
+        parallelTasks.push(loadZoneForBlock(regionPoint, { refresh: true }));
+        parallelTasks.push(loadWeatherForBlock(regionPoint, { refresh: true }));
+      }
+
+      await Promise.allSettled(parallelTasks);
+
+      // Gently refresh MAGMA zone for remaining blocks in background (respects rate limits)
+      if (active && activeBlocks.length > 1) {
+        for (const b of activeBlocks) {
+          if (!active) break;
+          if (primaryBlock && b.id === primaryBlock.id) continue;
+          await loadZoneForBlock(b, { refresh: true });
+          await new Promise((r) => setTimeout(r, 180));
+        }
       }
     }
 
@@ -320,12 +371,16 @@ export function WorkspaceProvider({ children }) {
     };
   }, [ready, isOnline, blocks, zoneByBlock, loadZoneForBlock]);
 
-  // Trigger Open-Meteo rainfall fetch for selected block
+  // Trigger Open-Meteo rainfall fetch for selected block (auto-refreshes if missing or older than 30 min)
   useEffect(() => {
     if (!ready || !isOnline) return;
     const current = blocks.find((b) => b.id === selectedBlockId) || blocks[0];
-    if (current && !weatherByBlock[current.id]) {
-      loadWeatherForBlock(current);
+    if (!current) return;
+    const existing = weatherByBlock[current.id];
+    const fetchedAt = existing?.meta?.diambil_pada ? new Date(existing.meta.diambil_pada).getTime() : 0;
+    const isStale = !fetchedAt || Date.now() - fetchedAt > 30 * 60 * 1000;
+    if (!existing || isStale) {
+      loadWeatherForBlock(current, { refresh: Boolean(existing) });
     }
   }, [ready, isOnline, selectedBlockId, blocks, weatherByBlock, loadWeatherForBlock]);
 
