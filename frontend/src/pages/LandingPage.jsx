@@ -251,15 +251,14 @@ export default function LandingPage() {
           variants={containerStagger}
           initial="hidden"
           animate="visible"
-          className="flex max-w-xl flex-col items-center text-center md:w-[50%] md:items-start md:text-left lg:w-[46%]"
+          className="flex max-w-xl flex-col items-center text-center md:w-[54%] md:max-w-2xl md:items-start md:text-left lg:w-[52%]"
         >
           <motion.h1
             variants={fadeUpItem}
-            className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-5xl md:text-[46px] lg:text-[62px] xl:text-[68px]"
+            className="text-[32px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-[44px] md:text-[42px] lg:text-[52px] xl:text-[60px]"
           >
-            Pantau Lahannya,
-            <br />
-            Teruskan Kabarnya
+            <span className="block whitespace-nowrap">Pantau Lahannya,</span>
+            <span className="block whitespace-nowrap">Teruskan Kabarnya</span>
           </motion.h1>
 
           <motion.p
