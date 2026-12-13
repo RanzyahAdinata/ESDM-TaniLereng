@@ -49,6 +49,8 @@ export default function PetaPage() {
     selectedZone,
     selectedWeather,
     zoneByBlock,
+    loadingZoneBlocks,
+    isOnline,
     setSelectedBlockId,
     saveBlock,
     deleteBlock,
@@ -578,6 +580,7 @@ export default function PetaPage() {
                   isSelected={block.id === inspectedBlockId}
                   isEditingThis={editorOpen && editingId === block.id}
                   zLabel={extractZoneLabel(zoneByBlock[block.id])}
+                  isLoadingGeo={Boolean(loadingZoneBlocks[block.id]) || (isOnline && !zoneByBlock[block.id])}
                   canDelete={blocks.length > 1}
                   onSelect={() => handleSelectBlockCard(block)}
                   onDelete={() => {
@@ -1022,6 +1025,7 @@ function DraggablePetaBlockCard({
   isSelected,
   isEditingThis,
   zLabel,
+  isLoadingGeo = false,
   canDelete,
   onSelect,
   onDelete,
@@ -1108,19 +1112,37 @@ function DraggablePetaBlockCard({
                   {Number(block.lat).toFixed(4)}, {Number(block.lng).toFixed(4)}
                 </span>
               </p>
-              {isSelected && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleEdit();
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
-                >
-                  <SlidersHorizontal className="h-3 w-3" />
-                  {isEditingThis ? 'Tutup' : 'Atur Area'}
-                </button>
-              )}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {isSelected && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleEdit();
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#4E6642] hover:underline"
+                  >
+                    <SlidersHorizontal className="h-3 w-3" />
+                    {isEditingThis ? 'Tutup' : 'Atur Area'}
+                  </button>
+                )}
+                <AnimatePresence>
+                  {isLoadingGeo && (
+                    <motion.span
+                      key="peta-geo-loading"
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      transition={{ duration: 0.18 }}
+                      title="Memuat info geologis terbaru..."
+                      aria-label="Memuat info geologis terbaru"
+                      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#EEF3EB] p-1 text-[#4E6642]"
+                    >
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
         </div>

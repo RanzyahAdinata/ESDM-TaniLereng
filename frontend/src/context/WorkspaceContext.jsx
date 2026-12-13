@@ -63,6 +63,7 @@ export function WorkspaceProvider({ children }) {
 
   // Official MAGMA data state (verbatim from backend proxy)
   const [zoneByBlock, setZoneByBlock] = useState({});
+  const [loadingZoneBlocks, setLoadingZoneBlocks] = useState({});
   const [weatherByBlock, setWeatherByBlock] = useState({});
   const [reports, setReports] = useState([]);
   const [reportsMeta, setReportsMeta] = useState(null);
@@ -227,6 +228,17 @@ export function WorkspaceProvider({ children }) {
       const primaryBlock =
         activeBlocks.find((b) => b.id === selectedBlockId) || activeBlocks[0] || null;
 
+      // Mark all active blocks as refreshing their latest geological info so each card's spinner clears as it completes
+      if (activeBlocks.length > 0) {
+        setLoadingZoneBlocks((prev) => {
+          const next = { ...prev };
+          activeBlocks.forEach((b) => {
+            next[b.id] = true;
+          });
+          return next;
+        });
+      }
+
       // Refresh PVMBG reports + primary block zone & rainfall in parallel immediately
       const parallelTasks = [loadMagmaReports({ overrideCard: activeCard, refresh: true })];
       if (primaryBlock) {
@@ -267,6 +279,7 @@ export function WorkspaceProvider({ children }) {
   const loadZoneForBlock = useCallback(
     async (block, { refresh = false } = {}) => {
       if (!block || !isOnline) return;
+      setLoadingZoneBlocks((prev) => (prev[block.id] ? prev : { ...prev, [block.id]: true }));
       if (refresh) setMagmaLoading(true);
       try {
         const res = await fetchMagmaZone(block.lat, block.lng, { refresh });
@@ -288,6 +301,12 @@ export function WorkspaceProvider({ children }) {
       } catch {
         // Keep previously cached zone in IndexedDB
       } finally {
+        setLoadingZoneBlocks((prev) => {
+          if (!prev[block.id]) return prev;
+          const next = { ...prev };
+          delete next[block.id];
+          return next;
+        });
         if (refresh) setMagmaLoading(false);
       }
     },
@@ -460,6 +479,7 @@ export function WorkspaceProvider({ children }) {
     setBlocks([]);
     setSelectedBlockId(null);
     setZoneByBlock({});
+    setLoadingZoneBlocks({});
     setWeatherByBlock({});
     await Promise.all([
       localStore.set('blocks', []),
@@ -695,6 +715,7 @@ export function WorkspaceProvider({ children }) {
         selectedZone,
         selectedWeather,
         zoneByBlock,
+        loadingZoneBlocks,
         weatherByBlock,
         reports,
         reportsMeta,

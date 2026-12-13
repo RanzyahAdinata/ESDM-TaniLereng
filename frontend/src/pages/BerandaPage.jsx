@@ -230,6 +230,8 @@ export default function BerandaPage() {
     selectedZone,
     selectedWeather,
     zoneByBlock,
+    loadingZoneBlocks,
+    isOnline,
     reports,
     reportsMeta,
     magmaLoading,
@@ -442,6 +444,8 @@ export default function BerandaPage() {
                         notes={notes}
                         selectedBlock={selectedBlock}
                         zoneByBlock={zoneByBlock}
+                        loadingZoneBlocks={loadingZoneBlocks}
+                        isOnline={isOnline}
                         reports={reports}
                         magmaLoading={magmaLoading}
                         setSelectedBlockId={setSelectedBlockId}
@@ -1230,6 +1234,8 @@ function SidebarContent({
   notes,
   selectedBlock,
   zoneByBlock,
+  loadingZoneBlocks = {},
+  isOnline = true,
   reports,
   magmaLoading,
   setSelectedBlockId,
@@ -1320,6 +1326,7 @@ function SidebarContent({
                   blockNotesCount={notes.filter((n) => n.block_id === block.id).length}
                   lastCheck={checks.find((c) => c.block_id === block.id && c.submitted === true)}
                   zLabel={extractZoneLabel(zoneByBlock[block.id])}
+                  isLoadingGeo={Boolean(loadingZoneBlocks[block.id]) || (isOnline && !zoneByBlock[block.id])}
                   onSelect={() => setSelectedBlockId(block.id)}
                 />
               ))}
@@ -1376,6 +1383,7 @@ function DraggableBerandaBlockCard({
   blockNotesCount,
   lastCheck,
   zLabel,
+  isLoadingGeo = false,
   onSelect,
 }) {
   const dragControls = useDragControls();
@@ -1449,18 +1457,37 @@ function DraggableBerandaBlockCard({
             {areaSubtitle || block.name}
           </p>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
-            {overdue ? (
-              <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 text-[11px] font-semibold text-[#1F261E]">
-                Belum dicek &gt; 7 hari
-              </span>
-            ) : (
-              <span className="font-medium text-neutral-700">
-                Cek: {days === 0 ? 'Hari ini' : `${days} hari lalu`}
-              </span>
-            )}
-            <span className="text-neutral-300">&bull;</span>
-            <span>{blockNotesCount} Catatan</span>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-neutral-600">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              {overdue ? (
+                <span className="rounded-full bg-[#FAF2C3] px-2 py-0.5 text-[11px] font-semibold text-[#1F261E]">
+                  Belum dicek &gt; 7 hari
+                </span>
+              ) : (
+                <span className="font-medium text-neutral-700">
+                  Cek: {days === 0 ? 'Hari ini' : `${days} hari lalu`}
+                </span>
+              )}
+              <span className="text-neutral-300">&bull;</span>
+              <span>{blockNotesCount} Catatan</span>
+            </div>
+
+            <AnimatePresence>
+              {isLoadingGeo && (
+                <motion.span
+                  key="geo-loading"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.18 }}
+                  title="Memuat info geologis terbaru..."
+                  aria-label="Memuat info geologis terbaru"
+                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#EEF3EB] p-1 text-[#4E6642]"
+                >
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
