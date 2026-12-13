@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,6 +18,8 @@ import {
   Sparkles,
   Crosshair,
   ZoomIn,
+  RefreshCw,
+  Loader2,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -43,6 +45,8 @@ export default function CatatanPage() {
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
   const [blockId, setBlockId] = useState(initialBlockId);
   const [observedAt, setObservedAt] = useState(() => new Date().toISOString().slice(0, 10));
@@ -63,6 +67,164 @@ export default function CatatanPage() {
   const [filterBlockId, setFilterBlockId] = useState('all');
   const [filterTag, setFilterTag] = useState('all');
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+
+  // Live WebRTC Camera Modal state (so desktop/laptop opens webcam instead of OS file picker)
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraLoading, setCameraLoading] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const [cameraFacing, setCameraFacing] = useState('environment');
+  const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
+
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const closeCameraModal = useCallback(() => {
+    stopCameraStream();
+    setCameraModalOpen(false);
+    setCameraLoading(false);
+    setCameraError('');
+  }, [stopCameraStream]);
+
+  const startCameraStream = useCallback(
+    async (facing = 'environment') => {
+      stopCameraStream();
+      setCameraLoading(true);
+      setCameraError('');
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: facing },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          });
+        } catch (constraintErr) {
+          if (
+            constraintErr?.name === 'OverconstrainedError' ||
+            constraintErr?.name === 'NotFoundError'
+          ) {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: false,
+            });
+          } else {
+            throw constraintErr;
+          }
+        }
+
+        streamRef.current = stream;
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+        }
+
+        // Check if device has multiple video inputs (e.g. front + rear camera)
+        if (navigator.mediaDevices?.enumerateDevices) {
+          const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+          const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+          setHasMultipleCameras(videoInputs.length > 1);
+        }
+      } catch (err) {
+        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+          setCameraError(
+            'Izin akses kamera ditolak. Izinkan kamera di pengaturan peramban atau pilih foto dari galeri.'
+          );
+        } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
+          setCameraError(
+            'Kamera tidak ditemukan pada perangkat ini. Anda tetap bisa melampirkan foto dari galeri.'
+          );
+        } else if (err?.name === 'NotReadableError') {
+          setCameraError(
+            'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.'
+          );
+        } else {
+          setCameraError(
+            'Tidak dapat membuka kamera secara langsung. Silakan coba lagi atau pilih foto dari galeri.'
+          );
+        }
+      } finally {
+        setCameraLoading(false);
+      }
+    },
+    [stopCameraStream]
+  );
+
+  // Attach active stream if video element mounts slightly after stream resolves
+  useEffect(() => {
+    if (cameraModalOpen && videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+        videoRef.current.play().catch(() => {});
+      }
+    }
+  }, [cameraModalOpen, cameraLoading]);
+
+  // Always stop webcam tracks on unmount
+  useEffect(() => () => stopCameraStream(), [stopCameraStream]);
+
+  // Close camera modal with Escape key
+  useEffect(() => {
+    if (!cameraModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeCameraModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cameraModalOpen, closeCameraModal]);
+
+  function handleOpenCamera() {
+    setPhotoError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      // Graceful fallback for browsers without WebRTC MediaDevices support
+      cameraInputRef.current?.click();
+      return;
+    }
+    setCameraModalOpen(true);
+    startCameraStream(cameraFacing);
+  }
+
+  function handleSwitchCamera() {
+    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    setCameraFacing(nextFacing);
+    startCameraStream(nextFacing);
+  }
+
+  function handleCapturePhoto() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const maxWidth = 1280;
+    let targetWidth = video.videoWidth;
+    let targetHeight = video.videoHeight;
+    if (targetWidth > maxWidth) {
+      targetHeight = Math.round((targetHeight * maxWidth) / targetWidth);
+      targetWidth = maxWidth;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+
+    // Canvas export strips EXIF metadata automatically
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    setPhotoDataUrl(dataUrl);
+    setPhotoError('');
+    closeCameraModal();
+  }
 
   // Keep selected blockId valid whenever user switches region/blocks
   useEffect(() => {
@@ -277,7 +439,7 @@ export default function CatatanPage() {
                           type="button"
                           whileHover={{ y: -1 }}
                           whileTap={{ scale: 0.97 }}
-                          onClick={() => cameraInputRef.current?.click()}
+                          onClick={handleOpenCamera}
                           className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#263024] py-3 text-xs font-bold text-white shadow-[0_2px_0_0_rgba(20,28,19,0.25)] transition-colors hover:bg-[#1B231A]"
                         >
                           <Camera className="h-4 w-4 text-[#F3DF7C]" />
@@ -807,6 +969,137 @@ export default function CatatanPage() {
           <span>TaniLereng &bull; Tim Lihat Kebunku Telyu</span>
         </footer>
       </section>
+
+      {/* Live WebRTC Camera Capture Modal */}
+      <AnimatePresence>
+        {cameraModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeCameraModal}
+            className="fixed inset-0 z-[1350] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs print:hidden"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ambil Foto Lapangan dengan Kamera"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/10 bg-[#1C241B] text-white shadow-2xl"
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#263024] px-5 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-[#F3DF7C]">
+                    <Camera className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-extrabold text-white">Kamera Lapangan</h2>
+                    <p className="text-[11px] text-white/65">
+                      Arahkan kamera ke titik temuan lalu klik Ambil Foto
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeCameraModal}
+                  aria-label="Tutup kamera"
+                  className="cursor-pointer rounded-full bg-white/10 p-1.5 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Live Video Viewport */}
+              <div className="relative flex aspect-video w-full items-center justify-center bg-black">
+                {!cameraError && (
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className={`h-full w-full object-cover ${cameraLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
+                  />
+                )}
+
+                {cameraLoading && !cameraError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 text-white/80">
+                    <Loader2 className="h-7 w-7 animate-spin text-[#F3DF7C]" />
+                    <span className="text-xs font-semibold">Membuka kamera perangkat...</span>
+                  </div>
+                )}
+
+                {cameraError && (
+                  <div className="flex max-w-sm flex-col items-center px-6 py-8 text-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/15 text-red-300">
+                      <AlertCircle className="h-6 w-6" />
+                    </span>
+                    <p className="mt-3 text-xs leading-relaxed text-white/85">{cameraError}</p>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startCameraStream(cameraFacing)}
+                        className="cursor-pointer rounded-xl bg-white/15 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25"
+                      >
+                        Coba Lagi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeCameraModal();
+                          galleryInputRef.current?.click();
+                        }}
+                        className="cursor-pointer rounded-xl bg-[#F3DF7C] px-3.5 py-2 text-xs font-extrabold text-[#1F261E] transition-colors hover:bg-[#EBD15C]"
+                      >
+                        Pilih dari Galeri
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer Controls */}
+              <div className="flex items-center justify-between gap-3 bg-[#263024] px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={closeCameraModal}
+                  className="cursor-pointer rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white/90 transition-colors hover:bg-white/20"
+                >
+                  Batal
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCapturePhoto}
+                  disabled={cameraLoading || Boolean(cameraError)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#F3DF7C] px-6 py-2.5 text-xs font-extrabold text-[#1F261E] shadow-[0_2px_0_0_rgba(0,0,0,0.28)] transition-all hover:bg-[#EBD15C] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>Ambil Foto</span>
+                </button>
+
+                {hasMultipleCameras ? (
+                  <button
+                    type="button"
+                    onClick={handleSwitchCamera}
+                    disabled={cameraLoading}
+                    title="Ganti kamera depan/belakang"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-white/90 transition-colors hover:bg-white/20 disabled:opacity-45"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Ganti</span>
+                  </button>
+                ) : (
+                  <span className="w-[62px]" aria-hidden="true" />
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Photo Lightbox Modal */}
       <AnimatePresence>
