@@ -51,6 +51,7 @@ export default function PetaPage() {
     setSelectedBlockId,
     saveBlock,
     deleteBlock,
+    clearAllBlocks,
     reorderBlocks,
     loadZoneForBlock,
     loadWeatherForBlock,
@@ -63,6 +64,7 @@ export default function PetaPage() {
   const [geoWidgetOpen, setGeoWidgetOpen] = useState(true);
   const [inspectedBlockId, setInspectedBlockId] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [confirmClearAllOpen, setConfirmClearAllOpen] = useState(false);
 
   const [editingId, setEditingId] = useState(selectedBlock?.id || null);
   const [name, setName] = useState(selectedBlock?.name || '');
@@ -512,9 +514,9 @@ export default function PetaPage() {
         )}
       </AnimatePresence>
 
-      {/* Primary Section: Daftar Lahan / Blok + Tambah Blok */}
+      {/* Primary Section: Daftar Lahan / Blok + Tambah Blok + Hapus Semua */}
       <div>
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#1F261E]">
             Daftar Lahan / Blok ({blocks.length})
           </h2>
@@ -529,6 +531,19 @@ export default function PetaPage() {
             Tambah Blok
           </motion.button>
         </div>
+
+        {blocks.length > 0 && (
+          <div className="mb-2.5 flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => setConfirmClearAllOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Hapus Semua</span>
+            </button>
+          </div>
+        )}
 
         {/* New Block Drawer (appears smoothly right under header when "+ Tambah Blok" is clicked) */}
         <AnimatePresence initial={false}>
@@ -927,6 +942,74 @@ export default function PetaPage() {
         }`}
         onSelectLocation={relocateArea}
       />
+
+      {/* Compact Alert Confirmation Popup for Deleting All Saved Blocks */}
+      <AnimatePresence>
+        {confirmClearAllOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirmClearAllOpen(false)}
+            className="fixed inset-0 z-[1250] flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="clear-all-blocks-title"
+              initial={{ opacity: 0, scale: 0.94, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs rounded-2xl border border-[#E5E7E3] bg-white p-5 shadow-2xl"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <Trash2 className="h-4.5 w-4.5" />
+                </span>
+                <div className="min-w-0">
+                  <h3
+                    id="clear-all-blocks-title"
+                    className="text-sm font-extrabold text-[#1F261E]"
+                  >
+                    Hapus semua daftar lahan?
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                    Sebanyak <strong>{blocks.length} blok lahan</strong> tersimpan akan dihapus. Anda
+                    dapat menandai blok baru lagi kapan saja.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAllOpen(false)}
+                  className="cursor-pointer rounded-xl border border-[#DCE2D8] bg-white px-3.5 py-2 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#F3F5F1]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setConfirmClearAllOpen(false);
+                    setInspectedBlockId(null);
+                    setEditorOpen(false);
+                    setDrawingMode(false);
+                    setDraftPolygon([]);
+                    await clearAllBlocks();
+                    setSavedNotice('Semua daftar blok lahan telah dihapus.');
+                    setTimeout(() => setSavedNotice(''), 2500);
+                  }}
+                  className="cursor-pointer rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-red-700"
+                >
+                  Ya, Hapus Semua
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }

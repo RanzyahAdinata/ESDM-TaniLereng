@@ -96,12 +96,12 @@ export function WorkspaceProvider({ children }) {
 
       if (!active) return;
 
-      const safeBlocks = Array.isArray(savedBlocks) && savedBlocks.length > 0 ? savedBlocks : DEFAULT_BLOCKS;
+      const safeBlocks = Array.isArray(savedBlocks) ? savedBlocks : DEFAULT_BLOCKS;
       setFarmCard(savedCard || DEFAULT_FARM_CARD);
       setBlocks(safeBlocks);
       setChecks(Array.isArray(savedChecks) ? savedChecks : DEFAULT_CHECKS);
       setNotes(Array.isArray(savedNotes) ? savedNotes : DEFAULT_NOTES);
-      setSelectedBlockId(safeBlocks[0].id);
+      setSelectedBlockId(safeBlocks[0]?.id || null);
       if (savedZones) setZoneByBlock(savedZones);
       if (savedWeather) setWeatherByBlock(savedWeather);
       if (savedReports) {
@@ -444,13 +444,34 @@ export function WorkspaceProvider({ children }) {
     setBlocks((prev) => {
       const next = prev.filter((b) => b.id !== id);
       localStore.set('blocks', next);
-      if (selectedBlockId === id && next.length > 0) {
-        setSelectedBlockId(next[0].id);
+      if (selectedBlockId === id) {
+        setSelectedBlockId(next[0]?.id || null);
       }
       return next;
     });
     if (isAuthenticated && token && isOnline) {
       removeRemoteBlock(token, id).catch(() => {});
+    }
+  }
+
+  async function clearAllBlocks() {
+    const ids = blocks.map((b) => b.id);
+    setBlocks([]);
+    setSelectedBlockId(null);
+    setZoneByBlock({});
+    setWeatherByBlock({});
+    await Promise.all([
+      localStore.set('blocks', []),
+      localStore.set('zoneByBlock', {}),
+      localStore.set('weatherByBlock', {}),
+    ]);
+    try {
+      localStorage.removeItem(BLOCK_ORDER_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    if (isAuthenticated && token && isOnline && ids.length > 0) {
+      Promise.allSettled(ids.map((id) => removeRemoteBlock(token, id))).catch(() => {});
     }
   }
 
@@ -674,6 +695,7 @@ export function WorkspaceProvider({ children }) {
         saveFarmCard,
         saveBlock,
         deleteBlock,
+        clearAllBlocks,
         reorderBlocks,
         saveCheck,
         saveNote,
