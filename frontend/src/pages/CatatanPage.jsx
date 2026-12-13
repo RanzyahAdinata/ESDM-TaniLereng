@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Camera,
   Image as ImageIcon,
@@ -9,6 +10,14 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  Calendar,
+  User,
+  Ruler,
+  NotebookPen,
+  Filter,
+  Sparkles,
+  Crosshair,
+  ZoomIn,
 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import PageTransition from '../components/PageTransition.jsx';
@@ -52,6 +61,8 @@ export default function CatatanPage() {
   const [gpsStatus, setGpsStatus] = useState('');
   const [savedFeedback, setSavedFeedback] = useState('');
   const [filterBlockId, setFilterBlockId] = useState('all');
+  const [filterTag, setFilterTag] = useState('all');
+  const [lightboxPhoto, setLightboxPhoto] = useState(null);
 
   // Keep selected blockId valid whenever user switches region/blocks
   useEffect(() => {
@@ -129,18 +140,32 @@ export default function CatatanPage() {
     setNoteText('');
     setCrackWidth('');
     setPhotoDataUrl('');
-    setSavedFeedback('Catatan berhasil disimpan.');
-    setTimeout(() => setSavedFeedback(''), 3000);
+    setSavedFeedback('Catatan berhasil disimpan!');
+    setTimeout(() => setSavedFeedback(''), 3200);
   }
 
   // Only display notes belonging to active region's blocks (zero orphaned notes!)
   const activeBlockIds = useMemo(() => new Set(blocks.map((b) => b.id)), [blocks]);
 
+  const validRegionNotes = useMemo(
+    () => notes.filter((n) => activeBlockIds.has(n.block_id)),
+    [notes, activeBlockIds]
+  );
+
   const filteredNotes = useMemo(() => {
-    const validNotes = notes.filter((n) => activeBlockIds.has(n.block_id));
-    if (filterBlockId === 'all') return validNotes;
-    return validNotes.filter((n) => n.block_id === filterBlockId);
-  }, [notes, activeBlockIds, filterBlockId]);
+    return validRegionNotes.filter((n) => {
+      if (filterBlockId !== 'all' && n.block_id !== filterBlockId) return false;
+      if (filterTag !== 'all' && !(Array.isArray(n.tags) && n.tags.includes(filterTag))) {
+        return false;
+      }
+      return true;
+    });
+  }, [validRegionNotes, filterBlockId, filterTag]);
+
+  const photoCount = useMemo(
+    () => validRegionNotes.filter((n) => Boolean(n.photo_data_url)).length,
+    [validRegionNotes]
+  );
 
   const blockNameMap = useMemo(() => {
     const map = {};
@@ -154,328 +179,529 @@ export default function CatatanPage() {
     <AppShell>
       <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Right Column on Desktop (First on Mobile): Catat Kondisi Lapangan */}
+          {/* Right Column on Desktop (First on Mobile): Guided Catat Kondisi Lapangan Form */}
           <div className="order-1 lg:order-2 lg:col-span-5 xl:col-span-4">
-            <form
+            <motion.form
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               onSubmit={handleSubmit}
-              className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-6"
+              className="overflow-hidden rounded-3xl border border-[#DCE2D8] bg-white shadow-xs"
             >
-              <h1 className="text-base font-bold text-[#1F261E] sm:text-lg">
-                Catat Kondisi Lapangan
-              </h1>
-
-              {/* Hidden File Inputs (Camera + Gallery) */}
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                onChange={handlePhotoSelected}
-                className="hidden"
-              />
-              <input
-                ref={galleryInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePhotoSelected}
-                className="hidden"
-              />
-
-              {/* Photo Action Buttons */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => cameraInputRef.current?.click()}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#263024] py-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B231A]"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>Foto Kamera</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => galleryInputRef.current?.click()}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[#D9DDD7] bg-white py-3 text-xs font-semibold text-[#1F261E] transition-colors hover:bg-[#F3F5F1]"
-                >
-                  <ImageIcon className="h-4 w-4" />
-                  <span>Galeri</span>
-                </button>
-              </div>
-
-              {photoError && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>{photoError}</span>
-                </p>
-              )}
-
-              {photoDataUrl && (
-                <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#E5E7E3]">
-                  <img
-                    src={photoDataUrl}
-                    alt="Pratinjau foto lapangan"
-                    className="h-40 w-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setPhotoDataUrl('')}
-                    className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
-                    aria-label="Hapus foto"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] text-white">
-                    Terkompresi (EXIF dihapus)
+              {/* Form Header */}
+              <div className="border-b border-[#ECEEE9] bg-[#FAFBF9] px-5 py-4 sm:px-6">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#263024] text-[#F3DF7C]">
+                    <NotebookPen className="h-4.5 w-4.5" />
                   </span>
+                  <div>
+                    <h1 className="text-[15px] font-extrabold text-[#1F261E] sm:text-base">
+                      Catat Kondisi Lapangan
+                    </h1>
+                    <p className="text-[11.5px] text-neutral-500">
+                      Foto &amp; fakta temuan tersimpan otomatis meski tanpa sinyal.
+                    </p>
+                  </div>
                 </div>
-              )}
+              </div>
 
-              {/* Block & Date Row */}
-              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                <select
-                  value={blockId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setBlockId(nextId);
-                    const b = blocks.find((x) => x.id === nextId);
-                    if (b) setCoords({ lat: b.lat, lng: b.lng, accuracy: null });
-                  }}
-                  className="rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium text-[#1F261E] focus:border-[#263024] focus:outline-none sm:col-span-7"
-                >
-                  {blocks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-4 p-5 sm:p-6">
+                {/* Hidden File Inputs (Camera + Gallery) */}
                 <input
-                  type="date"
-                  value={observedAt}
-                  onChange={(e) => setObservedAt(e.target.value)}
-                  className="rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs text-[#1F261E] focus:border-[#263024] focus:outline-none sm:col-span-5"
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={handlePhotoSelected}
+                  className="hidden"
                 />
-              </div>
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoSelected}
+                  className="hidden"
+                />
 
-              {/* Reporter */}
-              <input
-                type="text"
-                value={reporter}
-                onChange={(e) => setReporter(e.target.value)}
-                placeholder="Pelapor: cth. Pak Budi (Petani)"
-                className="mt-3 w-full rounded-xl border border-neutral-300 bg-[#FBFBF9] px-3.5 py-2.5 text-xs text-[#1F261E] placeholder:text-neutral-400 focus:border-[#263024] focus:bg-white focus:outline-none"
-              />
+                {/* Step 1: Foto Bukti Lapangan */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#1F261E]">
+                    1. Foto Lapangan <span className="font-normal text-neutral-400">(opsional)</span>
+                  </label>
 
-              {/* Non-Score Tags */}
-              <div className="mt-3.5 flex flex-wrap gap-2">
-                {OBSERVATION_TAGS.map((tag) => {
-                  const active = selectedTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleTag(tag)}
-                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'bg-[#F3DF7C] text-[#1F261E] ring-1 ring-[#263024]/20'
-                          : 'border border-[#E2E5DF] bg-[#F8F9F7] text-neutral-600 hover:bg-neutral-100'
-                      }`}
+                  <AnimatePresence mode="wait">
+                    {photoDataUrl ? (
+                      <motion.div
+                        key="photo-preview"
+                        initial={{ opacity: 0, scale: 0.97 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.97 }}
+                        className="relative overflow-hidden rounded-2xl border border-[#DCE2D8]"
+                      >
+                        <img
+                          src={photoDataUrl}
+                          alt="Pratinjau foto lapangan"
+                          className="h-40 w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoDataUrl('')}
+                          className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/65 p-1.5 text-white transition-colors hover:bg-black/85"
+                          aria-label="Hapus foto"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                          Terkompresi &bull; EXIF dihapus
+                        </span>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="photo-actions"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="grid grid-cols-2 gap-2.5"
+                      >
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => cameraInputRef.current?.click()}
+                          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#263024] py-3 text-xs font-bold text-white shadow-[0_2px_0_0_rgba(20,28,19,0.25)] transition-colors hover:bg-[#1B231A]"
+                        >
+                          <Camera className="h-4 w-4 text-[#F3DF7C]" />
+                          <span>Foto Kamera</span>
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => galleryInputRef.current?.click()}
+                          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[#CFD8CA] bg-[#F5F9F3] py-3 text-xs font-bold text-[#1F261E] shadow-[0_2px_0_0_rgba(38,48,36,0.1)] transition-colors hover:bg-[#E8F1E4]"
+                        >
+                          <ImageIcon className="h-4 w-4 text-[#4E6642]" />
+                          <span>Pilih Galeri</span>
+                        </motion.button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {photoError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>{photoError}</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Step 2: Blok & Tanggal */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#1F261E]">
+                    2. Lokasi Blok &amp; Tanggal
+                  </label>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <select
+                      value={blockId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setBlockId(nextId);
+                        const b = blocks.find((x) => x.id === nextId);
+                        if (b) setCoords({ lat: b.lat, lng: b.lng, accuracy: null });
+                      }}
+                      className="cursor-pointer rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] px-3 py-2.5 text-xs font-bold text-[#1F261E] transition-colors focus:border-[#4E6642] focus:bg-white focus:outline-none sm:col-span-7"
                     >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Crack Width (Optional) + GPS */}
-              <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="flex items-center justify-between rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs">
-                  <span className="text-neutral-500">Lebar Retakan:</span>
-                  <div className="flex items-center gap-1">
+                      {blocks.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
                     <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={crackWidth}
-                      onChange={(e) => setCrackWidth(e.target.value)}
-                      placeholder="-"
-                      className="w-12 text-right font-semibold text-[#1F261E] focus:outline-none"
+                      type="date"
+                      value={observedAt}
+                      onChange={(e) => setObservedAt(e.target.value)}
+                      className="rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] px-3 py-2.5 text-xs font-medium text-[#1F261E] transition-colors focus:border-[#4E6642] focus:bg-white focus:outline-none sm:col-span-5"
                     />
-                    <span className="text-neutral-400">mm</span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleGetGps}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-[#FBFBF9] px-3 py-2 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100"
+                {/* Step 3: Jenis Temuan */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#1F261E]">
+                    3. Jenis Temuan
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OBSERVATION_TAGS.map((tag) => {
+                      const active = selectedTags.includes(tag);
+                      return (
+                        <motion.button
+                          key={tag}
+                          type="button"
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => toggleTag(tag)}
+                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                            active
+                              ? 'border-amber-400 bg-[#F3DF7C] text-[#1F261E] shadow-2xs'
+                              : 'border-[#DCE2D8] bg-[#F8FAF6] text-neutral-600 hover:border-[#B9C7B2] hover:bg-[#EFF4EC]'
+                          }`}
+                        >
+                          {tag}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 4: Keterangan, Pelapor & Pengukuran */}
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-bold text-[#1F261E]">
+                    4. Detail Temuan Lapangan
+                  </label>
+
+                  <textarea
+                    rows={3}
+                    required
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    placeholder="Tuliskan fakta temuan (cth: Retakan memanjang ±1 m di pinggir parit atas blok A)..."
+                    className="w-full rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] px-3.5 py-2.5 text-xs leading-relaxed text-[#1F261E] placeholder:text-neutral-400 transition-colors focus:border-[#4E6642] focus:bg-white focus:outline-none sm:text-[13px]"
+                  />
+
+                  <div className="relative">
+                    <User className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      type="text"
+                      value={reporter}
+                      onChange={(e) => setReporter(e.target.value)}
+                      placeholder="Nama pelapor (cth: Pak Budi)"
+                      className="w-full rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] py-2.5 pr-3 pl-8.5 text-xs text-[#1F261E] placeholder:text-neutral-400 transition-colors focus:border-[#4E6642] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="flex items-center justify-between rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] px-3 py-2 text-xs">
+                      <span className="inline-flex items-center gap-1 font-medium text-neutral-500">
+                        <Ruler className="h-3.5 w-3.5 text-neutral-400" />
+                        Retakan:
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          value={crackWidth}
+                          onChange={(e) => setCrackWidth(e.target.value)}
+                          placeholder="-"
+                          className="w-12 bg-transparent text-right font-bold text-[#1F261E] focus:outline-none"
+                        />
+                        <span className="text-neutral-400">mm</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGetGps}
+                      title="Perbarui titik koordinat dari GPS perangkat"
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#CFD8CA] bg-[#F5F9F3] px-3 py-2 text-[11px] font-bold text-[#263024] transition-colors hover:bg-[#E8F1E4]"
+                    >
+                      <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#4E6642]" />
+                      <span className="truncate">
+                        {coords.lat != null
+                          ? `${Number(coords.lat).toFixed(4)}, ${Number(coords.lng).toFixed(4)}`
+                          : 'Ambil Titik GPS'}
+                      </span>
+                    </button>
+                  </div>
+                  {gpsStatus && <p className="text-[11px] text-neutral-500">{gpsStatus}</p>}
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  type="submit"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="w-full cursor-pointer rounded-2xl bg-[#F3DF7C] py-3 text-sm font-extrabold text-[#1F261E] shadow-[0_3px_0_0_rgba(180,140,10,0.28)] transition-colors hover:bg-[#EAD262]"
                 >
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#263024]" />
-                  <span className="truncate">
-                    {coords.lat != null
-                      ? `GPS: ${Number(coords.lat).toFixed(4)}, ${Number(coords.lng).toFixed(4)}`
-                      : 'Ambil Titik GPS'}
-                  </span>
-                </button>
+                  Simpan Catatan Lapangan
+                </motion.button>
+
+                <AnimatePresence>
+                  {savedFeedback && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#EEF7EC] py-2 text-xs font-bold text-[#2E7D2B]"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>{savedFeedback}</span>
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
-              {gpsStatus && <p className="mt-1 text-[11px] text-neutral-500">{gpsStatus}</p>}
-
-              {/* Note Textarea */}
-              <textarea
-                rows={3}
-                required
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Tuliskan fakta temuan di lapangan (cth: Retakan memanjang di pinggir saluran atas blok A)..."
-                className="mt-3 w-full rounded-xl border border-neutral-300 bg-[#FBFBF9] px-3.5 py-2.5 text-xs text-[#1F261E] placeholder:text-neutral-400 focus:border-[#263024] focus:bg-white focus:outline-none sm:text-sm"
-              />
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                className="mt-4 w-full cursor-pointer rounded-2xl bg-[#F3DF7C] py-3 text-sm font-bold text-[#1F261E] shadow-xs transition-colors hover:bg-[#E7D065]"
-              >
-                Simpan
-              </button>
-              <p className="mt-2 text-center text-xs leading-relaxed text-neutral-500">
-                Tersimpan di perangkat (bisa dipakai tanpa sinyal) dan otomatis tersinkron saat
-                terhubung internet.
-              </p>
-
-              {savedFeedback && (
-                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#2E7D2B]">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{savedFeedback}</span>
-                </p>
-              )}
-            </form>
+            </motion.form>
           </div>
 
           {/* Left Column on Desktop (Second on Mobile): Riwayat Observasi */}
           <div className="order-2 lg:order-1 lg:col-span-7 xl:col-span-8">
-            <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-bold text-[#1F261E] sm:text-lg">
-                    Riwayat Observasi ({filteredNotes.length})
-                  </h2>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setFilterBlockId('all')}
-                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                        filterBlockId === 'all'
-                          ? 'bg-[#263024] text-white'
-                          : 'bg-[#F3F5F1] text-neutral-600 hover:bg-neutral-200'
-                      }`}
-                    >
-                      Semua
-                    </button>
-                    {blocks.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setFilterBlockId(b.id)}
-                        className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                          filterBlockId === b.id
-                            ? 'bg-[#263024] text-white'
-                            : 'bg-[#F3F5F1] text-neutral-600 hover:bg-neutral-200'
-                        }`}
-                      >
-                        {b.name.split('—')[0].split('(')[0].trim()}
-                      </button>
-                    ))}
+            <div className="overflow-hidden rounded-3xl border border-[#DCE2D8] bg-white shadow-xs">
+              {/* Rich Botanical Hero Header (matches Cek Lahan visual language) */}
+              <div className="bg-gradient-to-br from-[#263024] via-[#2E3C2B] to-[#3B4E37] px-5 py-5 text-white sm:px-7">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1F261E]">
+                        <Sparkles className="h-3 w-3" />
+                        Jurnal Lapangan Petani
+                      </span>
+                      <span className="rounded-full bg-white/14 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
+                        {validRegionNotes.length} Catatan &bull; {photoCount} Foto
+                      </span>
+                    </div>
+                    <h2 className="mt-2 text-lg font-extrabold text-white sm:text-xl">
+                      Riwayat Observasi ({filteredNotes.length})
+                    </h2>
                   </div>
+
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={exportBackupJson}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl bg-white/14 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/22 sm:self-auto"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Ekspor JSON</span>
+                  </motion.button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={exportBackupJson}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D9DDD7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F261E] hover:bg-[#F3F5F1]"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Ekspor JSON
-                </button>
+                {/* Clean Single-Row Dropdown Filter Bar (handles 50+ blocks without pill clutter!) */}
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/75">
+                    <Filter className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                    <span>Filter:</span>
+                  </div>
+                  <select
+                    value={filterBlockId}
+                    onChange={(e) => setFilterBlockId(e.target.value)}
+                    aria-label="Filter berdasarkan blok lahan"
+                    className="max-w-[220px] cursor-pointer rounded-xl border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs focus:border-[#F3DF7C] focus:outline-none [&>option]:text-[#1F261E]"
+                  >
+                    <option value="all">Semua Blok ({blocks.length})</option>
+                    {blocks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={filterTag}
+                    onChange={(e) => setFilterTag(e.target.value)}
+                    aria-label="Filter berdasarkan jenis temuan"
+                    className="cursor-pointer rounded-xl border border-white/20 bg-white/12 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs focus:border-[#F3DF7C] focus:outline-none [&>option]:text-[#1F261E]"
+                  >
+                    <option value="all">Semua Jenis Temuan</option>
+                    {OBSERVATION_TAGS.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {tag}
+                      </option>
+                    ))}
+                  </select>
+
+                  {(filterBlockId !== 'all' || filterTag !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterBlockId('all');
+                        setFilterTag('all');
+                      }}
+                      className="cursor-pointer rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#F3DF7C] hover:bg-white/20"
+                    >
+                      Reset Filter
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <p className="mt-3 rounded-xl bg-[#F8F9F7] px-3.5 py-2 text-xs text-neutral-600">
-                Seluruh riwayat di bawah adalah <strong>catatan pengguna</strong>, belum
-                diverifikasi, dan bukan status resmi PVMBG.
-              </p>
+              {/* Body */}
+              <div className="p-5 sm:p-6">
+                <p className="rounded-xl border border-[#ECEEE9] bg-[#F8FAF6] px-3.5 py-2 text-xs text-neutral-600">
+                  Seluruh riwayat di bawah adalah <strong>catatan pengguna</strong>, belum
+                  diverifikasi, dan bukan status resmi PVMBG.
+                </p>
 
-              <div className="mt-4 space-y-3.5">
-                {filteredNotes.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#D9DDD7] bg-[#F8F9F7] p-8 text-center text-xs text-neutral-500">
-                    Belum ada catatan observasi untuk filter ini. Gunakan form Catat Kondisi
-                    Lapangan di samping untuk mencatat temuan baru.
-                  </div>
-                ) : (
-                  filteredNotes.map((note) => {
-                    const blockTitle = blockNameMap[note.block_id] || 'Blok Lahan';
-                    const primaryTag = (note.tags && note.tags[0]) || 'Catatan';
+                <div className="mt-4 space-y-3.5">
+                  {filteredNotes.length === 0 ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D4DDD0] bg-[#FAFBF9] px-6 py-10 text-center"
+                    >
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF4EB] text-[#4E6642]">
+                        <NotebookPen className="h-6 w-6" />
+                      </span>
+                      <p className="mt-3 text-sm font-extrabold text-[#1F261E]">
+                        Belum ada catatan observasi
+                      </p>
+                      <p className="mt-1 max-w-sm text-xs leading-relaxed text-neutral-500">
+                        {filterBlockId !== 'all' || filterTag !== 'all'
+                          ? 'Tidak ditemukan catatan untuk filter yang dipilih. Coba ubah filter atau tampilkan semua blok.'
+                          : 'Gunakan form Catat Kondisi Lapangan di samping untuk mendokumentasikan foto, retakan, atau kondisi saluran air.'}
+                      </p>
+                    </motion.div>
+                  ) : (
+                    <AnimatePresence initial={false}>
+                      {filteredNotes.map((note, idx) => {
+                        const blockTitle = blockNameMap[note.block_id] || 'Blok Lahan';
+                        const primaryTag = (note.tags && note.tags[0]) || 'Catatan';
 
-                    return (
-                      <article
-                        key={note.id}
-                        className="flex flex-col gap-4 rounded-2xl border border-[#E5E7E3] bg-[#FBFBF9] p-4 sm:flex-row sm:items-start"
-                      >
-                        {/* Thumbnail */}
-                        {note.photo_data_url ? (
-                          <img
-                            src={note.photo_data_url}
-                            alt={primaryTag}
-                            className="h-24 w-full shrink-0 rounded-xl object-cover sm:h-20 sm:w-20"
-                          />
-                        ) : (
-                          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-[#E5E7E3] bg-white text-neutral-300">
-                            <ImageIcon className="h-6 w-6" />
-                          </div>
-                        )}
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-sm font-bold text-[#1F261E]">
-                                {primaryTag}
-                                {note.crack_width_mm != null && note.crack_width_mm !== ''
-                                  ? ` | ${note.crack_width_mm} mm`
-                                  : ''}
-                              </h3>
-                              <p className="mt-0.5 text-xs text-neutral-500">
-                                {blockTitle} | {note.reporter || 'Koordinator'} |{' '}
-                                {note.observed_at}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center gap-1.5">
-                              <span className="rounded-full border border-[#E2E5DF] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600">
-                                {!note.sync_status || note.sync_status === 'Tersimpan di HP'
-                                  ? 'Tersimpan'
-                                  : note.sync_status}
-                              </span>
+                        return (
+                          <motion.article
+                            key={note.id}
+                            layout="position"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.96 }}
+                            transition={{
+                              duration: 0.24,
+                              delay: Math.min(idx * 0.04, 0.2),
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="group flex flex-col gap-4 rounded-2xl border border-[#E3E7E0] bg-white p-4 shadow-2xs transition-all hover:border-[#C5D2BF] hover:shadow-xs sm:flex-row sm:items-start"
+                          >
+                            {/* Clickable Photo Thumbnail */}
+                            {note.photo_data_url ? (
                               <button
                                 type="button"
-                                onClick={() => deleteNote(note.id)}
-                                title="Hapus catatan"
-                                className="cursor-pointer rounded-lg p-1 text-neutral-400 hover:bg-neutral-200/60 hover:text-neutral-700"
+                                onClick={() =>
+                                  setLightboxPhoto({
+                                    url: note.photo_data_url,
+                                    caption: `${primaryTag} — ${blockTitle} (${note.observed_at})`,
+                                  })
+                                }
+                                className="relative h-28 w-full shrink-0 cursor-pointer overflow-hidden rounded-xl border border-[#E5E7E3] sm:h-24 sm:w-24"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <img
+                                  src={note.photo_data_url}
+                                  alt={primaryTag}
+                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <span className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white opacity-90">
+                                  <ZoomIn className="h-3.5 w-3.5" />
+                                </span>
                               </button>
-                            </div>
-                          </div>
+                            ) : (
+                              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#DCE2D8] bg-[#F8FAF6] text-[#9EB096]">
+                                <ImageIcon className="h-6 w-6" />
+                              </div>
+                            )}
 
-                          <p className="mt-2 text-sm leading-relaxed text-neutral-700">
-                            {note.note_text}
-                          </p>
-                        </div>
-                      </article>
-                    );
-                  })
-                )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1F261E]">
+                                      {primaryTag}
+                                    </span>
+                                    {note.crack_width_mm != null && note.crack_width_mm !== '' && (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+                                        <Ruler className="h-3 w-3" />
+                                        {note.crack_width_mm} mm
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h3 className="mt-1.5 truncate text-sm font-extrabold text-[#1F261E]">
+                                    {blockTitle}
+                                  </h3>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-neutral-500">
+                                    <span className="inline-flex items-center gap-1">
+                                      <User className="h-3 w-3 text-neutral-400" />
+                                      {note.reporter || 'Koordinator'}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <Calendar className="h-3 w-3 text-neutral-400" />
+                                      {note.observed_at}
+                                    </span>
+                                    {note.lat != null && note.lng != null && (
+                                      <span className="inline-flex items-center gap-1">
+                                        <MapPin className="h-3 w-3 text-[#6B855D]" />
+                                        {Number(note.lat).toFixed(4)}, {Number(note.lng).toFixed(4)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <span className="rounded-full border border-[#DCE5D8] bg-[#F4F9F2] px-2.5 py-0.5 text-[10.5px] font-bold text-[#3D5B34]">
+                                    {!note.sync_status || note.sync_status === 'Tersimpan di HP'
+                                      ? 'Tersimpan'
+                                      : note.sync_status}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteNote(note.id)}
+                                    title="Hapus catatan"
+                                    className="cursor-pointer rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <p className="mt-2.5 text-[13.5px] leading-relaxed text-[#2C342B]">
+                                {note.note_text}
+                              </p>
+                            </div>
+                          </motion.article>
+                        );
+                      })}
+                    </AnimatePresence>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </PageTransition>
+
+      {/* Photo Lightbox Modal */}
+      <AnimatePresence>
+        {lightboxPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxPhoto(null)}
+            className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-h-[88vh] w-full max-w-2xl overflow-hidden rounded-3xl bg-[#1C241B] shadow-2xl"
+            >
+              <img
+                src={lightboxPhoto.url}
+                alt={lightboxPhoto.caption}
+                className="max-h-[76vh] w-full object-contain"
+              />
+              <div className="flex items-center justify-between gap-3 bg-[#263024] px-5 py-3 text-xs text-white">
+                <span className="truncate font-semibold">{lightboxPhoto.caption}</span>
+                <button
+                  type="button"
+                  onClick={() => setLightboxPhoto(null)}
+                  className="shrink-0 cursor-pointer rounded-full bg-white/15 px-3 py-1 font-bold hover:bg-white/25"
+                >
+                  Tutup
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }
