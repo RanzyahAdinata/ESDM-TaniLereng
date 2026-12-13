@@ -309,9 +309,12 @@ export default function LandingPage() {
         <AnimatedMascot className="w-[41vw] max-w-[560px] drop-shadow-[0_14px_26px_rgba(31,38,30,0.16)] lg:w-[42vw] lg:max-w-[640px] xl:w-[40vw] xl:max-w-[700px]" />
       </motion.div>
 
-      {/* Refined Mandatory Attribution Pill Tucked Neatly at Bottom-Left */}
-      <div className="pointer-events-auto absolute right-0 bottom-3 left-0 z-30 flex justify-center px-4 md:right-auto md:bottom-4 md:left-6 md:justify-start md:px-0 lg:bottom-5 lg:left-10">
+      {/* Refined Mandatory Attribution Pill (Bottom-Left) + Team Copyright Watermark (Bottom-Right) */}
+      <div className="pointer-events-auto absolute right-0 bottom-3 left-0 z-30 flex flex-col items-center gap-1.5 px-4 md:flex-row md:items-end md:justify-between md:px-6 md:bottom-4 lg:bottom-5 lg:px-10">
         <AttributionBadge variant="overlay" />
+        <p className="select-none rounded-full border border-white/55 bg-white/65 px-3 py-1 text-[10.5px] font-semibold tracking-wide text-[#263024]/85 shadow-2xs backdrop-blur-xs sm:text-[11px]">
+          &copy; 2026 Tim LihatKebunkuh Telyu
+        </p>
       </div>
     </PageTransition>
   );
