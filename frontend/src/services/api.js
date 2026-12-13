@@ -161,6 +161,21 @@ export function removeRemoteBlock(token, id) {
   });
 }
 
+export function replaceRemoteBlocks(token, blocks, { clearActivity = false } = {}) {
+  return request('/workspace/blocks/replace', {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ blocks, clearActivity }),
+  });
+}
+
+export function clearRemoteBlocks(token) {
+  return request('/workspace/blocks', {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}
+
 export function syncCheck(token, payload) {
   return apiPost('/workspace/checks', payload, { headers: authHeaders(token) });
 }

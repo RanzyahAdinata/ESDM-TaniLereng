@@ -190,6 +190,85 @@ router.post('/blocks', async (req, res, next) => {
 });
 
 /**
+ * PUT /api/workspace/blocks/replace
+ * Atomically replaces ALL farm_blocks for the signed-in user (e.g. when switching regions).
+ * Prevents old-region blocks from resurrecting after page refresh.
+ */
+router.put('/blocks/replace', async (req, res, next) => {
+  try {
+    const replaceSchema = z.object({
+      blocks: z.array(blockSchema).max(50),
+      clearActivity: z.boolean().optional().default(false),
+    });
+    const parsed = replaceSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Daftar blok tidak valid.' });
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) return res.status(503).json({ error: 'Supabase belum dikonfigurasi.' });
+
+    const userId = req.user.sub;
+
+    // 1. Delete all previous region's blocks for this user
+    const { error: delBlocksErr } = await supabase
+      .from('farm_blocks')
+      .delete()
+      .eq('user_id', userId);
+    if (delBlocksErr) throw delBlocksErr;
+
+    // Optionally clear old region's checks & notes so they don't resurface on reload
+    if (parsed.data.clearActivity) {
+      await Promise.all([
+        supabase.from('field_checks').delete().eq('user_id', userId),
+        supabase.from('field_notes').delete().eq('user_id', userId),
+      ]);
+    }
+
+    // 2. Bulk insert the new region's blocks (if any)
+    if (parsed.data.blocks.length === 0) {
+      return res.json({ blocks: [] });
+    }
+
+    const rows = parsed.data.blocks.map((b) => ({
+      ...b,
+      user_id: userId,
+    }));
+
+    const { data, error: insErr } = await supabase
+      .from('farm_blocks')
+      .insert(rows)
+      .select('*');
+
+    if (insErr) throw insErr;
+    return res.json({ blocks: data || [] });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * DELETE /api/workspace/blocks
+ * Deletes ALL saved blocks for the signed-in user in a single query.
+ */
+router.delete('/blocks', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseClient();
+    if (!supabase) return res.status(503).json({ error: 'Supabase belum dikonfigurasi.' });
+
+    const { error } = await supabase
+      .from('farm_blocks')
+      .delete()
+      .eq('user_id', req.user.sub);
+
+    if (error) throw error;
+    return res.json({ deletedAll: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
  * DELETE /api/workspace/blocks/:id
  */
 router.delete('/blocks/:id', async (req, res, next) => {

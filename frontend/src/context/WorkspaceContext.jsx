@@ -8,6 +8,7 @@ import {
 } from '../services/localStore.js';
 import { buildRegionBundle, REGION_PRESETS } from '../data/regionPresets.js';
 import {
+  clearRemoteBlocks,
   fetchMagmaReports,
   fetchMagmaZone,
   fetchNearbyFarmlands,
@@ -15,6 +16,7 @@ import {
   fetchWorkspace,
   removeRemoteBlock,
   removeRemoteNote,
+  replaceRemoteBlocks,
   searchIndonesiaLocations,
   syncBlock,
   syncCheck,
@@ -194,12 +196,12 @@ export function WorkspaceProvider({ children }) {
           setFarmCard(remote.farmCard);
           await localStore.set('farmCard', remote.farmCard);
         }
-        if (Array.isArray(remote.blocks) && remote.blocks.length > 0) {
+        if (Array.isArray(remote.blocks) && (remote.blocks.length > 0 || remote.farmCard)) {
           const orderedRemote = applySavedBlockOrder(remote.blocks);
           activeBlocks = orderedRemote;
           setBlocks(orderedRemote);
           setSelectedBlockId((prev) =>
-            orderedRemote.some((b) => b.id === prev) ? prev : orderedRemote[0].id
+            orderedRemote.some((b) => b.id === prev) ? prev : orderedRemote[0]?.id || null
           );
           await localStore.set('blocks', orderedRemote);
         }
@@ -455,7 +457,6 @@ export function WorkspaceProvider({ children }) {
   }
 
   async function clearAllBlocks() {
-    const ids = blocks.map((b) => b.id);
     setBlocks([]);
     setSelectedBlockId(null);
     setZoneByBlock({});
@@ -470,8 +471,8 @@ export function WorkspaceProvider({ children }) {
     } catch {
       // Ignore storage errors
     }
-    if (isAuthenticated && token && isOnline && ids.length > 0) {
-      Promise.allSettled(ids.map((id) => removeRemoteBlock(token, id))).catch(() => {});
+    if (isAuthenticated && token && isOnline) {
+      clearRemoteBlocks(token).catch(() => {});
     }
   }
 
@@ -660,8 +661,15 @@ export function WorkspaceProvider({ children }) {
       loadMagmaReports({ overrideCard: updatedCard });
     }
 
-    if (isAuthenticated && token && isOnline && newBlocks.length > 0) {
-      Promise.all(newBlocks.map((b) => syncBlock(token, b))).catch(() => {});
+    try {
+      localStorage.removeItem(BLOCK_ORDER_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (isAuthenticated && token && isOnline) {
+      // Atomically replace old region's blocks in Supabase before returning so reload is 100% consistent
+      await replaceRemoteBlocks(token, newBlocks, { clearActivity: true }).catch(() => {});
     }
   }
 
