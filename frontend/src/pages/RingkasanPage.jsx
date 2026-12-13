@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   MessageSquareShare,
@@ -28,12 +28,29 @@ const CHECK_ITEM_LABELS = Object.fromEntries(
 );
 
 export default function RingkasanPage() {
-  const { farmCard, blocks, checks, notes, zoneByBlock, weatherByBlock } = useWorkspace();
+  const {
+    farmCard,
+    blocks,
+    checks,
+    notes,
+    zoneByBlock,
+    weatherByBlock,
+    isOnline,
+    loadZoneForBlock,
+    loadWeatherForBlock,
+  } = useWorkspace();
 
   const [scope, setScope] = useState('all'); // 'all' or block.id
   const [includeContacts, setIncludeContacts] = useState(true);
   const [includeThumbnails, setIncludeThumbnails] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  // Reset scope to 'all' if selected block no longer exists (e.g. after switching region)
+  useEffect(() => {
+    if (scope !== 'all' && !blocks.some((b) => b.id === scope)) {
+      setScope('all');
+    }
+  }, [blocks, scope]);
 
   const scopedBlocks = useMemo(() => {
     if (scope === 'all') return blocks;
@@ -45,6 +62,17 @@ export default function RingkasanPage() {
   const primaryZoneEntry = primaryBlock ? zoneByBlock[primaryBlock.id] : null;
   const primaryZoneLabel = extractZoneLabel(primaryZoneEntry) || 'Lihat peta resmi MAGMA';
   const primaryWeather = primaryBlock ? weatherByBlock[primaryBlock.id]?.data : null;
+
+  // Immediately fetch zone & weather for the newly selected scope block if missing
+  useEffect(() => {
+    if (!isOnline || !primaryBlock) return;
+    if (!zoneByBlock[primaryBlock.id]) {
+      loadZoneForBlock(primaryBlock);
+    }
+    if (!weatherByBlock[primaryBlock.id]) {
+      loadWeatherForBlock(primaryBlock);
+    }
+  }, [isOnline, primaryBlock, zoneByBlock, weatherByBlock, loadZoneForBlock, loadWeatherForBlock]);
 
   const fetchedTime = primaryZoneEntry?.meta?.diambil_pada
     ? new Date(primaryZoneEntry.meta.diambil_pada).toLocaleString('id-ID', {
@@ -354,9 +382,10 @@ export default function RingkasanPage() {
                       </span>
                     </div>
                     <h1 className="mt-2 text-lg leading-snug font-extrabold text-white sm:text-xl">
-                      {farmCard.group_name}
+                      {scope !== 'all' && primaryBlock ? primaryBlock.name : farmCard.group_name}
                     </h1>
                     <p className="mt-0.5 text-xs text-white/75 sm:text-[13px]">
+                      {scope !== 'all' ? `${farmCard.group_name} • ` : ''}
                       {farmCard.district_name}, {farmCard.city_name} &bull; {todayFormatted}
                     </p>
                   </div>

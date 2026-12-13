@@ -256,13 +256,19 @@ export function WorkspaceProvider({ children }) {
 
       await Promise.allSettled(parallelTasks);
 
-      // Gently refresh MAGMA zone for remaining blocks in background (respects rate limits)
+      // Refresh remaining blocks in fast parallel batches of 4 (silent: won't keep global bar spinning)
       if (active && activeBlocks.length > 1) {
-        for (const b of activeBlocks) {
+        const rest = activeBlocks.filter((b) => !primaryBlock || b.id !== primaryBlock.id);
+        const BATCH_SIZE = 4;
+        for (let i = 0; i < rest.length; i += BATCH_SIZE) {
           if (!active) break;
-          if (primaryBlock && b.id === primaryBlock.id) continue;
-          await loadZoneForBlock(b, { refresh: true });
-          await new Promise((r) => setTimeout(r, 180));
+          const chunk = rest.slice(i, i + BATCH_SIZE);
+          await Promise.allSettled(
+            chunk.map((b) => loadZoneForBlock(b, { refresh: true, silent: true }))
+          );
+          if (i + BATCH_SIZE < rest.length) {
+            await new Promise((r) => setTimeout(r, 100));
+          }
         }
       }
     }
@@ -277,10 +283,10 @@ export function WorkspaceProvider({ children }) {
 
   // 3. Fetch Official MAGMA Zone for selected block (with offline cache fallback + real-time refresh)
   const loadZoneForBlock = useCallback(
-    async (block, { refresh = false } = {}) => {
+    async (block, { refresh = false, silent = false } = {}) => {
       if (!block || !isOnline) return;
       setLoadingZoneBlocks((prev) => (prev[block.id] ? prev : { ...prev, [block.id]: true }));
-      if (refresh) setMagmaLoading(true);
+      if (refresh && !silent) setMagmaLoading(true);
       try {
         const res = await fetchMagmaZone(block.lat, block.lng, { refresh });
         const gm = res?.data?.ground_movement ?? res?.data?.data?.ground_movement ?? null;
@@ -307,7 +313,7 @@ export function WorkspaceProvider({ children }) {
           delete next[block.id];
           return next;
         });
-        if (refresh) setMagmaLoading(false);
+        if (refresh && !silent) setMagmaLoading(false);
       }
     },
     [isOnline]
@@ -373,7 +379,7 @@ export function WorkspaceProvider({ children }) {
     [isOnline]
   );
 
-  // Trigger MAGMA zone fetch gently (sequentially with small delay to respect API rate limits)
+  // Trigger MAGMA zone fetch in fast parallel batches of 4 for any blocks missing zone data
   useEffect(() => {
     if (!ready || !isOnline) return;
     const missing = blocks.filter((b) => !zoneByBlock[b.id]);
@@ -381,10 +387,14 @@ export function WorkspaceProvider({ children }) {
 
     let cancelled = false;
     (async () => {
-      for (const b of missing) {
+      const BATCH_SIZE = 4;
+      for (let i = 0; i < missing.length; i += BATCH_SIZE) {
         if (cancelled) break;
-        await loadZoneForBlock(b);
-        await new Promise((r) => setTimeout(r, 180));
+        const chunk = missing.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(chunk.map((b) => loadZoneForBlock(b, { silent: true })));
+        if (i + BATCH_SIZE < missing.length) {
+          await new Promise((r) => setTimeout(r, 100));
+        }
       }
     })();
     return () => {
