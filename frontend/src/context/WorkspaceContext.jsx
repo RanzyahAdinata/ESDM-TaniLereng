@@ -6,7 +6,12 @@ import {
   DEFAULT_NOTES,
   localStore,
 } from '../services/localStore.js';
-import { buildRegionBundle, formatBlockCode, REGION_PRESETS } from '../data/regionPresets.js';
+import {
+  buildRegionBundle,
+  getNextBlockCode,
+  normalizeBlockListCodes,
+  REGION_PRESETS,
+} from '../data/regionPresets.js';
 import {
   clearRemoteBlocks,
   fetchMagmaReports,
@@ -99,7 +104,9 @@ export function WorkspaceProvider({ children }) {
 
       if (!active) return;
 
-      const safeBlocks = Array.isArray(savedBlocks) ? savedBlocks : DEFAULT_BLOCKS;
+      const safeBlocks = normalizeBlockListCodes(
+        Array.isArray(savedBlocks) ? savedBlocks : DEFAULT_BLOCKS
+      );
       setFarmCard(savedCard || DEFAULT_FARM_CARD);
       setBlocks(safeBlocks);
       setChecks(Array.isArray(savedChecks) ? savedChecks : DEFAULT_CHECKS);
@@ -198,7 +205,7 @@ export function WorkspaceProvider({ children }) {
           await localStore.set('farmCard', remote.farmCard);
         }
         if (Array.isArray(remote.blocks) && (remote.blocks.length > 0 || remote.farmCard)) {
-          const orderedRemote = applySavedBlockOrder(remote.blocks);
+          const orderedRemote = normalizeBlockListCodes(applySavedBlockOrder(remote.blocks));
           activeBlocks = orderedRemote;
           setBlocks(orderedRemote);
           setSelectedBlockId((prev) =>
@@ -635,10 +642,10 @@ export function WorkspaceProvider({ children }) {
         firstBlock
           ? {
               ...firstBlock,
-              name: `${formatBlockCode(blocks.length)} — ${firstBlock.name.split('—')[1]?.trim() || shortPlace}`,
+              name: `${getNextBlockCode(blocks)} — ${firstBlock.name.split('—')[1]?.trim() || shortPlace}`,
             }
           : {
-              name: `${formatBlockCode(blocks.length)} — Lahan ${shortPlace}`,
+              name: `${getNextBlockCode(blocks)} — Lahan ${shortPlace}`,
               owner_name: '',
               land_type: 'Lahan Pertanian',
               lat,

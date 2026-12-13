@@ -303,7 +303,7 @@ async function queryOverpassFarmlands(lat, lng, deltaDeg = 0.045) {
   way["crop"](${bbox});
   relation["landuse"="farmland"](${bbox});
 );
-out body geom 60;`;
+out body geom 80;`;
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
     try {
@@ -403,11 +403,11 @@ router.get('/lokasi/lahan', async (req, res) => {
       });
     }
 
-    // Sort closest actual farmlands first, deduplicate overlapping (<150m), keep up to 25 actual parcels
+    // Sort closest actual farmlands first, deduplicate overlapping (<150m), keep up to 35 actual parcels
     candidates.sort((a, b) => a._distSq - b._distSq);
     const parcels = [];
     for (const item of candidates) {
-      if (parcels.length >= 25) break;
+      if (parcels.length >= 35) break;
       const tooClose = parcels.some(
         (existing) =>
           Math.abs(existing.lat - item.lat) < 0.0014 && Math.abs(existing.lng - item.lng) < 0.0014

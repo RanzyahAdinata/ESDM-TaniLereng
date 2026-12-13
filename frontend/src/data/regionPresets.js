@@ -662,6 +662,72 @@ export function formatBlockCode(idx) {
   return `Blok ${letters}`;
 }
 
+export function parseBlockCodeIndex(name = '') {
+  const m = String(name || '')
+    .trim()
+    .match(/^Blok\s+([A-Z]+)(?:\s*[—\-–]|$)/i);
+  if (!m) return -1;
+  const letters = m[1].toUpperCase();
+  let val = 0;
+  for (let i = 0; i < letters.length; i += 1) {
+    val = val * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return val - 1; // A -> 0, Z -> 25, AA -> 26, AZ -> 51, BA -> 52
+}
+
+/**
+ * Returns the next unused alphabetic block code (A..Z, AA..AZ, BA..BZ, ...),
+ * always advancing past the highest existing code so duplicates never occur.
+ */
+export function getNextBlockCode(existingBlocks = []) {
+  let maxIdx = -1;
+  for (const b of existingBlocks) {
+    const idx = parseBlockCodeIndex(b?.name);
+    if (idx > maxIdx) maxIdx = idx;
+  }
+  const nextIdx = Math.max(existingBlocks.length, maxIdx + 1);
+  return formatBlockCode(nextIdx);
+}
+
+/**
+ * Repairs legacy/duplicate/non-alphabetic block prefixes (e.g. "Blok 27", "Blok [",
+ * or duplicate "Blok A") into clean sequential A..Z, AA..AZ, BA..BZ codes while
+ * preserving the area subtitle.
+ */
+export function normalizeBlockListCodes(list = []) {
+  if (!Array.isArray(list) || list.length === 0) return list;
+  const seen = new Set();
+  let nextSeq = 0;
+
+  return list.map((block) => {
+    const rawName = String(block?.name || '').trim();
+    const parts = rawName.split('—');
+    const prefix = (parts[0] || '').trim();
+    const subtitle = parts.slice(1).join('—').trim();
+    const parsedIdx = parseBlockCodeIndex(rawName);
+    const isBrokenBlokPrefix = /^Blok\s+/i.test(prefix) && parsedIdx < 0;
+
+    if (parsedIdx >= 0 && !seen.has(parsedIdx)) {
+      seen.add(parsedIdx);
+      if (parsedIdx >= nextSeq) nextSeq = parsedIdx + 1;
+      return block;
+    }
+
+    if (isBrokenBlokPrefix || (parsedIdx >= 0 && seen.has(parsedIdx))) {
+      while (seen.has(nextSeq)) nextSeq += 1;
+      const newCode = formatBlockCode(nextSeq);
+      seen.add(nextSeq);
+      nextSeq += 1;
+      return {
+        ...block,
+        name: subtitle ? `${newCode} — ${subtitle}` : newCode,
+      };
+    }
+
+    return block;
+  });
+}
+
 /**
  * Builds an accurate region bundle:
  * - Uses ALL actual mapped agricultural parcels from OSM Overpass when available
