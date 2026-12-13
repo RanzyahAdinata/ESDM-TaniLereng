@@ -10,12 +10,18 @@ import {
   CheckCheck,
   RotateCcw,
   ArrowRight,
-  CircleDashed,
   CheckCircle2,
   AlertCircle,
   Lock,
   Send,
   ShieldAlert,
+  Calendar,
+  Waves,
+  GitFork,
+  Droplets,
+  Trees,
+  Mountain,
+  Sparkles,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '../components/AppShell.jsx';
@@ -31,6 +37,20 @@ const ITEM_HINTS = {
   pohon_miring: 'Perhatikan apakah ada batang pohon, pagar, atau tiang yang condong dibanding pekan lalu.',
   lereng_atas: 'Amati bagian atas petak: apakah ada tanah amblas, amblesan jalan, atau guguran kerikil.',
 };
+
+const ITEM_ICONS = {
+  saluran_air: Waves,
+  retakan_tanah: GitFork,
+  rembesan_air: Droplets,
+  pohon_miring: Trees,
+  lereng_atas: Mountain,
+};
+
+const CHECK_MODES = [
+  { id: 'rutin', label: 'Rutin', icon: Calendar },
+  { id: 'hujan_lebat', label: 'Habis Hujan', icon: CloudRain },
+  { id: 'tanda_baru', label: 'Tanda Baru', icon: Eye },
+];
 
 const MODE_ITEM_CODES = {
   rutin: ['saluran_air', 'retakan_tanah', 'rembesan_air', 'pohon_miring', 'lereng_atas'],
@@ -222,24 +242,29 @@ export default function CekLahanPage() {
     <AppShell>
       <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Column: Blok & Jadwal Rutin, Pemeriksaan Tambahan, Pedoman Resmi */}
+          {/* Left Column: Unified Blok & Jenis Cek + Cuaca & Pedoman */}
           <div className="space-y-4 lg:col-span-4 xl:col-span-3">
-            {/* Blok & Jadwal Rutin */}
-            <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
+            {/* Card 1: Blok, Mode Cek & Jadwal Pekanan */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-3xl border border-[#DCE2D8] bg-white p-5 shadow-xs"
+            >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-extrabold text-[#1F261E]">Blok &amp; Jadwal</h2>
-                <span className="rounded-full bg-[#F3F5F1] px-2.5 py-0.5 text-xs font-bold text-[#263024]">
-                  {checkMode === 'rutin' ? 'Rutin' : 'Tambahan'}
+                <h2 className="text-[15px] font-extrabold text-[#1F261E]">Blok &amp; Jenis Cek</h2>
+                <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F261E]">
+                  {completedWeeks.size}/4 Pekan
                 </span>
               </div>
 
               <label className="mt-3 block text-xs font-semibold text-neutral-500">
-                Pilih Blok yang Diperiksa
+                Blok yang Diperiksa
               </label>
               <select
                 value={selectedBlock?.id || ''}
                 onChange={(e) => setSelectedBlockId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1F261E] focus:border-[#263024] focus:outline-none"
+                className="mt-1.5 w-full cursor-pointer rounded-xl border border-[#D4DBD0] bg-[#FAFBF9] px-3.5 py-2.5 text-sm font-bold text-[#1F261E] transition-colors focus:border-[#4E6642] focus:bg-white focus:outline-none"
               >
                 {blocks.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -248,376 +273,428 @@ export default function CekLahanPage() {
                 ))}
               </select>
 
-              <div className="mt-4 flex items-center justify-between text-xs">
-                <div>
-                  <span className="font-bold text-[#1F261E]">{cal.monthYearLabel}</span>
-                  <span className="block text-xs text-neutral-500">{cal.todayFull}</span>
-                </div>
-                <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-xs font-bold text-[#1F261E]">
-                  {completedWeeks.size}/4 Selesai
+              {/* Animated 3-Tab Mode Selector */}
+              <div className="mt-4">
+                <span className="block text-xs font-semibold text-neutral-500">
+                  Pilih Jenis Pemeriksaan
                 </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-4 gap-2">
-                {cal.weeks.map((w) => {
-                  const isActive = checkMode === 'rutin' && selectedWeek === w.week;
-                  const isDone = completedWeeks.has(w.week);
-                  const isCurrent = w.week === cal.currentWeek;
-                  return (
-                    <button
-                      key={w.week}
-                      type="button"
-                      onClick={() => {
-                        setCheckMode('rutin');
-                        setSelectedWeek(w.week);
-                      }}
-                      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl py-2.5 text-xs font-bold transition-all ${
-                        isActive
-                          ? 'bg-[#263024] text-white shadow-xs'
-                          : isDone
-                            ? 'border border-[#263024]/30 bg-[#F3F5F1] text-[#1F261E]'
-                            : isCurrent
-                              ? 'border-2 border-[#263024] bg-[#F3DF7C]/70 text-[#1F261E]'
-                              : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-0.5">
-                        {isDone && <Check className="h-3 w-3" />}
-                        <span>P{w.week}</span>
-                      </span>
-                      <span
-                        className={`mt-0.5 text-[11px] font-medium ${
-                          isActive ? 'text-[#F3DF7C]' : 'text-neutral-500'
+                <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#F2F5F0] p-1">
+                  {CHECK_MODES.map((m) => {
+                    const ModeIcon = m.icon;
+                    const active = checkMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setCheckMode(m.id)}
+                        className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[11px] font-bold transition-colors ${
+                          active ? 'text-white' : 'text-neutral-600 hover:text-[#1F261E]'
                         }`}
                       >
-                        {w.rangeCompact}
-                      </span>
-                    </button>
-                  );
-                })}
+                        {active && (
+                          <motion.span
+                            layoutId="cek-mode-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-[#263024] shadow-xs"
+                          />
+                        )}
+                        <ModeIcon className={`relative z-10 h-3.5 w-3.5 ${active ? 'text-[#F3DF7C]' : ''}`} />
+                        <span className="relative z-10 leading-tight">{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Pemeriksaan Tambahan */}
-            <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
-              <h2 className="text-[15px] font-extrabold text-[#1F261E]">Pemeriksaan Tambahan</h2>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                Gunakan saat hujan lebat atau terlihat perubahan baru di lereng.
-              </p>
+              {/* Weekly Schedule Grid (highlighted when Rutin mode is active) */}
+              <div className="mt-4 border-t border-[#ECEEE9] pt-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#1F261E]">{cal.monthYearLabel}</span>
+                  <span className="text-[11px] text-neutral-500">{cal.todayFull}</span>
+                </div>
 
+                <div className="mt-2.5 grid grid-cols-4 gap-2">
+                  {cal.weeks.map((w) => {
+                    const isActive = checkMode === 'rutin' && selectedWeek === w.week;
+                    const isDone = completedWeeks.has(w.week);
+                    const isCurrent = w.week === cal.currentWeek;
+                    return (
+                      <motion.button
+                        key={w.week}
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => {
+                          setCheckMode('rutin');
+                          setSelectedWeek(w.week);
+                        }}
+                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                          isActive
+                            ? 'bg-[#263024] text-white shadow-xs'
+                            : isDone
+                              ? 'border border-[#6B855D]/40 bg-[#EFF5EC] text-[#263024]'
+                              : isCurrent
+                                ? 'border-2 border-[#263024] bg-[#F3DF7C]/75 text-[#1F261E]'
+                                : 'border border-dashed border-[#D8C563] bg-[#FDFBED] text-[#1F261E]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-0.5">
+                          {isDone && <Check className="h-3 w-3" />}
+                          <span>P{w.week}</span>
+                        </span>
+                        <span
+                          className={`mt-0.5 text-[10.5px] font-medium ${
+                            isActive ? 'text-[#F3DF7C]' : 'text-neutral-500'
+                          }`}
+                        >
+                          {w.rangeCompact}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Card 2: Cuaca Blok & Pedoman Resmi Ringkas */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-3xl border border-[#DCE2D8] bg-white p-5 shadow-xs"
+            >
               {selectedWeather?.data && (
-                <div className="mt-3 rounded-2xl border border-sky-200/80 bg-sky-50/60 p-3 text-xs">
-                  <div className="flex items-center justify-between font-bold text-[#1F261E]">
-                    <span>Curah Hujan 24 Jam</span>
-                    <span>{selectedWeather.data.last24hMm} mm</span>
+                <div className="mb-4 rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/80 to-white p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#1F261E]">
+                      <CloudRain className="h-3.5 w-3.5 text-sky-600" />
+                      Curah Hujan 24 Jam
+                    </span>
+                    <span className="rounded-full bg-white px-2 py-0.5 font-extrabold text-[#1F261E] shadow-2xs">
+                      {selectedWeather.data.last24hMm} mm
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-neutral-600">
-                    Hari ini: {selectedWeather.data.todayMm} mm ({selectedWeather.data.todayProbPct}
-                    %) &bull; Open-Meteo
+                  <p className="mt-1 text-[11.5px] text-neutral-600">
+                    Prakiraan hari ini: <strong>{selectedWeather.data.todayMm} mm</strong> (
+                    {selectedWeather.data.todayProbPct}%) &bull; Open-Meteo
                   </p>
-                  {selectedWeather.data.heavyRainTrigger && (
-                    <p className="mt-2 rounded-lg bg-[#FAF2C3] px-2.5 py-1.5 text-xs font-semibold text-[#1F261E]">
-                      Hujan lebat (&ge;20 mm) tercatat. Disarankan cek &ldquo;Habis hujan lebat&rdquo;.
-                    </p>
+                  {selectedWeather.data.heavyRainTrigger && checkMode !== 'hujan_lebat' && (
+                    <button
+                      type="button"
+                      onClick={() => setCheckMode('hujan_lebat')}
+                      className="mt-2.5 flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#F3DF7C] px-3 py-2 text-[11.5px] font-bold text-[#1F261E] transition-colors hover:bg-[#E7D065]"
+                    >
+                      <span>Hujan &ge;20 mm &bull; Cek Habis Hujan</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   )}
                 </div>
               )}
 
-              <div className="mt-3.5 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => setCheckMode('hujan_lebat')}
-                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-colors ${
-                    checkMode === 'hujan_lebat'
-                      ? 'bg-[#263024] text-[#F3DF7C] ring-2 ring-[#F3DF7C]'
-                      : 'bg-[#263024] text-white hover:bg-[#1B231A]'
-                  }`}
-                >
-                  <CloudRain className="h-4 w-4" />
-                  <span>Habis hujan lebat</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCheckMode('tanda_baru')}
-                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors ${
-                    checkMode === 'tanda_baru'
-                      ? 'border-[#1F261E] bg-[#F3DF7C] text-[#1F261E]'
-                      : 'border-[#D9DDD7] bg-white text-[#1F261E] hover:bg-[#F3F5F1]'
-                  }`}
-                >
-                  <Eye className="h-4 w-4" />
-                  <span>Ada tanda baru</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Pedoman Resmi */}
-            <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-extrabold text-[#1F261E]">Pedoman Resmi</h2>
+                <h2 className="text-[14px] font-extrabold text-[#1F261E]">Pedoman Resmi</h2>
                 <button
                   type="button"
                   onClick={() => setSourcesOpen(true)}
-                  className="cursor-pointer rounded-full border border-[#E5E7E3] px-3 py-1 text-xs font-semibold text-[#263024] hover:bg-[#F3F5F1]"
+                  className="cursor-pointer rounded-full border border-[#DCE2D8] px-2.5 py-1 text-[11px] font-bold text-[#263024] transition-colors hover:bg-[#F3F5F1]"
                 >
-                  Sumber
+                  Lihat Sumber
                 </button>
               </div>
-              <ul className="mt-3 space-y-2 text-xs font-medium text-neutral-700">
+              <ul className="mt-2.5 space-y-1.5 text-xs font-medium text-neutral-600">
                 <li className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#263024]" />
+                  <span className="h-2 w-2 rounded-full bg-[#4E6642]" />
                   <span>PVMBG &amp; Kementerian Pertanian</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#F3DF7C] ring-1 ring-[#263024]/30" />
+                  <span className="h-2 w-2 rounded-full bg-[#E3C649]" />
                   <span>Buku Saku Tanggap BNPB</span>
                 </li>
               </ul>
-            </div>
+            </motion.div>
           </div>
 
-          {/* Right Column: Clean Guided Checklist */}
+          {/* Right Column: Visual Hero Header + Friendly 2-Choice Animated Checklist */}
           <div className="lg:col-span-8 xl:col-span-9">
-            <div className="rounded-3xl border border-[#E5E7E3] bg-white p-5 shadow-2xs sm:p-7">
-              {/* Top Header + Quick Actions */}
-              <div className="flex flex-col justify-between gap-4 border-b border-[#ECEEE9] pb-5 sm:flex-row sm:items-center">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#F3F5F1] px-3 py-1 text-xs font-bold text-[#263024]">
-                      {checkMode === 'rutin'
-                        ? `Rutin Pekan ${selectedWeek} (${selectedWeekInfo.rangeShort} ${cal.year})`
-                        : checkMode === 'hujan_lebat'
-                          ? `Tambahan: Habis Hujan Lebat (${cal.todayFull})`
-                          : `Tambahan: Ada Tanda Baru (${cal.todayFull})`}
+            <div className="overflow-hidden rounded-3xl border border-[#DCE2D8] bg-white shadow-xs">
+              {/* Rich Botanical Hero Header with Integrated Live Progress */}
+              <div className="bg-gradient-to-br from-[#263024] via-[#2E3C2B] to-[#3B4E37] px-5 py-5 text-white sm:px-7 sm:py-6">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3DF7C] px-3 py-0.5 text-[11px] font-extrabold text-[#1F261E]">
+                        <Sparkles className="h-3 w-3" />
+                        {checkMode === 'rutin'
+                          ? `Cek Rutin • Pekan ${selectedWeek} (${selectedWeekInfo.rangeShort} ${cal.year})`
+                          : checkMode === 'hujan_lebat'
+                            ? `Cek Cepat: Habis Hujan Lebat`
+                            : `Cek Cepat: Ada Tanda Baru`}
+                      </span>
+                      {isSubmitted && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200 ring-1 ring-emerald-300/30">
+                          <Lock className="h-3 w-3" />
+                          Sudah Disubmit
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="mt-2.5 text-lg leading-snug font-extrabold text-white sm:text-xl">
+                      {selectedBlock?.name || 'Blok Lahan'}
+                    </h1>
+                    <p className="mt-1 text-xs text-white/75 sm:text-[13px]">
+                      {currentModeMeta.desc}
+                    </p>
+                  </div>
+
+                  {!isSubmitted && (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={handleMarkAllClear}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/14 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/22"
+                      >
+                        <CheckCheck className="h-4 w-4 text-[#F3DF7C]" />
+                        <span>Semua Tidak Ada Tanda</span>
+                      </motion.button>
+                      {checkedCount > 0 && (
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={handleResetAll}
+                          title="Ulangi pemeriksaan"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-white/20 px-3 py-2 text-xs font-semibold text-white/85 transition-colors hover:bg-white/12 hover:text-white"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Ulangi</span>
+                        </motion.button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Animated Progress Bar inside Hero */}
+                <div className="mt-5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-white/90">
+                      Progres Pemeriksaan: {checkedCount}/{activeItems.length} Poin
+                    </span>
+                    <span className="text-[#F3DF7C]">
+                      {findingsCount > 0
+                        ? `${findingsCount} temuan dicatat`
+                        : allChecked
+                          ? 'Siap disubmit ✓'
+                          : `${progressPct}%`}
                     </span>
                   </div>
-                  <h1 className="mt-2 text-lg font-extrabold text-[#1F261E] sm:text-xl">
-                    Daftar Periksa {selectedBlock?.name || 'Blok Lahan'}
-                  </h1>
-                  <p className="mt-0.5 text-xs text-neutral-600 sm:text-sm">
-                    Ketuk kondisi setiap poin di bawah ini — semua perubahan tersimpan otomatis
-                    meski tanpa sinyal.
-                  </p>
-                </div>
-
-                {!isSubmitted && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleMarkAllClear}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F5F1] px-3.5 py-2.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#E4EAE0]"
-                    >
-                      <CheckCheck className="h-4 w-4 text-[#6B855D]" />
-                      <span>Tandai Semua Tidak Ada Tanda</span>
-                    </button>
-                    {checkedCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleResetAll}
-                        title="Ulangi pemeriksaan"
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E2E5DF] px-3 py-2.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Ulangi</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Submitted / Locked Banner */}
-              {isSubmitted && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#CFE0C9] bg-[#F2F8F0] px-4 py-3 text-xs text-[#1F261E]">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#4E6642]" />
-                  <div>
-                    <p className="font-bold">
-                      Daftar Periksa Pekan {selectedWeek} ({cal.monthYearLabel}) Sudah Disubmit
-                    </p>
-                    <p className="mt-0.5 text-neutral-600">
-                      Terkunci{submittedTimeLabel ? ` pada ${submittedTimeLabel}` : ''} dan tidak
-                      dapat diubah lagi hingga berganti pekan berikutnya.
-                    </p>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/15">
+                    <motion.div
+                      initial={false}
+                      animate={{ width: `${progressPct}%` }}
+                      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full rounded-full bg-gradient-to-r from-[#F3DF7C] to-[#8FD17A]"
+                    />
                   </div>
                 </div>
-              )}
-
-              {/* Mode Context Banner (makes Rutin vs Tambahan purpose crystal clear) */}
-              <div
-                className={`mt-4 flex flex-col justify-between gap-2 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center ${currentModeMeta.bannerClass}`}
-              >
-                <div>
-                  <p className="font-bold">{currentModeMeta.badge}</p>
-                  <p className="mt-0.5 opacity-90">{currentModeMeta.desc}</p>
-                </div>
-                {checkMode !== 'rutin' && (
-                  <button
-                    type="button"
-                    onClick={() => setCheckMode('rutin')}
-                    className="shrink-0 cursor-pointer rounded-full border border-[#263024]/25 bg-white px-3 py-1.5 text-xs font-bold text-[#1F261E] hover:bg-[#F3F5F1]"
-                  >
-                    Kembali ke Cek Rutin (5 Poin)
-                  </button>
-                )}
               </div>
 
-              {/* Animated Progress Bar */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-[#1F261E]">
-                    Progres Pemeriksaan: {checkedCount}/{activeItems.length} Poin
-                  </span>
-                  <span className="text-neutral-600">
-                    {findingsCount > 0
-                      ? `${findingsCount} temuan perlu dicatat`
-                      : allChecked
-                        ? 'Semua poin sudah diperiksa'
-                        : `${progressPct}%`}
-                  </span>
-                </div>
-                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEE9]">
+              {/* Checklist Content Body */}
+              <div className="p-5 sm:p-7">
+                {/* Submitted / Locked Banner */}
+                {isSubmitted && (
                   <motion.div
-                    initial={false}
-                    animate={{ width: `${progressPct}%` }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full rounded-full bg-[#6B855D]"
-                  />
-                </div>
-              </div>
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[#CFE0C9] bg-[#F2F8F0] px-4 py-3 text-xs text-[#1F261E]"
+                  >
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#4E6642]" />
+                    <div>
+                      <p className="font-bold">
+                        Daftar Periksa Pekan {selectedWeek} ({cal.monthYearLabel}) Sudah Disubmit
+                      </p>
+                      <p className="mt-0.5 text-neutral-600">
+                        Terkunci{submittedTimeLabel ? ` pada ${submittedTimeLabel}` : ''} dan tidak
+                        dapat diubah lagi hingga berganti pekan berikutnya.
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
 
-              {/* Dynamic Checklist Items (5 for Rutin, 3 priority for Tambahan) */}
-              <div className="mt-5 space-y-3">
-                {activeItems.map((item, idx) => {
-                  const status = itemStates[item.kode];
-                  const hasFinding = status === 'ada_temuan';
-                  const isClear = status === 'tidak_ditemukan';
+                {/* Friendly 2-Choice Animated Checklist Items */}
+                <div className="space-y-3">
+                  {activeItems.map((item, idx) => {
+                    const status = itemStates[item.kode];
+                    const hasFinding = status === 'ada_temuan';
+                    const isClear = status === 'tidak_ditemukan';
+                    const ItemIcon = ITEM_ICONS[item.kode] || Mountain;
 
-                  return (
-                    <div
-                      key={item.kode}
-                      className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-all sm:p-5 xl:flex-row xl:items-center ${
-                        hasFinding
-                          ? 'border-[#D8C563] bg-[#FFFDF2] shadow-2xs'
-                          : isClear
-                            ? 'border-[#DDE4D9] bg-[#F8FAF6]'
-                            : 'border-[#E5E7E3] bg-white'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
-                              hasFinding
-                                ? 'bg-[#F3DF7C] text-[#1F261E]'
-                                : isClear
-                                  ? 'bg-[#263024] text-white'
-                                  : 'bg-[#ECEEE9] text-neutral-600'
-                            }`}
-                          >
-                            {isClear ? <Check className="h-3.5 w-3.5" /> : idx + 1}
-                          </span>
-                          <div>
-                            <p className="text-[15px] font-bold leading-snug text-[#1F261E]">
-                              {item.judul}
-                            </p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
-                              {ITEM_HINTS[item.kode]}
-                            </p>
-                            <span className="mt-1 inline-block text-[11px] font-semibold text-neutral-400">
-                              Pedoman: {item.sumber}
-                            </span>
+                    return (
+                      <motion.div
+                        key={`${checkMode}-${item.kode}`}
+                        layout="position"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: 0.25,
+                          delay: idx * 0.04,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className={`relative overflow-hidden rounded-2xl border p-4 transition-colors sm:p-5 ${
+                          hasFinding
+                            ? 'border-amber-300 bg-[#FFFDF2] shadow-2xs'
+                            : isClear
+                              ? 'border-[#C8DCC0] bg-[#F5FAF3]'
+                              : 'border-[#E5E8E2] bg-white hover:border-[#CFD8CA]'
+                        }`}
+                      >
+                        {/* Subtle left state bar */}
+                        <span
+                          className={`absolute top-3 bottom-3 left-0 w-1 rounded-r-full transition-colors ${
+                            hasFinding
+                              ? 'bg-amber-400'
+                              : isClear
+                                ? 'bg-[#4E6642]'
+                                : 'bg-transparent'
+                          }`}
+                        />
+
+                        <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
+                          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                            {/* Domain Icon Badge */}
+                            <div
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors ${
+                                hasFinding
+                                  ? 'bg-[#F3DF7C] text-[#1F261E]'
+                                  : isClear
+                                    ? 'bg-[#4E6642] text-white'
+                                    : 'bg-[#F2F5F0] text-[#4E6642]'
+                              }`}
+                            >
+                              {isClear ? (
+                                <Check className="h-5 w-5" strokeWidth={2.6} />
+                              ) : (
+                                <ItemIcon className="h-5 w-5" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-extrabold tracking-wide text-[#6B855D] uppercase">
+                                  Poin {idx + 1}
+                                </span>
+                                {!isClear && !hasFinding && (
+                                  <span className="rounded-full bg-[#F3F5F1] px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
+                                    Belum diperiksa
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[15px] font-bold leading-snug text-[#1F261E]">
+                                {item.judul}
+                              </p>
+                              <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                                {ITEM_HINTS[item.kode]}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Crisp 2-Choice Tactile Toggle Buttons (tap active again to uncheck) */}
+                          <div className="flex shrink-0 flex-wrap items-center gap-2 pl-13 xl:pl-0">
+                            <motion.button
+                              type="button"
+                              disabled={isSubmitted}
+                              whileTap={isSubmitted ? undefined : { scale: 0.96 }}
+                              onClick={() =>
+                                handleStatusChange(
+                                  item.kode,
+                                  isClear ? 'belum_dicek' : 'tidak_ditemukan'
+                                )
+                              }
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                                isSubmitted ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                              } ${
+                                isClear
+                                  ? 'border-[#2E7D2B] bg-[#2E7D2B] text-white shadow-xs'
+                                  : 'border-[#D8DFD4] bg-white text-[#263024] hover:border-[#6B855D] hover:bg-[#F5FAF3]'
+                              }`}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>Tidak Ada Tanda</span>
+                            </motion.button>
+
+                            <motion.button
+                              type="button"
+                              disabled={isSubmitted}
+                              whileTap={isSubmitted ? undefined : { scale: 0.96 }}
+                              onClick={() =>
+                                handleStatusChange(
+                                  item.kode,
+                                  hasFinding ? 'belum_dicek' : 'ada_temuan'
+                                )
+                              }
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                                isSubmitted ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                              } ${
+                                hasFinding
+                                  ? 'border-amber-400 bg-[#F3DF7C] text-[#1F261E] shadow-xs'
+                                  : 'border-[#D8DFD4] bg-white text-[#263024] hover:border-amber-400 hover:bg-[#FFFDF2]'
+                              }`}
+                            >
+                              <AlertCircle className="h-4 w-4" />
+                              <span>Ada Temuan</span>
+                            </motion.button>
                           </div>
                         </div>
-                      </div>
 
-                      {/* 3 Neutral Status Buttons with Icons */}
-                      <div className="flex flex-wrap items-center gap-2 pl-8 xl:pl-0">
-                        <div
-                          className={`inline-flex rounded-xl border border-[#DCE0D9] bg-white p-1 ${
-                            isSubmitted ? 'opacity-70' : ''
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            disabled={isSubmitted}
-                            onClick={() => handleStatusChange(item.kode, 'belum_dicek')}
-                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
-                            } ${
-                              status === 'belum_dicek'
-                                ? 'bg-[#ECEEE9] text-[#1F261E]'
-                                : 'text-neutral-500 hover:text-[#1F261E]'
-                            }`}
-                          >
-                            <CircleDashed className="h-3.5 w-3.5" />
-                            <span>Belum dicek</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSubmitted}
-                            onClick={() => handleStatusChange(item.kode, 'tidak_ditemukan')}
-                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
-                            } ${
-                              isClear
-                                ? 'bg-[#263024] text-white'
-                                : 'text-neutral-600 hover:text-[#1F261E]'
-                            }`}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>Tidak ditemukan</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSubmitted}
-                            onClick={() => handleStatusChange(item.kode, 'ada_temuan')}
-                            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                              isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
-                            } ${
-                              hasFinding
-                                ? 'bg-[#F3DF7C] text-[#1F261E] ring-1 ring-[#263024]/25'
-                                : 'text-neutral-600 hover:text-[#1F261E]'
-                            }`}
-                          >
-                            <AlertCircle className="h-3.5 w-3.5" />
-                            <span>Ada temuan</span>
-                          </button>
-                        </div>
+                        {/* Smooth Inline Action Prompt when "Ada Temuan" is selected */}
+                        <AnimatePresence initial={false}>
+                          {hasFinding && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                              className="overflow-hidden"
+                            >
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs">
+                                <span className="font-medium text-amber-950">
+                                  Dokumentasikan foto &amp; detail temuan agar masuk ke saran mitigasi.
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => goToAddNote(item.kode)}
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#263024] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1B231A]"
+                                >
+                                  <Plus className="h-3.5 w-3.5 text-[#F3DF7C]" />
+                                  <span>Catat Temuan</span>
+                                </button>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </motion.div>
+                    );
+                  })}
+                </div>
 
-                        {hasFinding && (
-                          <button
-                            type="button"
-                            onClick={() => goToAddNote(item.kode)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#263024] px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1B231A]"
-                          >
-                            <Plus className="h-3.5 w-3.5 text-[#F3DF7C]" />
-                            <span>Catat Temuan</span>
-                          </button>
-                        )}
-                      </div>
+                {/* Submit Bar (when not yet submitted) OR Post-Submit Next Actions */}
+                {!isSubmitted ? (
+                  <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#DCE2D8] bg-[#F7F9F5] p-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-bold text-[#1F261E]">
+                        {allChecked
+                          ? 'Semua poin sudah diperiksa — siap disubmit!'
+                          : `Lengkapi pemeriksaan (${checkedCount}/${activeItems.length} poin) sebelum submit.`}
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-600">
+                        Setelah disubmit, jadwal <strong>Pekan {selectedWeek}</strong> akan ditandai
+                        centang (&checkmark;) dan terkunci hingga berganti pekan.
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Submit Bar (when not yet submitted) OR Post-Submit Next Actions */}
-              {!isSubmitted ? (
-                <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#DCE2D8] bg-[#F7F9F5] p-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-sm font-bold text-[#1F261E]">
-                      {allChecked
-                        ? 'Semua poin sudah diisi — siap disubmit!'
-                        : `Lengkapi pemeriksaan (${checkedCount}/${activeItems.length} poin) sebelum submit.`}
-                    </p>
-                    <p className="mt-0.5 text-xs text-neutral-600">
-                      Setelah disubmit, jadwal <strong>Pekan {selectedWeek}</strong> akan ditandai
-                      centang (&checkmark;) dan terkunci hingga berganti pekan.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!allChecked}
-                    onClick={() => setConfirmSubmitOpen(true)}
+                    <button
+                      type="button"
+                      disabled={!allChecked}
+                      onClick={() => setConfirmSubmitOpen(true)}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#6B855D] px-5 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#5A724E] disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-500"
                   >
                     <Send className="h-4 w-4" />
@@ -659,9 +736,10 @@ export default function CekLahanPage() {
                 </div>
               )}
 
-              <p className="mt-4 text-xs text-neutral-500">
-                Catatan pemeriksaan pengguna, belum diverifikasi, bukan status resmi.
-              </p>
+                <p className="mt-4 text-xs text-neutral-500">
+                  Catatan pemeriksaan pengguna, belum diverifikasi, bukan status resmi.
+                </p>
+              </div>
             </div>
           </div>
         </div>

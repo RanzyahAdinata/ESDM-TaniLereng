@@ -52,7 +52,24 @@ export default function AppShell({ children, fullBleed = false }) {
     }
   }, [largeText]);
 
-  // Show gentle quick guide automatically once for brand-new users
+  // Show page scrollbar ONLY while user is actively scrolling (auto-hide when idle)
+  useEffect(() => {
+    let scrollTimer = null;
+    function handleWindowScroll() {
+      document.documentElement.classList.add('is-scrolling');
+      if (scrollTimer) clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        document.documentElement.classList.remove('is-scrolling');
+      }, 850);
+    }
+    window.addEventListener('scroll', handleWindowScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleWindowScroll);
+      if (scrollTimer) clearTimeout(scrollTimer);
+      document.documentElement.classList.remove('is-scrolling');
+    };
+  }, []);
+
   // Auto-open Guide Book ONLY once right after first-time account registration
   useEffect(() => {
     if (localStorage.getItem(REGISTER_GUIDE_TRIGGER_KEY) === '1') {
