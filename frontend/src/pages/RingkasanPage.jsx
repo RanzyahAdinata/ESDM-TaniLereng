@@ -63,14 +63,19 @@ export default function RingkasanPage() {
   const primaryZoneLabel = extractZoneLabel(primaryZoneEntry) || 'Lihat peta resmi MAGMA';
   const primaryWeather = primaryBlock ? weatherByBlock[primaryBlock.id]?.data : null;
 
-  // Immediately fetch zone & weather for the newly selected scope block if missing
+  // Immediately fetch fresh zone & weather for the newly selected scope block if missing or stale (>15 min)
   useEffect(() => {
     if (!isOnline || !primaryBlock) return;
     if (!zoneByBlock[primaryBlock.id]) {
       loadZoneForBlock(primaryBlock);
     }
-    if (!weatherByBlock[primaryBlock.id]) {
-      loadWeatherForBlock(primaryBlock);
+    const existingWeather = weatherByBlock[primaryBlock.id];
+    const fetchedAt = existingWeather?.meta?.diambil_pada
+      ? new Date(existingWeather.meta.diambil_pada).getTime()
+      : 0;
+    const isStale = !fetchedAt || Date.now() - fetchedAt > 15 * 60 * 1000;
+    if (!existingWeather || isStale) {
+      loadWeatherForBlock(primaryBlock, { refresh: Boolean(existingWeather) });
     }
   }, [isOnline, primaryBlock, zoneByBlock, weatherByBlock, loadZoneForBlock, loadWeatherForBlock]);
 
@@ -427,8 +432,16 @@ export default function RingkasanPage() {
                       Hujan 24 Jam
                     </span>
                     <p className="mt-0.5 text-base font-extrabold text-white">
-                      {primaryWeather ? `${primaryWeather.last24hMm} mm` : '-'}
+                      {primaryWeather ? `${primaryWeather.last24hMm} mm` : 'Memuat...'}
                     </p>
+                    {primaryWeather && (
+                      <span className="block truncate text-[10px] text-white/65">
+                        Hari ini: {primaryWeather.todayMm} mm
+                        {primaryWeather.terrain?.elevationM != null
+                          ? ` • ${primaryWeather.terrain.elevationM.toLocaleString('id-ID')} mdpl`
+                          : ''}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
