@@ -72,7 +72,7 @@ Indonesia memiliki ratusan ribu hektare lahan pertanian hortikultura, sayur, kop
 
 ### 4. Jurnal Catatan Kondisi Lapangan (`/catatan`)
 - **Form 4 Langkah Terpandu:** Unggah foto dari kamera/galeri (kompresi otomatis + penghapusan metadata EXIF demi privasi), pilih blok & tanggal, tag jenis temuan (*Retakan tanah*, *Sumbatan parit*, *Rembesan air*, *Pohon miring*, *Lainnya*), lebar retakan (`mm`), dan pengambilan koordinat GPS.
-- **Filter Ringkas & Lightbox Foto:** Filter dropdown per blok dan per jenis temuan, pratinjau foto layar penuh (lightbox), ekspor cadangan JSON, serta penyimpanan **offline-first (IndexedDB)** yang otomatis tersinkron ke Supabase saat kembali daring.
+- **Filter Ringkas, Lightbox Foto & Ekspor PDF:** Filter dropdown per blok dan per jenis temuan, pratinjau foto layar penuh (lightbox), **Ekspor PDF A4** berisi foto temuan dan deskripsi lengkap observasi, serta penyimpanan **offline-first (IndexedDB)** yang otomatis tersinkron ke Supabase saat kembali daring.
 
 ### 5. Ringkasan Fakta, WhatsApp & Cetak PDF A4 (`/ringkasan`)
 - **Ringkasan KPI & Tabel Fakta Per Blok:** Memilih cakupan seluruh kelompok tani atau satu blok tertentu dengan pembaruan curah hujan, elevasi `mdpl`, dan zona PVMBG otomatis per blok.

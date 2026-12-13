@@ -5,7 +5,7 @@ import {
   Camera,
   Image as ImageIcon,
   MapPin,
-  Download,
+  Printer,
   Trash2,
   X,
   CheckCircle2,
@@ -30,12 +30,12 @@ import {
 export default function CatatanPage() {
   const [searchParams] = useSearchParams();
   const {
+    farmCard,
     blocks,
     notes,
     selectedBlock,
     saveNote,
     deleteNote,
-    exportBackupJson,
   } = useWorkspace();
 
   const initialBlockId = searchParams.get('block') || selectedBlock?.id || blocks[0]?.id || '';
@@ -175,9 +175,19 @@ export default function CatatanPage() {
     return map;
   }, [blocks]);
 
+  function handleExportPdf() {
+    window.print();
+  }
+
+  const todayFormatted = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
   return (
     <AppShell>
-      <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+      <PageTransition className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 print:hidden">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Right Column on Desktop (First on Mobile): Guided Catat Kondisi Lapangan Form */}
           <div className="order-1 lg:order-2 lg:col-span-5 xl:col-span-4">
@@ -468,11 +478,12 @@ export default function CatatanPage() {
                     type="button"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    onClick={exportBackupJson}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl bg-white/14 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/22 sm:self-auto"
+                    onClick={handleExportPdf}
+                    title="Cetak atau simpan Riwayat Observasi sebagai PDF"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl bg-[#F3DF7C] px-3.5 py-2 text-xs font-extrabold text-[#1F261E] shadow-xs transition-colors hover:bg-[#EAD262] sm:self-auto"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#F3DF7C]" />
-                    <span>Ekspor JSON</span>
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>Ekspor PDF</span>
                   </motion.button>
                 </div>
 
@@ -665,6 +676,137 @@ export default function CatatanPage() {
           </div>
         </div>
       </PageTransition>
+
+      {/* Dedicated A4 PDF Print Layout for Riwayat Observasi (Foto Temuan + Deskripsi) */}
+      <section
+        aria-label="Format Cetak PDF Riwayat Observasi Lapangan"
+        className="hidden min-h-[297mm] w-full flex-col justify-between bg-white px-[14mm] py-[12mm] text-[#1F261E] print:flex"
+      >
+        <div>
+          {/* Document Top Header */}
+          <div className="flex items-start justify-between border-b-2 border-[#263024] pb-3.5">
+            <div>
+              <p className="text-xs font-extrabold tracking-wide text-[#4E6642] uppercase">
+                TaniLereng &bull; Jurnal Lapangan Petani
+              </p>
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight text-[#1F261E]">
+                RIWAYAT OBSERVASI &amp; TEMUAN LAPANGAN
+              </h1>
+              <p className="mt-0.5 text-xs text-neutral-600">
+                {farmCard?.group_name || 'Kelompok Tani Lereng'} &bull;{' '}
+                {[farmCard?.district_name, farmCard?.city_name, farmCard?.province_name]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+            </div>
+            <div className="text-right text-[11px] text-neutral-600">
+              <p className="font-bold text-[#1F261E]">Dicetak: {todayFormatted}</p>
+              <p className="mt-0.5">
+                Total: <strong>{filteredNotes.length} Catatan</strong> ({filteredNotes.filter((n) => Boolean(n.photo_data_url)).length} Foto)
+              </p>
+              {filterBlockId !== 'all' && (
+                <p className="mt-0.5 text-[#4E6642]">
+                  Filter Blok: {blockNameMap[filterBlockId] || '-'}
+                </p>
+              )}
+              {filterTag !== 'all' && (
+                <p className="mt-0.5 text-[#4E6642]">Filter Jenis: {filterTag}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Disclaimer Banner */}
+          <p className="mt-3 rounded-lg border border-[#DCE2D8] bg-[#F8FAF6] px-3 py-2 text-[10.5px] text-neutral-700">
+            Seluruh entri di bawah adalah <strong>catatan observasi pengguna</strong> (belum
+            diverifikasi) untuk dokumentasi kesiapsiagaan lapangan, bukan status resmi PVMBG.
+          </p>
+
+          {/* Observation Cards with Photo + Full Description */}
+          <div className="mt-4 space-y-3.5">
+            {filteredNotes.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-xs text-neutral-500">
+                Belum ada catatan observasi lapangan untuk filter yang dipilih.
+              </div>
+            ) : (
+              filteredNotes.map((note, idx) => {
+                const blockTitle = blockNameMap[note.block_id] || 'Blok Lahan';
+                const tagsList = Array.isArray(note.tags) && note.tags.length > 0 ? note.tags : ['Catatan'];
+
+                return (
+                  <article
+                    key={note.id || idx}
+                    className="break-inside-avoid rounded-xl border border-[#D4DBD0] bg-white p-3.5"
+                  >
+                    <div className="flex items-start gap-4">
+                      {note.photo_data_url ? (
+                        <img
+                          src={note.photo_data_url}
+                          alt={`Foto temuan ${tagsList[0]}`}
+                          className="h-32 w-44 shrink-0 rounded-lg border border-[#DCE2D8] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-24 w-32 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-[#D4DBD0] bg-[#FAFBF9] text-[10px] text-neutral-400">
+                          <span>Tanpa Foto</span>
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-[#263024] px-2 py-0.5 text-[10px] font-bold text-white">
+                              #{idx + 1}
+                            </span>
+                            {tagsList.map((t) => (
+                              <span
+                                key={t}
+                                className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-extrabold text-[#1F261E]"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                            {note.crack_width_mm != null && note.crack_width_mm !== '' && (
+                              <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                Lebar Retakan: {note.crack_width_mm} mm
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10.5px] font-semibold text-neutral-600">
+                            {note.observed_at}
+                          </span>
+                        </div>
+
+                        <h2 className="mt-1.5 text-sm font-extrabold text-[#1F261E]">
+                          {blockTitle}
+                        </h2>
+
+                        <p className="mt-0.5 text-[10.5px] text-neutral-600">
+                          Pelapor: <strong>{note.reporter || 'Koordinator'}</strong>
+                          {note.lat != null && note.lng != null
+                            ? ` • Koordinat GPS: ${Number(note.lat).toFixed(5)}, ${Number(note.lng).toFixed(5)}`
+                            : ''}
+                        </p>
+
+                        <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#1F261E]">
+                          {note.note_text}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Document Footer */}
+        <footer className="mt-6 flex items-center justify-between border-t border-[#DCE2D8] pt-3 text-[10px] text-neutral-500">
+          <span>
+            Sumber data kebencanaan resmi: <strong>MAGMA Indonesia, PVMBG</strong> &bull; Bukan kanal
+            peringatan resmi PVMBG.
+          </span>
+          <span>TaniLereng &bull; Tim Lihat Kebunku Telyu</span>
+        </footer>
+      </section>
 
       {/* Photo Lightbox Modal */}
       <AnimatePresence>
