@@ -514,36 +514,38 @@ export default function PetaPage() {
         )}
       </AnimatePresence>
 
-      {/* Primary Section: Daftar Lahan / Blok + Tambah Blok + Hapus Semua */}
+      {/* Primary Section: Daftar Lahan / Blok + Tambah Blok + Compact Clear-All Icon */}
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#1F261E]">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-sm font-bold text-[#1F261E]">
             Daftar Lahan / Blok ({blocks.length})
           </h2>
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={startNewBlock}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Tambah Blok
-          </motion.button>
-        </div>
-
-        {blocks.length > 0 && (
-          <div className="mb-2.5 flex items-center justify-end">
-            <button
+          <div className="flex shrink-0 items-center gap-1.5">
+            <motion.button
               type="button"
-              onClick={() => setConfirmClearAllOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={startNewBlock}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F3DF7C] px-3 py-1.5 text-xs font-bold text-[#1F261E] transition-colors hover:bg-[#E6CF64]"
             >
-              <Trash2 className="h-3 w-3" />
-              <span>Hapus Semua</span>
-            </button>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Tambah</span>
+            </motion.button>
+            {blocks.length > 0 && (
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setConfirmClearAllOpen(true)}
+                title="Hapus semua daftar lahan / blok"
+                aria-label="Hapus semua daftar lahan"
+                className="flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-full border border-red-200/90 bg-red-50/70 text-red-600 transition-colors hover:border-red-300 hover:bg-red-100 hover:text-red-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </motion.button>
+            )}
           </div>
-        )}
+        </div>
 
         {/* New Block Drawer (appears smoothly right under header when "+ Tambah Blok" is clicked) */}
         <AnimatePresence initial={false}>
