@@ -190,7 +190,6 @@ Dewan juri dapat langsung mencoba seluruh fitur di **[https://tanilereng.vercel.
 | Peran | Email | Password | Akses |
 | :--- | :--- | :--- | :--- |
 | **Pengguna (Petani / Koordinator)** | `demo@gmail.com` | `demo123456` | Beranda (`/beranda`), Atur Lahan (`/peta`), Cek Lahan (`/cek-lahan`), Catatan (`/catatan`), Ringkasan & PDF (`/ringkasan`) |
-| **Administrator** | `admin@tanilereng.id` | `AdminTani2026!` | Portal Admin CRUD Pengguna & Catatan Temuan (`/admin`) |
 
 ---
 
