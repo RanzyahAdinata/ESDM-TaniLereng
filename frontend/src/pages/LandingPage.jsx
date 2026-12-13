@@ -257,9 +257,9 @@ export default function LandingPage() {
             variants={fadeUpItem}
             className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#222622] drop-shadow-[0_2px_14px_rgba(255,255,255,0.65)] sm:text-5xl md:text-[46px] lg:text-[62px] xl:text-[68px]"
           >
-            Jujur di Data,
+            Pantau Lahannya,
             <br />
-            Sigap di Lereng
+            Teruskan Kabarnya
           </motion.h1>
 
           <motion.p

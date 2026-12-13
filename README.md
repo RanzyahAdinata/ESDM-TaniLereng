@@ -2,7 +2,7 @@
   <img src="./frontend/public/assets/logo-tanilereng.png" alt="Logo TaniLereng" width="300" />
 </p>
 
-<h1 align="center">TaniLereng — Jujur di Data, Sigap di Lereng</h1>
+<h1 align="center">TaniLereng — Pantau Lahannya, Teruskan Kabarnya</h1>
 
 <p align="center">
   <b>Aplikasi Web Kesiapsiagaan &amp; Pencatatan Kondisi Lahan Pertanian Lereng Berbasis MAGMA Indonesia (PVMBG)</b><br/>
@@ -89,7 +89,7 @@ Indonesia memiliki ratusan ribu hektare lahan pertanian hortikultura, sayur, kop
 
 ### Tampilan Desktop
 
-| Landing Page (`Jujur di Data, Sigap di Lereng`) | Beranda — Peta, Info Geologis & Laporan PVMBG |
+| Landing Page (`Pantau Lahannya, Teruskan Kabarnya`) | Beranda — Peta, Info Geologis & Laporan PVMBG |
 | :---: | :---: |
 | <img src="./docs/screenshots/desktop-landing.png" alt="Landing Page Desktop TaniLereng" width="440" /> | <img src="./docs/screenshots/desktop-beranda.png" alt="Beranda Desktop TaniLereng" width="440" /> |
 
@@ -268,5 +268,5 @@ Sesuai **Bagian 9 Ketentuan Teknis dan Keamanan MAGMA API Hackathon 2026**:
 
 <p align="center">
   Dibuat oleh <b>Tim Lihat Kebunku Telyu — Telkom University</b> untuk <b>MAGMA API Hackathon 2026</b><br/>
-  <i>Jujur di Data, Sigap di Lereng.</i>
+  <i>Pantau Lahannya, Teruskan Kabarnya.</i>
 </p>
