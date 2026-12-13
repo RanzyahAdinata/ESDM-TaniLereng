@@ -601,13 +601,24 @@ function resolveProvinceId(provinceName = '') {
   return entry ? entry[1] : '';
 }
 
+function parseReportTimestampMs(rep) {
+  const raw = rep?.iso_datetime || rep?.local_datetime || rep?.date || rep?.tanggal || '';
+  if (!raw) return 0;
+  const normalized = String(raw).includes('T') ? String(raw) : String(raw).replace(' ', 'T');
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+const THREE_MONTHS_MS = 92 * 24 * 3600 * 1000;
+
 function enrichAndFilterLocalReports(
   items,
-  { refLat, refLng, mustMatchTerm = '', requiredProvince = '', maxKm = 180 }
+  { refLat, refLng, mustMatchTerm = '', requiredProvince = '', maxKm = 180, maxAgeMs = THREE_MONTHS_MS }
 ) {
   const term = mustMatchTerm.toLowerCase().trim();
   const reqProv = requiredProvince.toLowerCase().trim();
   const hasRef = isValidIndonesiaCoord(refLat, refLng);
+  const cutoffMs = Date.now() - maxAgeMs;
 
   const enriched = items
     .map((rep) => {
@@ -617,9 +628,18 @@ function enrichAndFilterLocalReports(
         hasRef && isValidIndonesiaCoord(rLat, rLng)
           ? Math.round(haversineKm(refLat, refLng, rLat, rLng))
           : null;
-      return distKm != null ? { ...rep, distance_km: distKm } : rep;
+      const tsMs = parseReportTimestampMs(rep);
+      return {
+        ...rep,
+        ...(distKm != null ? { distance_km: distKm } : {}),
+        _tsMs: tsMs,
+      };
     })
     .filter((rep) => {
+      // Strictly keep only reports from the last 3 months
+      if (!rep._tsMs || rep._tsMs < cutoffMs) {
+        return false;
+      }
       // Strictly reject reports explicitly belonging to a DIFFERENT province
       if (reqProv && rep.provinsi) {
         const repProv = String(rep.provinsi).toLowerCase();
@@ -637,15 +657,13 @@ function enrichAndFilterLocalReports(
       return true;
     });
 
-  // Sort nearest first when coordinates exist, keeping newest first for ties
+  // Sort newest first at the top (distance as secondary tie-breaker)
   enriched.sort((a, b) => {
-    const da = a.distance_km ?? 99999;
-    const db = b.distance_km ?? 99999;
-    if (da !== db) return da - db;
-    return String(b.local_datetime || '').localeCompare(String(a.local_datetime || ''));
+    if (b._tsMs !== a._tsMs) return b._tsMs - a._tsMs;
+    return (a.distance_km ?? 99999) - (b.distance_km ?? 99999);
   });
 
-  return enriched;
+  return enriched.map(({ _tsMs, ...clean }) => clean);
 }
 
 /**
@@ -759,15 +777,13 @@ router.get('/laporan', async (req, res, next) => {
           bypassCache,
         });
         const rawItems = extractReportArray(result);
-        const filteredItems = hasRegionFilter
-          ? enrichAndFilterLocalReports(rawItems, {
-              refLat,
-              refLng,
-              mustMatchTerm: attempt.mustMatchTerm,
-              requiredProvince: attempt.requiredProvince,
-              maxKm: attempt.maxKm,
-            })
-          : rawItems;
+        const filteredItems = enrichAndFilterLocalReports(rawItems, {
+          refLat,
+          refLng,
+          mustMatchTerm: hasRegionFilter ? attempt.mustMatchTerm : '',
+          requiredProvince: hasRegionFilter ? attempt.requiredProvince : '',
+          maxKm: hasRegionFilter ? attempt.maxKm : 5000,
+        });
 
         if (filteredItems.length > 0) {
           chosen = {

@@ -246,6 +246,7 @@ export default function BerandaPage() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [activeReport, setActiveReport] = useState(null);
   const [reportDetailLoading, setReportDetailLoading] = useState(false);
+  const [allReportsModalOpen, setAllReportsModalOpen] = useState(false);
 
   // Interactive Foldable / Collapsible UI States
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -334,7 +335,23 @@ export default function BerandaPage() {
     }
   }
 
-  const displayedReports = reports.slice(0, 3);
+  // Strictly keep only official PVMBG reports from the last 3 months, sorted newest first
+  const recentReports = useMemo(() => {
+    const cutoffMs = Date.now() - 92 * 24 * 3600 * 1000;
+    return (Array.isArray(reports) ? reports : [])
+      .map((rep) => {
+        const raw = rep?.iso_datetime || rep?.local_datetime || rep?.date || rep?.tanggal || '';
+        const norm = String(raw).includes('T') ? String(raw) : String(raw).replace(' ', 'T');
+        const tsMs = Date.parse(norm);
+        return { rep, tsMs: Number.isFinite(tsMs) ? tsMs : 0 };
+      })
+      .filter(({ tsMs }) => tsMs > 0 && tsMs >= cutoffMs)
+      .sort((a, b) => b.tsMs - a.tsMs)
+      .map(({ rep }) => rep);
+  }, [reports]);
+
+  const displayedReports = recentReports.slice(0, 2);
+  const hasMoreReports = recentReports.length > 2;
   const activeZoneLabel = extractZoneLabel(selectedZone);
   const activeZoneTheme = getZoneTheme(activeZoneLabel);
 
@@ -390,7 +407,9 @@ export default function BerandaPage() {
               } ${
                 reportsWidgetOpen
                   ? displayedReports.length >= 2
-                    ? 'lg:bottom-[13.75rem]'
+                    ? hasMoreReports
+                      ? 'lg:bottom-[15.75rem]'
+                      : 'lg:bottom-[13.75rem]'
                     : displayedReports.length === 1
                       ? 'lg:bottom-[10.75rem]'
                       : 'lg:bottom-[9.25rem]'
@@ -640,7 +659,7 @@ export default function BerandaPage() {
                 entranceDelay={0.18}
                 badge={
                   <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
-                    {reports.length} Kejadian
+                    {recentReports.length} Kejadian
                   </span>
                 }
                 isOpen={reportsWidgetOpen}
@@ -661,11 +680,11 @@ export default function BerandaPage() {
                     <p className="py-1.5 text-xs text-neutral-500">Memuat laporan resmi PVMBG...</p>
                   ) : displayedReports.length === 0 ? (
                     <p className="py-1.5 text-xs text-neutral-500">
-                      Belum ada laporan gerakan tanah PVMBG di sekitar{' '}
+                      Belum ada laporan gerakan tanah PVMBG dalam 3 bulan terakhir di sekitar{' '}
                       {farmCard.city_name || farmCard.province_name || 'wilayah ini'}.
                     </p>
                   ) : (
-                    displayedReports.slice(0, 2).map((rep, idx) => (
+                    displayedReports.map((rep, idx) => (
                       <div
                         key={rep.id || idx}
                         className="flex items-center justify-between gap-3 py-2 text-xs"
@@ -697,6 +716,15 @@ export default function BerandaPage() {
                     ))
                   )}
                 </div>
+                {hasMoreReports && (
+                  <button
+                    type="button"
+                    onClick={() => setAllReportsModalOpen(true)}
+                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DCE2D8] bg-[#F8FAF6] py-1.5 text-xs font-bold text-[#263024] transition-colors hover:bg-[#EEF3EB]"
+                  >
+                    <span>Lihat laporan lainnya (+{recentReports.length - 2})</span>
+                  </button>
+                )}
               </CollapsibleWidget>
             </div>
 
@@ -877,7 +905,7 @@ export default function BerandaPage() {
               title={`Laporan PVMBG (${reportsMeta?.scope_label || farmCard.city_name || 'Indonesia'})`}
               badge={
                 <span className="rounded-full bg-[#F3DF7C] px-2 py-0.5 text-[10px] font-bold text-[#1F261E]">
-                  {reports.length} Kejadian
+                  {recentReports.length} Kejadian
                 </span>
               }
               isOpen={reportsWidgetOpen}
@@ -896,11 +924,11 @@ export default function BerandaPage() {
               <div className="divide-y divide-[#ECEEE9]">
                 {displayedReports.length === 0 ? (
                   <p className="py-2 text-xs text-neutral-500">
-                    Belum ada laporan gerakan tanah PVMBG di sekitar{' '}
+                    Belum ada laporan gerakan tanah PVMBG dalam 3 bulan terakhir di sekitar{' '}
                     {farmCard.city_name || farmCard.province_name || 'wilayah ini'}.
                   </p>
                 ) : (
-                  displayedReports.slice(0, 3).map((rep, idx) => (
+                  displayedReports.map((rep, idx) => (
                     <div key={rep.id || idx} className="flex items-center justify-between py-2.5 text-xs">
                       <div className="min-w-0 pr-3">
                         <p className="truncate font-semibold text-[#1F261E]">
@@ -925,6 +953,15 @@ export default function BerandaPage() {
                   ))
                 )}
               </div>
+              {hasMoreReports && (
+                <button
+                  type="button"
+                  onClick={() => setAllReportsModalOpen(true)}
+                  className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DCE2D8] bg-[#F8FAF6] py-2 text-xs font-bold text-[#263024] transition-colors hover:bg-[#EEF3EB]"
+                >
+                  <span>Lihat laporan lainnya (+{recentReports.length - 2})</span>
+                </button>
+              )}
             </CollapsibleWidget>
 
             <p className="text-center text-[11px] text-neutral-400">
@@ -951,6 +988,85 @@ export default function BerandaPage() {
         }`}
         onSelectLocation={relocateArea}
       />
+
+      {/* All Recent PVMBG Reports Modal (3 Bulan Terakhir, Terbaru Teratas) */}
+      <AnimatePresence>
+        {allReportsModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setAllReportsModalOpen(false)}
+            className="fixed inset-0 z-[1150] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[#E5E7E3] bg-white shadow-2xl"
+            >
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#ECEEE9] bg-[#FAFBF9] px-6 py-4">
+                <div>
+                  <span className="rounded-full bg-[#F3DF7C] px-2.5 py-0.5 text-[10px] font-bold text-[#1F261E]">
+                    3 Bulan Terakhir • Terbaru Teratas
+                  </span>
+                  <h3 className="mt-1.5 text-base font-extrabold text-[#1F261E]">
+                    Laporan PVMBG ({reportsMeta?.scope_label || farmCard.city_name || 'Wilayah'})
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAllReportsModalOpen(false)}
+                  aria-label="Tutup daftar laporan"
+                  className="cursor-pointer rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-neutral-200/60 hover:text-[#1F261E]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="sidebar-scroll flex-1 divide-y divide-[#ECEEE9] overflow-y-auto px-6 py-2">
+                {recentReports.map((rep, idx) => (
+                  <div
+                    key={rep.id || idx}
+                    className="flex items-center justify-between gap-3 py-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1F261E]">
+                        {rep.title || rep.judul || rep.location || 'Laporan Gerakan Tanah PVMBG'}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-neutral-500">
+                        {[rep.kecamatan, rep.kabupaten_kota, rep.provinsi]
+                          .filter(Boolean)
+                          .join(', ') || 'PVMBG'}
+                        {rep.distance_km != null ? ` • ~${rep.distance_km} km` : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="text-[11px] text-neutral-400">
+                        {(rep.local_datetime || rep.date || rep.tanggal || '').slice(0, 10)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAllReportsModalOpen(false);
+                          handleOpenReportDetail(rep);
+                        }}
+                        className="cursor-pointer rounded-full bg-[#F3F5F1] px-2.5 py-1 text-[11px] font-bold text-[#263024] transition-colors hover:bg-[#F3DF7C]"
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="shrink-0 border-t border-[#ECEEE9] bg-[#FAFBF9] px-6 py-3 text-[11px] text-neutral-500">
+                Total {recentReports.length} kejadian resmi MAGMA Indonesia, PVMBG dalam 3 bulan terakhir.
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Official PVMBG Report Detail Modal */}
       <AnimatePresence>
